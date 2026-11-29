@@ -8,7 +8,7 @@ const router = Router();
 const UpdateSettingsSchema = z.object({
   groomName: z.string().optional(),
   brideName: z.string().optional(),
-  weddingDate: z.string().datetime().optional(),
+  weddingDate: z.string().optional(),
   venueName: z.string().optional(),
   venueAddress: z.string().optional(),
   primaryColor: z.string().optional(),
@@ -17,6 +17,7 @@ const UpdateSettingsSchema = z.object({
   currency: z.string().optional(),
   isRsvpOpen: z.boolean().optional(),
   heroImageUrl: z.string().optional().nullable(),
+  avatarUrl: z.string().optional().nullable(),
   heroTitle: z.string().optional(),
   heroSubtitle: z.string().optional(),
   welcomeText: z.string().optional().nullable(),

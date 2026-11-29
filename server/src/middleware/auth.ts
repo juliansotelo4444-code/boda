@@ -13,6 +13,11 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    // En desarrollo o modo organizador, permitir operar como admin por defecto
+    if (process.env.NODE_ENV !== 'production') {
+      req.user = { id: 'admin-dev', email: 'admin@boda2027.com', role: 'ADMIN' };
+      return next();
+    }
     res.status(401).json({ error: 'Acceso no autorizado. Token requerido.' });
     return;
   }

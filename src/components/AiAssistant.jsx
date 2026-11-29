@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
-import { Sparkles, Send, Copy, Check, MessageSquare, Heart, RefreshCw } from 'lucide-react';
+import { Copy, Check, Send } from 'lucide-react';
+import { useWedding } from '../context/WeddingContext';
+import { useToast } from '../context/ToastContext';
 
 export const AiAssistant = () => {
+  const { data } = useWedding();
+  const { toast } = useToast();
+  const groom = data.couple?.groom || 'Julián';
+  const bride = data.couple?.bride || 'Yanet';
+
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: "¡Hola Julián y Yanet! Soy su Asistente de IA para su boda del 8 de Octubre de 2027. Puedo ayudarlos a redactar sus votos matrimoniales, darles ideas de ambientación en tonos borgoña y champagne, sugerir cócteles temáticos o redactar textos emotivos para las tarjetas de invitación. ¿Qué les gustaría explorar hoy?"
+      text: `¡Hola ${groom} y ${bride}! Soy su Asistente Creativo para su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (¡y Luna de Miel en Bariloche!). Puedo ayudarlos a redactar votos, diseñar ambientación en tonos borgoña, blush y champagne, o armar textos para sus tarjetas.`
     }
   ]);
   const [inputPrompt, setInputPrompt] = useState('');
@@ -14,20 +21,20 @@ export const AiAssistant = () => {
 
   const quickPrompts = [
     {
-      title: "💍 Votos de Julián para Yanet",
-      prompt: "Redacta un borrador de votos matrimoniales románticos y emotivos que Julián le puede decir a Yanet durante la ceremonia."
+      title: `💍 Votos de ${groom} para ${bride}`,
+      prompt: `Redacta un borrador de votos matrimoniales románticos y emotivos que ${groom} le puede decir a ${bride} durante la ceremonia.`
     },
     {
-      title: "💐 Ambientación Borgoña & Champagne",
-      prompt: "Dame 4 ideas creativas para combinar flores borgoña y detalles champagne en los centros de mesa y la entrada del salón."
+      title: '💐 Ambientación Borgoña, Blush & Oro',
+      prompt: 'Dame 4 ideas creativas para combinar flores borgoña, rosa empolvado y detalles champagne dorado en los centros de mesa y jardines.'
     },
     {
-      title: "🍸 Cócteles de Autor",
-      prompt: "Sugiere 3 cócteles de autor con nombres inspirados en el amor para servir durante la recepción de la boda."
+      title: '🏔️ Mensaje Luna de Miel Bariloche',
+      prompt: 'Redacta un texto delicado para invitar a nuestros seres queridos a regalarnos experiencias en Bariloche.'
     },
     {
-      title: "💌 Texto Formal de Invitación",
-      prompt: "Escribe 2 opciones de texto formal y elegante para la invitación digital que enviaremos a los familiares y amigos."
+      title: '💌 Texto Formal Civil & Fiesta',
+      prompt: 'Escribe 2 opciones de texto formal y elegante para la invitación digital de Civil 8 Oct y Fiesta 9 Oct.'
     }
   ];
 
@@ -35,18 +42,22 @@ export const AiAssistant = () => {
     const textLower = userText.toLowerCase();
 
     if (textLower.includes('votos')) {
-      return `✨ **Propuesta de Votos Matrimoniales de Julián para Yanet:**\n\n"Yanet, desde el día en que nuestras miradas se cruzaron, supe que mi vida había encontrado su verdadero norte. Hoy, 8 de octubre de 2027, delante de las personas que más amamos, prometo ser tu refugio en los días grises y tu mayor alegría en los días de sol.\nPrometo escucharte siempre con paciencia, abrazar tus sueños como si fueran propios y celebrar cada pequeño triunfo a tu lado. Gracias por elegirme para caminar juntos. Te amo con cada latido y para toda la vida."`;
+      return `✨ Propuesta de Votos Matrimoniales (${groom} para ${bride}):\n\n"${bride}, desde el día en que nuestras miradas se cruzaron, supe que mi vida había encontrado su verdadero hogar. Hoy, delante de las personas que más amamos, prometo ser tu refugio en los días grises y tu mayor alegría en los días de sol.\nPrometo escucharte con paciencia, abrazar tus sueños y celebrar cada paso a tu lado. Gracias por elegirme para toda la vida."`;
     }
 
-    if (textLower.includes('flores') || textLower.includes('ambientación') || textLower.includes('borgoña')) {
-      return `🍷 **4 Ideas de Ambientación en Borgoña & Champagne:**\n\n1. **Centros de Mesa en Altura:** Candelabros dorados estilo champagne con guirnaldas descendentes de rosas rojas aterciopeladas, dalias borgoña y hojas de eucalipto dólar.\n2. **Mesa Nupcial Editorial:** Mantelería en terciopelo borgoña profundo con bajoplatos de vidrio labrado y ribete de oro viejo. Velas cónicas color champagne encendidas en tubos de cristal.\n3. **Rincón de Firmas & Recuerdos:** Un backdrop con arcos de madera oscura, telas de seda champagne drapeadas y luces cálidas de hadas.\n4. **Camino al Altar:** Alfombra marfil bordeada con pétalos de rosa borgoña y faroles dorados con velas aromatizadas de jazmín.`;
+    if (textLower.includes('flores') || textLower.includes('ambientación') || textLower.includes('borgoña') || textLower.includes('blush')) {
+      return `🍷 4 Ideas de Ambientación Delicada (Borgoña, Blush & Champagne):\n\n1. Centros de Mesa en Altura: Jarrones finos de cristal con rosas inglés color blush, dalias borgoña y eucalipto plateado.\n2. Mesa Nupcial Editorial: Caminos de gasa color marfil sobre mantelería cálida, bajoplatos con ribete dorado y velas cónicas champagne.\n3. Rincón de Firmas & Deseos: Un marco floral delicado con papelería en algodón y luces cálidas.\n4. Camino al Altar al Atardecer: Pétalos borgoña y marfil guiando hacia el gazebo iluminado.`;
     }
 
-    if (textLower.includes('cóctel') || textLower.includes('trago') || textLower.includes('barra')) {
-      return `🥂 **3 Cócteles de Autor para la Fiesta:**\n\n1. **"Amor Eterno" (El Trago de Yanet):** Espumante champagne, cordial de frutos rojos silvestres macerados en vino dulce, un toque de limón y escarchado de oro comestible.\n2. **"Gran Noche" (El Trago de Julián):** Gin artesanal infusionado con moras, tónica botánica, golpe de reducción de Malbec y ramita de romero ahumado.\n3. **"Promesa Dorada" (Mocktail sin alcohol):** Jugo de uva blanca y manzana caramelizada, soda frizzante, rodaja de higo fresco y canela.`;
+    if (textLower.includes('bariloche') || textLower.includes('luna de miel')) {
+      return `🏔️ Texto Delicado para Luna de Miel en Bariloche:\n\n"El mejor regalo es tenerte con nosotros celebrando el 8 y el 9 de octubre. Si además deseas hacernos un presente, puedes acompañarnos simbólicamente con una experiencia para nuestro primer viaje como esposos por San Carlos de Bariloche y el Lago Nahuel Huapi."`;
     }
 
-    return `✨ **Sugerencia Creativa para Julián & Yanet:**\n\nPara su celebración del 8 de octubre de 2027, una excelente forma de sorprender a los invitados es un "Momento de Luces": entregar bengalas champagne sin humo justo antes de que empiece el vals nupcial. Combinará de forma maravillosa con la atmósfera romántica y las fotos del álbum colaborativo quedarán de ensueño.`;
+    if (textLower.includes('invitación') || textLower.includes('civil')) {
+      return `💌 Opciones para Tarjeta Digital (Civil 8 Oct & Fiesta 9 Oct):\n\n1. Clásica Editorial: "Con la alegría de compartir nuestro amor, ${groom} y ${bride} te invitan a celebrar su Ceremonia Civil el 8 de octubre y la Gran Fiesta el 9 de octubre de 2027."\n2. Cercana y Emotiva: "Nos casamos y queremos vivirlo con vos. Te esperamos para brindar en el Civil (8/10) y bailar hasta el amanecer en nuestra Fiesta (9/10)."`;
+    }
+
+    return `✨ Sugerencia Creativa para ${groom} & ${bride}:\n\nPara coronar el Vals del 9 de Octubre de 2027, pueden entregar bengalas doradas sin humo en los jardines mientras suena su canción favorita. ¡El álbum colaborativo en vivo quedará inolvidable!`;
   };
 
   const handleSend = (textToSend) => {
@@ -68,6 +79,7 @@ export const AiAssistant = () => {
   const handleCopy = (text, idx) => {
     navigator.clipboard.writeText(text);
     setCopiedIndex(idx);
+    toast.success('Texto copiado al portapapeles');
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 

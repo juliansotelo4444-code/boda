@@ -85,7 +85,7 @@ export const CateringManager = () => {
             ¿Qué vamos a comer? — Menú de Bodas
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span>Palacio San Souci • {catering.format}</span>
+            <span>{data.couple?.party?.venue || data.couple?.venue || 'Salón Principal'} • {catering.format}</span>
             <button
               type="button"
               onClick={() => {

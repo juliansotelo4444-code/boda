@@ -33,10 +33,11 @@ model WeddingSettings {
   currency             String   @default("USD")
   isRsvpOpen           Boolean  @default(true)
   heroImageUrl         String?  @default("/assets/hero-bg.jpg")
+  avatarUrl            String?  @default("/assets/couple.jpg")
   heroTitle            String?  @default("Nos Casamos")
   heroSubtitle         String?  @default("Acompáñanos a celebrar nuestro gran día")
   welcomeText          String?  @db.Text
-  honeymoonDestination String   @default("Neuquén, Patagonia Argentina")
+  honeymoonDestination String   @default("San Carlos de Bariloche, Patagonia Argentina")
   honeymoonDates       String?  @default("Octubre 2027")
   honeymoonDescription String?  @db.Text
   honeymoonBudget      Decimal  @default(5000.00) @db.Decimal(12, 2)
@@ -200,12 +201,24 @@ model GalleryItem {
   imageUrl   String
   caption    String?
   category   String   @default("general") // "compromiso", "viajes", "boda"
+  mediaType  String   @default("image")   // "image" | "video"
+  status     String   @default("approved") // "approved" | "pending" | "hidden"
   orderIndex Int      @default(0)
   isFeatured Boolean  @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([orderIndex])
+}
+
+model GuestbookWish {
+  id        String   @id @default(uuid())
+  author    String
+  relation  String?
+  message   String   @db.Text
+  status    String   @default("approved") // "approved" | "pending" | "hidden"
+  hearts    Int      @default(0)
+  createdAt DateTime @default(now())
 }
 
 model HoneymoonItem {

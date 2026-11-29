@@ -4,23 +4,229 @@ export const initialWeddingData = {
     bride: "Yanet",
     date: "2027-10-09T18:00:00",
     venue: "Palacio San Souci / Jardines de la Reina",
-    address: "Av. Libertador 2450, San Fernando",
+    address: "Av. Libertador 2450, San Fernando, Buenos Aires",
     totalBudget: 25000,
     currency: "USD",
     avatarUrl: "/assets/couple.jpg",
-    heroImageUrl: "/assets/hero-bg.jpg"
+    heroImageUrl: "/assets/hero-bg.jpg",
+    rsvpDeadline: "1 de Septiembre de 2027",
+    invitationMessage:
+      "Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos. Entre risas, abrazos y brindis, queremos celebrar este amor rodeados de quienes más amamos.",
+    storyHeadline: "Dos almas, un mismo camino",
+    storyNarrative:
+      "Lo que comenzó como una charla interminable se transformó en nuestro hogar. Después de años compartiendo sueños, viajes y mates al atardecer, decidimos dar el 'Sí' rodeados de nuestra familia y amigos del alma.",
+    moderatePhotosBeforePublish: false,
+    moderateWishesBeforePublish: false,
+    civil: {
+      enabled: true,
+      title: "Ceremonia Civil",
+      date: "2027-10-08T11:30:00",
+      venue: "Registro Civil Central",
+      address: "Constitución 980, San Fernando, Buenos Aires",
+      mapsUrl: "https://maps.google.com/?q=Constitucion+980+San+Fernando+Buenos+Aires",
+      wazeUrl: "https://waze.com/ul?q=Constitucion+980+San+Fernando+Buenos+Aires",
+      directions:
+        "Les pedimos puntualidad (15 minutos antes). Al salir celebraremos la lluvia de pétalos y brindis íntimo.",
+      parking: "Estacionamiento medido en calles aledañas y playa cubierta a 100 metros sobre Constitución."
+    },
+    party: {
+      enabled: true,
+      title: "La Gran Fiesta",
+      date: "2027-10-09T18:00:00",
+      venue: "Palacio San Souci / Jardines de la Reina",
+      address: "Av. Libertador 2450, San Fernando, Buenos Aires",
+      mapsUrl: "https://maps.google.com/?q=Palacio+San+Souci+San+Fernando+Buenos+Aires",
+      wazeUrl: "https://waze.com/ul?q=Palacio+San+Souci+San+Fernando+Buenos+Aires",
+      directions:
+        "Ingreso por el portón principal sobre Av. Libertador. Recepción al atardecer en los jardines.",
+      parking: "Estacionamiento privado gratuito dentro del predio con servicio de valet parking."
+    },
+    dressCode: {
+      title: "Elegante / Formal de Noche",
+      description:
+        "Nos encantaría que luzcas tu mejor atuendo de gala para vivir juntos una noche mágica.",
+      womenTips:
+        "Vestido largo o midi elegante. Como la recepción se realiza en los jardines, recomendamos taco ancho o plataforma cómoda.",
+      menTips:
+        "Traje oscuro o smoking, camisa clara y corbata o moño opcional.",
+      avoidedColors: [
+        { name: "Blanco Puro", hex: "#FFFFFF" },
+        { name: "Marfil", hex: "#F7F3E9" },
+        { name: "Champagne Claro", hex: "#F2E2C4" }
+      ],
+      weatherTip:
+        "Las noches de octubre en Buenos Aires suelen refrescar (14°C - 18°C). Sugerimos llevar un abrigo ligero o chalina."
+    },
+    gifts: {
+      intro:
+        "Tu presencia en nuestro gran día es el regalo más valioso. Si además deseas acompañarnos con un presente para nuestra Luna de Miel en Bariloche:",
+      alias: "BODA.JULIAN.YANET",
+      cbu: "0000003100012345678901",
+      bank: "Banco Santander / Mercado Pago",
+      holder: "Julián Sotelo & Yanet"
+    },
+    giftAlias: "BODA.JULIAN.YANET",
+    giftCbu: "0000003100012345678901",
+    giftBank: "Banco Santander / Mercado Pago",
+    giftAccountHolder: "Julián Sotelo & Yanet"
   },
-  
-  // Listas de datos iniciadas de cero
+
+  // Listas de datos iniciadas limpias
   guests: [],
 
   tables: [
-    { id: "t-novios", name: "Mesa Nupcial (Julián & Yanet)", capacity: 2, shape: "presidential", x: 380, y: 50, color: "#67001A" },
-    { id: "t-fam1", name: "Familia Julián", capacity: 10, shape: "round", x: 180, y: 180, color: "#800020" },
-    { id: "t-fam2", name: "Familia Yanet", capacity: 10, shape: "round", x: 580, y: 180, color: "#800020" }
+    { id: "t-novios", name: "Mesa Nupcial (Julián & Yanet)", capacity: 2, shape: "presidential", x: 380, y: 50, color: "#6E1428" },
+    { id: "t-fam1", name: "Familia Julián", capacity: 10, shape: "round", x: 180, y: 180, color: "#8A1F38" },
+    { id: "t-fam2", name: "Familia Yanet", capacity: 10, shape: "round", x: 580, y: 180, color: "#8A1F38" }
   ],
 
   tasks: [],
+
+  timeline: [
+    // Civil - Viernes 8 de Octubre 2027
+    {
+      id: "tl-c1",
+      day: "civil",
+      startTime: "11:15",
+      endTime: "11:30",
+      title: "Encuentro en el Registro Civil",
+      location: "Registro Civil Central",
+      description: "Recepción de familiares, testigos y fotos previas en el hall.",
+      icon: "Users",
+      isPublic: true,
+      orderIndex: 0
+    },
+    {
+      id: "tl-c2",
+      day: "civil",
+      startTime: "11:30",
+      endTime: "12:15",
+      title: "Ceremonia Civil & Firma de Libreta",
+      location: "Sala de Ceremonias",
+      description: "¡El momento oficial! Lectura del acta, intercambio de firmas y alianzas.",
+      icon: "Heart",
+      isPublic: true,
+      orderIndex: 1
+    },
+    {
+      id: "tl-c3",
+      day: "civil",
+      startTime: "12:15",
+      endTime: "13:00",
+      title: "Lluvia de Pétalos & Fotos",
+      location: "Explanada de Salida",
+      description: "Celebración con burbujas, pétalos blancos y fotos con todos los presentes.",
+      icon: "Camera",
+      isPublic: true,
+      orderIndex: 2
+    },
+    {
+      id: "tl-c4",
+      day: "civil",
+      startTime: "13:00",
+      endTime: "16:00",
+      title: "Almuerzo & Brindis Íntimo",
+      location: "Restaurante Jardín",
+      description: "Brindis con espumante y almuerzo relajado celebrando los nuevos esposos.",
+      icon: "Wine",
+      isPublic: true,
+      orderIndex: 3
+    },
+    // Fiesta - Sábado 9 de Octubre 2027
+    {
+      id: "tl-p1",
+      day: "party",
+      startTime: "18:00",
+      endTime: "19:00",
+      title: "Recepción en los Jardines",
+      location: "Jardines de la Reina",
+      description: "Bienvenida con cócteles de autor, finger food y música acústica al atardecer.",
+      icon: "Wine",
+      isPublic: true,
+      orderIndex: 0
+    },
+    {
+      id: "tl-p2",
+      day: "party",
+      startTime: "19:00",
+      endTime: "20:00",
+      title: "Ceremonia Simbólica & Votos",
+      location: "Gazebo del Parque",
+      description: "Renovación de votos frente al atardecer bajo las guirnaldas de luces.",
+      icon: "Heart",
+      isPublic: true,
+      orderIndex: 1
+    },
+    {
+      id: "tl-p3",
+      day: "party",
+      startTime: "20:30",
+      endTime: "22:30",
+      title: "Cena de Gala (3 Pasos)",
+      location: "Salón Principal",
+      description: "Entrada gourmet, plato principal a elección y postre emplatado.",
+      icon: "Utensils",
+      isPublic: true,
+      orderIndex: 2
+    },
+    {
+      id: "tl-p4",
+      day: "party",
+      startTime: "22:30",
+      endTime: "23:15",
+      title: "Vals Nupcial & Brindis Imperial",
+      location: "Pista Central",
+      description: "Primer baile como esposos, corte de torta y copa de champagne.",
+      icon: "Sparkles",
+      isPublic: true,
+      orderIndex: 3
+    },
+    {
+      id: "tl-p5",
+      day: "party",
+      startTime: "23:15",
+      endTime: "03:00",
+      title: "Apertura de Pista, DJ & Barra Libre",
+      location: "Salón & Pista",
+      description: "Cotillón luminoso, tanda de música en vivo y tragos toda la noche.",
+      icon: "Music",
+      isPublic: true,
+      orderIndex: 4
+    },
+    {
+      id: "tl-p6",
+      day: "party",
+      startTime: "03:00",
+      endTime: "05:00",
+      title: "Mesa Dulce, Trasnoche & Fin de Fiesta",
+      location: "Salón Principal",
+      description: "Mini burgers, pizzas artesanales y el gran cierre hasta el amanecer.",
+      icon: "Clock",
+      isPublic: true,
+      orderIndex: 5
+    }
+  ],
+
+  guestbook: [
+    {
+      id: "gb-1",
+      author: "Familia & Testigos",
+      relation: "Círculo Íntimo",
+      message: "¡Qué emoción acompañarlos en estos dos días mágicos! Que el amor de hoy los guíe en Bariloche y toda la vida.",
+      status: "approved",
+      hearts: 5,
+      createdAt: "2026-11-20T15:00:00.000Z"
+    },
+    {
+      id: "gb-2",
+      author: "Los Amigos de Siempre",
+      relation: "Amigos del Alma",
+      message: "Ya tenemos los trajes listos para el Civil del 8 y la pista del 9. ¡A brindar y bailar hasta que salga el sol!",
+      status: "approved",
+      hearts: 4,
+      createdAt: "2026-11-22T18:30:00.000Z"
+    }
+  ],
 
   budgetItems: [],
 
@@ -64,16 +270,76 @@ export const initialWeddingData = {
   },
 
   honeymoon: {
-    destination: "Neuquén, Patagonia Argentina",
-    dates: "Octubre 2027",
+    destination: "San Carlos de Bariloche, Patagonia Argentina",
+    dates: "12 al 21 de Octubre de 2027",
     budget: 5000,
-    description: "Ruta de los Siete Lagos, Villa La Angostura, San Martín de los Andes, bodegas y paisajes cordilleranos.",
+    description:
+      "Lagos cristalinos, montañas nevadas, Circuito Chico, chocolaterías artesanales y atardeceres inolvidables frente al Lago Nahuel Huapi.",
     items: [
-      { id: "h1", type: "Vuelo", title: "Vuelos ida y vuelta Buenos Aires ↔ San Martín de los Andes", cost: 950, status: "Planificado", dates: "12 Oct 2027" },
-      { id: "h2", type: "Alquiler Auto", title: "Alquiler de camioneta 4x4 para Ruta de los 7 Lagos (7 días)", cost: 800, status: "Planificado", dates: "12 - 19 Oct 2027" },
-      { id: "h3", type: "Hotel", title: "Reserva Hotel Boutique con vista al Lago Nahuel Huapi", cost: 1600, status: "Planificado", dates: "12 - 16 Oct 2027" },
-      { id: "h4", type: "Actividad", title: "Almuerzo y degustación en Bodega del Fin del Mundo (San Patricio del Chañar)", cost: 350, status: "Planificado", dates: "17 Oct 2027" },
-      { id: "h5", type: "Actividad", title: "Navegación lacustre en velero y spa de montaña para dos", cost: 450, status: "Planificado", dates: "18 Oct 2027" }
-    ]
+      { id: "h1", type: "Vuelo", title: "Vuelos ida y vuelta Buenos Aires ↔ Bariloche (BRC)", cost: 920, status: "Planificado", dates: "12 - 21 Oct 2027" },
+      { id: "h2", type: "Hotel", title: "Hotel Boutique & Spa frente al Lago Nahuel Huapi", cost: 1850, status: "Planificado", dates: "12 - 21 Oct 2027" },
+      { id: "h3", type: "Alquiler Auto", title: "Alquiler de vehículo para recorrer Circuito Chico y Siete Lagos", cost: 680, status: "Planificado", dates: "13 - 20 Oct 2027" },
+      { id: "h4", type: "Actividad", title: "Navegación Isla Victoria, Bosque de Arrayanes y Puerto Blest", cost: 420, status: "Planificado", dates: "15 Oct 2027" },
+      { id: "h5", type: "Actividad", title: "Cena romántica en mirador del Cerro Otto y Chocolaterías", cost: 320, status: "Planificado", dates: "18 Oct 2027" }
+    ],
+    experiences: [
+      {
+        id: "exp-1",
+        title: "Cena romántica frente al Lago Nahuel Huapi",
+        description: "Velada a la luz de las velas con trucha patagónica y Malbec reserva.",
+        amount: 120,
+        icon: "Utensils",
+        fundedCount: 0
+      },
+      {
+        id: "exp-2",
+        title: "Excursión Circuito Chico & Cerro Campanario",
+        description: "Aerosilla a la mejor vista panorámica de los lagos Moreno y Nahuel Huapi.",
+        amount: 90,
+        icon: "Compass",
+        fundedCount: 0
+      },
+      {
+        id: "exp-3",
+        title: "Navegación a Isla Victoria & Bosque de Arrayanes",
+        description: "Travesía en catamarán entre aguas turquesas y bosques centenarios.",
+        amount: 150,
+        icon: "Ship",
+        fundedCount: 0
+      },
+      {
+        id: "exp-4",
+        title: "Degustación de Chocolates Artesanales & Fondue",
+        description: "Tarde dulce en la emblemática Calle Mitre y Colonia Suiza.",
+        amount: 60,
+        icon: "Heart",
+        fundedCount: 0
+      },
+      {
+        id: "exp-5",
+        title: "Tarde de Spa & Sauna con vista a la Cordillera",
+        description: "Circuito hídrico y masajes relajantes después de la boda.",
+        amount: 180,
+        icon: "Sparkles",
+        fundedCount: 0
+      },
+      {
+        id: "exp-6",
+        title: "Noche en Hotel Boutique de Montaña",
+        description: "Desayuno patagónico con vista a las cumbres nevadas.",
+        amount: 250,
+        icon: "Home",
+        fundedCount: 0
+      },
+      {
+        id: "exp-7",
+        title: "Brindis en Cervecería Artesanal Patagonia",
+        description: "Cervezas tiradas y picada frente a los atardeceres del sur.",
+        amount: 50,
+        icon: "Wine",
+        fundedCount: 0
+      }
+    ],
+    giftsReceived: []
   }
 };

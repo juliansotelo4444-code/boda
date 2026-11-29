@@ -1,61 +1,104 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Calendar, CheckCircle, AlertTriangle, ArrowRight, DollarSign, Users, Sparkles, Heart, Camera, Edit2, Trash2 } from 'lucide-react';
+import {
+  CheckCircle,
+  ArrowRight,
+  Camera,
+  Edit2,
+  Trash2,
+  Calendar,
+  MessageCircleHeart,
+  Compass,
+  Eye,
+  Mail
+} from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
+import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
 import { EditWeddingModal } from './EditWeddingModal';
 
+const calcCountdown = (targetStr) => {
+  const target = new Date(targetStr);
+  const diff = target.getTime() - Date.now();
+  if (Number.isNaN(diff) || diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / 1000 / 60) % 60),
+    seconds: Math.floor((diff / 1000) % 60)
+  };
+};
+
 export const Dashboard = ({ setActiveTab, setViewMode }) => {
-  const { data, toggleTask, deleteTask } = useWedding();
+  const { data, isHydrating, toggleTask, deleteTask } = useWedding();
+  const { toast } = useToast();
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isEditWeddingModalOpen, setIsEditWeddingModalOpen] = useState(false);
-  const targetDate = new Date(data.couple?.date || '2027-10-09T18:00:00');
+  const [countdownTarget, setCountdownTarget] = useState('party'); // 'civil' | 'party'
 
-  // Cálculo de cuenta regresiva
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const groom = data.couple?.groom || 'Julián';
+  const bride = data.couple?.bride || 'Yanet';
+  const civilDateStr = data.couple?.civil?.date || '2027-10-08T11:30:00';
+  const partyDateStr = data.couple?.party?.date || data.couple?.date || '2027-10-09T18:00:00';
+
+  const [civilLeft, setCivilLeft] = useState(() => calcCountdown(civilDateStr));
+  const [partyLeft, setPartyLeft] = useState(() => calcCountdown(partyDateStr));
 
   useEffect(() => {
-    const calculateTime = () => {
-      const now = new Date();
-      const diff = targetDate.getTime() - now.getTime();
-      if (diff > 0) {
-        setTimeLeft({
-          days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((diff / 1000 / 60) % 60),
-          seconds: Math.floor((diff / 1000) % 60)
-        });
-      }
+    const tick = () => {
+      setCivilLeft(calcCountdown(civilDateStr));
+      setPartyLeft(calcCountdown(partyDateStr));
     };
-    calculateTime();
-    const interval = setInterval(calculateTime, 1000);
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [civilDateStr, partyDateStr]);
+
+  const activeTime = countdownTarget === 'civil' ? civilLeft : partyLeft;
 
   // Cálculos de presupuesto
-  const totalBudget = data.couple.totalBudget || 28000;
-  const totalAgreed = data.budgetItems.reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
-  const totalPaid = data.budgetItems.reduce((acc, curr) => acc + (curr.paid || 0), 0);
+  const totalBudget = data.couple?.totalBudget || 25000;
+  const totalAgreed = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
+  const totalPaid = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.paid || 0), 0);
   const totalPending = totalAgreed - totalPaid;
   const totalFree = Math.max(0, totalBudget - totalAgreed);
+  const paidPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalPaid / totalBudget) * 100)) : 0;
+  const committedPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalAgreed / totalBudget) * 100)) : 0;
 
-  const paidPercentage = Math.round((totalPaid / totalBudget) * 100);
-  const committedPercentage = Math.round((totalAgreed / totalBudget) * 100);
-
-  // Cálculos de Invitados
-  const totalGuests = data.guests.reduce((acc, g) => acc + 1 + (g.companions || 0), 0);
-  const confirmedGuests = data.guests.filter(g => g.status === 'Confirmado').reduce((acc, g) => acc + 1 + (g.companions || 0), 0);
-  const pendingGuests = data.guests.filter(g => g.status === 'Pendiente').reduce((acc, g) => acc + 1 + (g.companions || 0), 0);
+  // Cálculos de Invitados Civil y Fiesta
+  const guests = data.guests || [];
+  const totalGuests = guests.reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const confirmedGuests = guests.filter((g) => g.status === 'Confirmado').reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const confirmedCivil = guests.filter((g) => g.status === 'Confirmado' && g.attendingCivil !== false).reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const confirmedParty = guests.filter((g) => g.status === 'Confirmado' && g.attendingParty !== false).reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const pendingGuests = guests.filter((g) => g.status === 'Pendiente').reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
   const confirmedPercent = totalGuests > 0 ? Math.round((confirmedGuests / totalGuests) * 100) : 0;
 
-  // Tareas urgentes no completadas
-  const urgentTasks = data.tasks.filter(t => !t.completed).slice(0, 4);
+  const urgentTasks = (data.tasks || []).filter((t) => !t.completed).slice(0, 4);
+  const wishesCount = (data.guestbook || []).length;
+  const pendingWishes = (data.guestbook || []).filter((w) => w.status === 'pending').length;
+  const honeymoonGifts = data.honeymoon?.giftsReceived || [];
+  const totalGiftedHoneymoon = honeymoonGifts.reduce((acc, g) => acc + (Number(g.amount) || 0), 0);
+
+  if (isHydrating) {
+    return (
+      <div className="dashboard-container">
+        <div className="skeleton-box" style={{ height: '320px', marginBottom: '2rem', borderRadius: '24px' }} />
+        <div className="widgets-grid">
+          <div className="skeleton-box" style={{ height: '230px' }} />
+          <div className="skeleton-box" style={{ height: '230px' }} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="dashboard-container animate-fade-in">
-      {/* HERO BANNER EDITORIAL */}
-      <section 
-        className="hero-wedding-card" 
-        style={{ 
+      {/* HERO BANNER EDITORIAL DELICADO */}
+      <section
+        className="hero-wedding-card"
+        style={{
           backgroundImage: `url(${data.couple?.heroImageUrl || '/assets/hero-bg.jpg'})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
@@ -64,89 +107,89 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
         <div className="hero-overlay"></div>
         <div className="hero-content">
           <div className="hero-top-badge">
-            <span className="sparkle-icon">✨</span>
-            <span>BODA JULIÁN &amp; YANET</span>
-            <span className="sparkle-icon">✨</span>
+            <span>✦ BODA {groom.toUpperCase()} &amp; {bride.toUpperCase()} ✦</span>
           </div>
 
-          <h2 className="hero-headline">
+          <h2 className="hero-headline font-serif">
             El camino hacia <span className="highlight-script">Nuestro Gran Día</span>
           </h2>
           <p className="hero-subtext">
-            Sábado, 9 de Octubre de 2027 • {data.couple?.venue || 'Palacio San Souci & Jardines de la Reina'}
+            Civil Viernes 8 de Octubre ({data.couple?.civil?.venue || 'Registro Civil'}) • Fiesta Sábado 9 de Octubre ({data.couple?.party?.venue || data.couple?.venue})
           </p>
 
-          {/* CUENTA REGRESIVA ELEGANTE */}
+          {/* CONMUTADOR DE CUENTA REGRESIVA DUAL */}
+          <div className="countdown-switcher">
+            <button
+              type="button"
+              className={`cd-switch-btn ${countdownTarget === 'civil' ? 'active' : ''}`}
+              onClick={() => setCountdownTarget('civil')}
+            >
+              <Calendar size={13} /> Civil • 8 Oct
+            </button>
+            <button
+              type="button"
+              className={`cd-switch-btn ${countdownTarget === 'party' ? 'active' : ''}`}
+              onClick={() => setCountdownTarget('party')}
+            >
+              <Calendar size={13} /> Fiesta • 9 Oct
+            </button>
+          </div>
+
+          {/* CUENTA REGRESIVA */}
           <div className="countdown-grid">
             <div className="countdown-box">
-              <span className="countdown-number">{timeLeft.days}</span>
+              <span className="countdown-number">{activeTime.days}</span>
               <span className="countdown-label">DÍAS</span>
             </div>
             <div className="countdown-box">
-              <span className="countdown-number">{String(timeLeft.hours).padStart(2, '0')}</span>
+              <span className="countdown-number">{String(activeTime.hours).padStart(2, '0')}</span>
               <span className="countdown-label">HORAS</span>
             </div>
             <div className="countdown-box">
-              <span className="countdown-number">{String(timeLeft.minutes).padStart(2, '0')}</span>
+              <span className="countdown-number">{String(activeTime.minutes).padStart(2, '0')}</span>
               <span className="countdown-label">MINUTOS</span>
             </div>
-            <div className="countdown-box highlight-sec">
-              <span className="countdown-number">{String(timeLeft.seconds).padStart(2, '0')}</span>
+            <div className="countdown-box">
+              <span className="countdown-number">{String(activeTime.seconds).padStart(2, '0')}</span>
               <span className="countdown-label">SEGUNDOS</span>
             </div>
           </div>
 
           <div className="hero-quick-actions">
-            <button className="btn-secondary" onClick={() => setViewMode('public')}>
-              Ver Web Pública de Invitados
+            <button type="button" className="btn-secondary" onClick={() => setViewMode('public')}>
+              <Eye size={15} /> Ver Web Pública
             </button>
-            <button className="btn-outline-champagne" onClick={() => setActiveTab('invitations')}>
-              Editar Invitación Digital
+            <button type="button" className="btn-outline-champagne" onClick={() => setActiveTab('invitations')}>
+              <Mail size={15} /> Invitación &amp; Pases QR
             </button>
-            <button
-              className="btn-secondary"
-              onClick={() => setIsEditWeddingModalOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-            >
-              <Edit2 size={15} /> Editar Datos Boda
+            <button type="button" className="btn-secondary" onClick={() => setIsEditWeddingModalOpen(true)}>
+              <Edit2 size={15} /> Configuración Integral
             </button>
-            <button
-              className="btn-secondary"
-              onClick={() => setIsPhotoModalOpen(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-            >
+            <button type="button" className="btn-secondary" onClick={() => setIsPhotoModalOpen(true)}>
               <Camera size={15} /> Cambiar Fotos
             </button>
           </div>
         </div>
       </section>
 
-      <ProfilePhotoModal
-        isOpen={isPhotoModalOpen}
-        onClose={() => setIsPhotoModalOpen(false)}
-      />
+      <ProfilePhotoModal isOpen={isPhotoModalOpen} onClose={() => setIsPhotoModalOpen(false)} />
+      <EditWeddingModal isOpen={isEditWeddingModalOpen} onClose={() => setIsEditWeddingModalOpen(false)} />
 
-      <EditWeddingModal
-        isOpen={isEditWeddingModalOpen}
-        onClose={() => setIsEditWeddingModalOpen(false)}
-      />
-
-      {/* GRILLA PRINCIPAL DE WIDGETS */}
+      {/* GRILLA DE WIDGETS */}
       <div className="widgets-grid">
-        {/* WIDGET 1: RESUMEN GRÁFICO DEL PRESUPUESTO */}
+        {/* WIDGET 1: PRESUPUESTO */}
         <div className="card-luxury widget-card">
           <div className="widget-header">
             <div>
-              <span className="widget-kicker">CONTROL DE FINANZAS</span>
-              <h3 className="widget-title">Presupuesto Consumido vs. Disponible</h3>
+              <span className="widget-kicker">CONTROL FINANCIERO</span>
+              <h3 className="widget-title">Presupuesto vs. Pagado</h3>
             </div>
-            <button className="btn-text-link" onClick={() => setActiveTab('finances')}>
+            <button type="button" className="btn-text-link" onClick={() => setActiveTab('finances')}>
               Ver Detalle <ArrowRight size={14} />
             </button>
           </div>
 
           <div className="budget-visual-wrap">
-            {/* SVG DONUT CHART */}
             <div className="donut-chart-container">
               <svg viewBox="0 0 36 36" className="circular-chart">
                 <path
@@ -166,107 +209,44 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               </svg>
               <div className="donut-center-text">
                 <span className="donut-percentage">{paidPercentage}%</span>
-                <span className="donut-label">Efectivamente Pagado</span>
+                <span className="donut-label">Pagado</span>
               </div>
             </div>
 
-            {/* MÉTRICAS FINANCIERAS */}
             <div className="budget-metrics-list">
               <div className="metric-row">
                 <span className="metric-dot dot-burgundy"></span>
                 <span className="metric-name">Pagado hasta hoy:</span>
-                <strong className="metric-value">${totalPaid.toLocaleString()} USD</strong>
+                <strong className="metric-value">${totalPaid.toLocaleString()} {data.couple?.currency || 'USD'}</strong>
               </div>
               <div className="metric-row">
                 <span className="metric-dot dot-champagne"></span>
-                <span className="metric-name">Comprometido pendiente:</span>
-                <strong className="metric-value">${totalPending.toLocaleString()} USD</strong>
+                <span className="metric-name">Saldo comprometido:</span>
+                <strong className="metric-value">${totalPending.toLocaleString()} {data.couple?.currency || 'USD'}</strong>
               </div>
               <div className="metric-row">
                 <span className="metric-dot dot-free"></span>
-                <span className="metric-name">Saldo disponible libre:</span>
-                <strong className="metric-value font-success">${totalFree.toLocaleString()} USD</strong>
+                <span className="metric-name">Disponible libre:</span>
+                <strong className="metric-value font-success">${totalFree.toLocaleString()} {data.couple?.currency || 'USD'}</strong>
               </div>
               <div className="metric-divider"></div>
               <div className="metric-row total-row">
                 <span>Presupuesto Meta:</span>
-                <span className="total-badge">${totalBudget.toLocaleString()} USD</span>
+                <span className="total-badge">${totalBudget.toLocaleString()} {data.couple?.currency || 'USD'}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* WIDGET 2: PRÓXIMAS TAREAS URGENTES */}
-        <div className="card-luxury widget-card">
-          <div className="widget-header">
-            <div>
-              <span className="widget-kicker">PLANIFICACIÓN Y TIEMPOS</span>
-              <h3 className="widget-title">Próximas Tareas Urgentes</h3>
-            </div>
-            <button className="btn-text-link" onClick={() => setActiveTab('tasks')}>
-              Ver Tablero <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div className="tasks-compact-list">
-            {urgentTasks.length === 0 ? (
-              <div className="empty-tasks-state">
-                <CheckCircle size={32} color="var(--burgundy-700)" />
-                <p>¡Todo al día! No hay tareas urgentes pendientes.</p>
-              </div>
-            ) : (
-              urgentTasks.map(task => (
-                <div key={task.id} className="task-item-compact">
-                  <button 
-                    className={`task-checkbox ${task.completed ? 'checked' : ''}`}
-                    onClick={() => toggleTask(task.id)}
-                    title="Marcar como completada"
-                  >
-                    {task.completed && <CheckCircle size={15} color="#fff" />}
-                  </button>
-                  <div className="task-info">
-                    <span className="task-name">{task.title}</span>
-                    <div className="task-meta">
-                      <span className={`badge-priority ${task.priority.toLowerCase()}`}>
-                        {task.priority}
-                      </span>
-                      <span className="task-assigned">👤 {task.assignedTo}</span>
-                      <span className="task-due">📅 {task.dueDate}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`¿Eliminar la tarea "${task.title}"?`)) {
-                        deleteTask(task.id);
-                      }
-                    }}
-                    title="Eliminar tarea"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: 'var(--text-muted)',
-                      padding: '0.2rem 0.4rem',
-                      marginLeft: 'auto'
-                    }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* WIDGET 3: PULSO DE INVITADOS & RSVP */}
+        {/* WIDGET 2: INVITADOS CIVIL & FIESTA */}
         <div className="card-luxury widget-card">
           <div className="widget-header">
             <div>
               <span className="widget-kicker">ASISTENCIA EN TIEMPO REAL</span>
-              <h3 className="widget-title">Invitados y Mesas</h3>
+              <h3 className="widget-title">Invitados: Civil (8/10) &amp; Fiesta (9/10)</h3>
             </div>
-            <button className="btn-text-link" onClick={() => setActiveTab('guests')}>
-              Diseñador Salón <ArrowRight size={14} />
+            <button type="button" className="btn-text-link" onClick={() => setActiveTab('guests')}>
+              Gestionar <ArrowRight size={14} />
             </button>
           </div>
 
@@ -277,41 +257,116 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
             </div>
 
             <div className="progress-bar-stacked">
-              <div className="bar-confirmed" style={{ width: `${confirmedPercent}%` }} title="Confirmados"></div>
-              <div className="bar-pending" style={{ width: `${totalGuests > 0 ? Math.round((pendingGuests / totalGuests) * 100) : 0}%` }} title="Pendientes"></div>
+              <div className="bar-confirmed" style={{ width: `${confirmedPercent}%` }}></div>
+              <div className="bar-pending" style={{ width: `${totalGuests > 0 ? Math.round((pendingGuests / totalGuests) * 100) : 0}%` }}></div>
             </div>
 
             <div className="rsvp-chips">
-              <span className="chip confirmed">✓ {confirmedGuests} Confirmados</span>
+              <span className="chip confirmed">Civil 8 Oct: {confirmedCivil} pax</span>
+              <span className="chip confirmed">Fiesta 9 Oct: {confirmedParty} pax</span>
               <span className="chip pending">⏳ {pendingGuests} Pendientes</span>
-              <span className="chip tables-stat">🪑 {data.tables.length} Mesas en Salón</span>
+              <span className="chip tables-stat">🪑 {data.tables.length} Mesas</span>
             </div>
           </div>
         </div>
 
-        {/* WIDGET 4: ASISTENTE DE IA DE BODA */}
+        {/* WIDGET 3: PRÓXIMAS TAREAS URGENTES */}
+        <div className="card-luxury widget-card">
+          <div className="widget-header">
+            <div>
+              <span className="widget-kicker">ITINERARIO Y PREPARATIVOS</span>
+              <h3 className="widget-title">Próximas Tareas</h3>
+            </div>
+            <button type="button" className="btn-text-link" onClick={() => setActiveTab('tasks')}>
+              Ver Cronograma <ArrowRight size={14} />
+            </button>
+          </div>
+
+          <div className="tasks-compact-list">
+            {urgentTasks.length === 0 ? (
+              <div className="empty-tasks-state">
+                <CheckCircle size={30} color="var(--burgundy-700)" />
+                <p>¡Todo al día! El itinerario del Civil y Fiesta está listo para tus invitados.</p>
+              </div>
+            ) : (
+              urgentTasks.map((task) => (
+                <div key={task.id} className="task-item-compact">
+                  <button
+                    type="button"
+                    className={`task-checkbox ${task.completed ? 'checked' : ''}`}
+                    onClick={() => toggleTask(task.id)}
+                  >
+                    {task.completed && <CheckCircle size={14} color="#fff" />}
+                  </button>
+                  <div className="task-info">
+                    <span className="task-name">{task.title}</span>
+                    <div className="task-meta">
+                      <span className={`badge-priority ${task.priority.toLowerCase()}`}>{task.priority}</span>
+                      <span>👤 {task.assignedTo}</span>
+                      <span>📅 {task.dueDate}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-icon-subtle danger"
+                    onClick={() => {
+                      if (window.confirm(`¿Eliminar la tarea "${task.title}"?`)) {
+                        deleteTask(task.id);
+                        toast.info('Tarea eliminada');
+                      }
+                    }}
+                    title="Eliminar tarea"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* WIDGET 4: LUNA DE MIEL BARILOCHE & MODERACIÓN */}
         <div className="card-luxury widget-card ai-shortcut-card">
           <div className="widget-header">
             <div>
-              <span className="widget-kicker font-gold">INTELIGENCIA ARTIFICIAL</span>
-              <h3 className="widget-title">Asistente Creativo de Bodas</h3>
+              <span className="widget-kicker font-gold">COMUNIDAD &amp; BARILOCHE</span>
+              <h3 className="widget-title">Muro de Deseos &amp; Luna de Miel</h3>
             </div>
-            <span className="sparkle-ai-badge">✨ Activo</span>
+            <span className="sparkle-ai-badge">✨ En Vivo</span>
           </div>
 
-          <p className="ai-intro-text">
-            Pide al instante sugerencias de ambientación en borgoña, redacción de votos nupciales o diseño del menú gourmet.
-          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginBottom: '1rem' }}>
+            <div style={{ background: '#FFFFFF', padding: '0.9rem', borderRadius: '14px', border: '1px solid var(--border-gold-subtle)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--burgundy-700)', fontSize: '0.78rem', fontWeight: 600 }}>
+                <MessageCircleHeart size={15} /> Buenos Deseos
+              </div>
+              <strong style={{ fontSize: '1.5rem', fontFamily: 'var(--font-serif)', color: 'var(--burgundy-900)', display: 'block', marginTop: '0.2rem' }}>
+                {wishesCount}
+              </strong>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                {pendingWishes > 0 ? `${pendingWishes} pendientes de moderación` : 'Todos aprobados'}
+              </span>
+            </div>
 
-          <div className="ai-quick-prompts">
-            <button className="ai-prompt-pill" onClick={() => setActiveTab('ai')}>
-              ✍️ Redactar votos matrimoniales románticos
+            <div style={{ background: '#FFFFFF', padding: '0.9rem', borderRadius: '14px', border: '1px solid var(--border-gold-subtle)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--gold-700)', fontSize: '0.78rem', fontWeight: 600 }}>
+                <Compass size={15} /> Bariloche Regalos
+              </div>
+              <strong style={{ fontSize: '1.5rem', fontFamily: 'var(--font-serif)', color: 'var(--burgundy-900)', display: 'block', marginTop: '0.2rem' }}>
+                ${totalGiftedHoneymoon.toLocaleString()}
+              </strong>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                {honeymoonGifts.length} experiencias regaladas
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button type="button" className="btn-outline btn-sm" onClick={() => setActiveTab('moderation')}>
+              Moderar Fotos &amp; Deseos
             </button>
-            <button className="ai-prompt-pill" onClick={() => setActiveTab('ai')}>
-              🍷 Menú y cócteles con temática Borgoña
-            </button>
-            <button className="ai-prompt-pill" onClick={() => setActiveTab('ai')}>
-              💌 Texto elegante para la invitación
+            <button type="button" className="btn-secondary btn-sm" onClick={() => setActiveTab('honeymoon')}>
+              Experiencias Bariloche
             </button>
           </div>
         </div>
@@ -319,56 +374,51 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
 
       <style>{`
         .dashboard-container {
-          max-width: 1400px;
+          max-width: 1380px;
           margin: 0 auto;
-          padding: 2rem 1.5rem 4rem 1.5rem;
+          padding: 2rem 1.25rem 4rem 1.25rem;
         }
         .hero-wedding-card {
           position: relative;
-          background-image: url('/assets/hero-bg.jpg');
-          background-size: cover;
-          background-position: center 35%;
-          border-radius: var(--radius-lg);
-          padding: 3.5rem 2.5rem;
-          margin-bottom: 2.5rem;
-          color: var(--champagne-100);
+          border-radius: 24px;
+          padding: 3rem 1.75rem;
+          margin-bottom: 2.2rem;
+          color: #FCFBF9;
           overflow: hidden;
-          box-shadow: var(--shadow-burgundy);
-          border: 1px solid var(--border-gold-bright);
+          box-shadow: 0 18px 45px rgba(79, 16, 32, 0.18);
+          border: 1px solid rgba(196, 160, 98, 0.45);
         }
         .hero-overlay {
           position: absolute;
           inset: 0;
-          background: linear-gradient(135deg, rgba(46, 5, 16, 0.9) 0%, rgba(103, 0, 26, 0.75) 55%, rgba(30, 22, 24, 0.85) 100%);
+          background: linear-gradient(155deg, rgba(58, 10, 22, 0.82) 0%, rgba(110, 20, 40, 0.68) 55%, rgba(45, 35, 37, 0.78) 100%);
           backdrop-filter: blur(2px);
         }
         .hero-content {
           position: relative;
           z-index: 2;
           text-align: center;
-          max-width: 860px;
+          max-width: 880px;
           margin: 0 auto;
         }
         .hero-top-badge {
           display: inline-flex;
           align-items: center;
-          gap: 0.6rem;
-          background: rgba(245, 230, 200, 0.15);
-          border: 1px solid var(--gold-500);
+          background: rgba(252, 251, 249, 0.14);
+          border: 1px solid rgba(228, 207, 168, 0.55);
           color: var(--champagne-200);
-          padding: 0.4rem 1.2rem;
-          border-radius: var(--radius-pill);
-          font-size: 0.8rem;
+          padding: 0.35rem 1.15rem;
+          border-radius: 9999px;
+          font-size: 0.74rem;
           letter-spacing: 0.2em;
-          font-weight: 700;
-          margin-bottom: 1.2rem;
+          font-weight: 600;
+          margin-bottom: 1rem;
         }
         .hero-headline {
-          font-size: 3rem;
-          font-weight: 700;
-          color: #FFF9EE;
-          margin-bottom: 0.5rem;
-          text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+          font-size: clamp(1.85rem, 4.2vw, 3rem);
+          font-weight: 600;
+          color: #FFFDF9;
+          margin-bottom: 0.45rem;
         }
         .highlight-script {
           font-family: var(--font-display);
@@ -377,145 +427,123 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
           font-weight: 400;
         }
         .hero-subtext {
-          font-size: 1.1rem;
-          color: var(--champagne-200);
-          margin-bottom: 2rem;
-          letter-spacing: 0.05em;
+          font-size: clamp(0.86rem, 2vw, 1.02rem);
+          color: rgba(252, 251, 249, 0.88);
+          margin-bottom: 1.4rem;
+        }
+        .countdown-switcher {
+          display: inline-flex;
+          background: rgba(30, 10, 16, 0.55);
+          padding: 4px;
+          border-radius: 9999px;
+          border: 1px solid rgba(228, 207, 168, 0.3);
+          gap: 4px;
+          margin-bottom: 1.15rem;
+        }
+        .cd-switch-btn {
+          background: transparent;
+          color: rgba(252, 251, 249, 0.8);
+          padding: 0.36rem 0.95rem;
+          border-radius: 9999px;
+          font-size: 0.76rem;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+        .cd-switch-btn.active {
+          background: #FCFBF9;
+          color: var(--burgundy-800);
         }
         .countdown-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 1.2rem;
-          max-width: 650px;
-          margin: 0 auto 2.2rem auto;
+          gap: 0.9rem;
+          max-width: 580px;
+          margin: 0 auto 2rem auto;
         }
         .countdown-box {
-          background: rgba(25, 4, 9, 0.75);
-          border: 1px solid var(--border-gold-subtle);
-          padding: 1.2rem 0.5rem;
-          border-radius: var(--radius-md);
+          background: rgba(252, 251, 249, 0.12);
+          border: 1px solid rgba(228, 207, 168, 0.35);
+          padding: 1rem 0.5rem;
+          border-radius: 16px;
           backdrop-filter: blur(8px);
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-          transition: transform 0.2s ease;
-        }
-        .countdown-box:hover {
-          transform: translateY(-3px);
-          border-color: var(--gold-500);
         }
         .countdown-number {
           display: block;
           font-family: var(--font-serif);
-          font-size: 2.4rem;
+          font-size: clamp(1.6rem, 3.5vw, 2.3rem);
           font-weight: 700;
-          color: var(--champagne-100);
+          color: #FFFDF9;
           line-height: 1;
-          margin-bottom: 0.35rem;
+          margin-bottom: 0.25rem;
         }
         .countdown-label {
-          font-size: 0.72rem;
-          letter-spacing: 0.2em;
-          color: var(--champagne-300);
+          font-size: 0.65rem;
+          letter-spacing: 0.18em;
+          color: var(--champagne-200);
           font-weight: 600;
         }
         .hero-quick-actions {
           display: flex;
           justify-content: center;
-          gap: 1rem;
+          gap: 0.75rem;
           flex-wrap: wrap;
         }
         .btn-outline-champagne {
-          background: transparent;
-          border: 1px solid var(--champagne-200);
-          color: var(--champagne-100);
-          padding: 0.75rem 1.4rem;
-          border-radius: var(--radius-md);
+          background: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(239, 226, 204, 0.6);
+          color: #FFFDF9;
+          padding: 0.72rem 1.3rem;
+          border-radius: 9999px;
           font-weight: 600;
-          font-size: 0.925rem;
-          transition: all 0.2s;
+          font-size: 0.86rem;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
         }
         .btn-outline-champagne:hover {
-          background: rgba(245, 230, 200, 0.2);
-          transform: translateY(-2px);
+          background: rgba(255, 255, 255, 0.22);
         }
-
-        /* Widgets Grid */
         .widgets-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
-          gap: 1.8rem;
+          gap: 1.5rem;
         }
-        .widget-card {
-          padding: 1.8rem;
-        }
+        .widget-card { padding: 1.6rem; }
         .widget-header {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          margin-bottom: 1.4rem;
+          margin-bottom: 1.25rem;
+          gap: 0.5rem;
         }
         .widget-kicker {
-          font-size: 0.72rem;
-          letter-spacing: 0.15em;
-          color: var(--burgundy-600);
+          font-size: 0.68rem;
+          letter-spacing: 0.16em;
+          color: var(--gold-600);
           font-weight: 700;
           text-transform: uppercase;
           display: block;
-          margin-bottom: 0.25rem;
+          margin-bottom: 0.2rem;
         }
-        .widget-title {
-          font-size: 1.25rem;
-          margin: 0;
-          color: var(--bg-burgundy-900);
-        }
+        .widget-title { font-size: 1.18rem; margin: 0; color: var(--burgundy-900); }
         .btn-text-link {
           background: none;
           color: var(--burgundy-700);
-          font-size: 0.85rem;
+          font-size: 0.82rem;
           font-weight: 600;
           display: inline-flex;
           align-items: center;
-          gap: 0.3rem;
-          padding: 0.2rem 0.5rem;
+          gap: 0.28rem;
+          white-space: nowrap;
         }
-        .btn-text-link:hover {
-          color: var(--burgundy-500);
-          transform: translateX(2px);
-        }
-
-        /* Budget Visual */
-        .budget-visual-wrap {
-          display: flex;
-          align-items: center;
-          gap: 2rem;
-        }
-        .donut-chart-container {
-          position: relative;
-          width: 140px;
-          height: 140px;
-          flex-shrink: 0;
-        }
-        .circular-chart {
-          width: 100%;
-          height: 100%;
-          transform: rotate(-90deg);
-        }
-        .circle-bg {
-          fill: none;
-          stroke: #F1ECE6;
-          stroke-width: 3.8;
-        }
-        .circle-stroke-free {
-          fill: none;
-          stroke: var(--gold-500);
-          stroke-width: 3.8;
-          stroke-linecap: round;
-        }
-        .circle-stroke-paid {
-          fill: none;
-          stroke: var(--burgundy-700);
-          stroke-width: 4.2;
-          stroke-linecap: round;
-        }
+        .budget-visual-wrap { display: flex; align-items: center; gap: 1.6rem; }
+        .donut-chart-container { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+        .circular-chart { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: #F3ECE5; stroke-width: 3.8; }
+        .circle-stroke-free { fill: none; stroke: var(--gold-500); stroke-width: 3.8; stroke-linecap: round; }
+        .circle-stroke-paid { fill: none; stroke: var(--burgundy-700); stroke-width: 4.2; stroke-linecap: round; }
         .donut-center-text {
           position: absolute;
           inset: 0;
@@ -523,81 +551,43 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          text-align: center;
         }
-        .donut-percentage {
-          font-size: 1.6rem;
-          font-weight: 700;
-          color: var(--burgundy-700);
-          font-family: var(--font-serif);
-          line-height: 1;
-        }
-        .donut-label {
-          font-size: 0.65rem;
-          color: var(--text-muted);
-          margin-top: 0.2rem;
-          max-width: 85px;
-        }
-        .budget-metrics-list {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          gap: 0.6rem;
-        }
-        .metric-row {
-          display: flex;
-          align-items: center;
-          font-size: 0.88rem;
-          color: var(--text-secondary);
-        }
-        .metric-dot {
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-          margin-right: 0.6rem;
-        }
+        .donut-percentage { font-size: 1.5rem; font-weight: 700; color: var(--burgundy-700); font-family: var(--font-serif); line-height: 1; }
+        .donut-label { font-size: 0.65rem; color: var(--text-muted); margin-top: 0.2rem; }
+        .budget-metrics-list { flex: 1; display: flex; flex-direction: column; gap: 0.55rem; width: 100%; }
+        .metric-row { display: flex; align-items: center; font-size: 0.85rem; color: var(--text-secondary); }
+        .metric-dot { width: 9px; height: 9px; border-radius: 50%; margin-right: 0.55rem; flex-shrink: 0; }
         .dot-burgundy { background: var(--burgundy-700); }
         .dot-champagne { background: var(--gold-500); }
-        .dot-free { background: #388E3C; }
+        .dot-free { background: #1B5E38; }
         .metric-name { flex: 1; }
         .metric-value { color: var(--text-primary); }
-        .font-success { color: #2E7D32; }
-        .metric-divider {
-          height: 1px;
-          background: var(--border-gold-subtle);
-          margin: 0.2rem 0;
-        }
-        .total-row {
-          font-weight: 700;
-          color: var(--bg-burgundy-900);
-        }
+        .font-success { color: #1B5E38; }
+        .metric-divider { height: 1px; background: var(--border-gold-subtle); margin: 0.2rem 0; }
+        .total-row { font-weight: 700; color: var(--burgundy-900); }
         .total-badge {
           background: var(--champagne-100);
-          padding: 0.2rem 0.6rem;
-          border-radius: var(--radius-sm);
+          padding: 0.18rem 0.6rem;
+          border-radius: 9999px;
           border: 1px solid var(--border-gold-subtle);
-          font-size: 0.95rem;
+          font-size: 0.86rem;
         }
-
-        /* Tasks Compact */
-        .tasks-compact-list {
-          display: flex;
-          flex-direction: column;
-          gap: 0.75rem;
-        }
+        .tasks-compact-list { display: flex; flex-direction: column; gap: 0.65rem; }
+        .empty-tasks-state { text-align: center; padding: 1.6rem 1rem; color: var(--text-secondary); font-size: 0.88rem; }
+        .empty-tasks-state p { margin-top: 0.5rem; }
         .task-item-compact {
           display: flex;
           align-items: flex-start;
-          gap: 0.8rem;
+          gap: 0.75rem;
           padding: 0.65rem 0.8rem;
           background: var(--surface-card-subtle);
-          border: 1px solid rgba(197, 160, 89, 0.15);
-          border-radius: var(--radius-md);
+          border: 1px solid var(--border-gold-subtle);
+          border-radius: 12px;
         }
         .task-checkbox {
-          width: 22px;
-          height: 22px;
-          border-radius: 6px;
+          width: 21px;
+          height: 21px;
+          border-radius: 50%;
           border: 2px solid var(--burgundy-500);
           background: white;
           display: flex;
@@ -606,162 +596,41 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
           margin-top: 2px;
           flex-shrink: 0;
         }
-        .task-checkbox.checked {
-          background: var(--burgundy-700);
-          border-color: var(--burgundy-700);
-        }
-        .task-info {
-          flex: 1;
-        }
-        .task-name {
-          font-size: 0.92rem;
-          font-weight: 600;
-          color: var(--text-primary);
-          display: block;
-          margin-bottom: 0.3rem;
-        }
-        .task-meta {
-          display: flex;
-          gap: 0.6rem;
-          font-size: 0.75rem;
-          color: var(--text-muted);
-          align-items: center;
-          flex-wrap: wrap;
-        }
-        .badge-priority {
-          font-size: 0.7rem;
-          font-weight: 700;
-          padding: 0.1rem 0.45rem;
-          border-radius: 4px;
-        }
-        .badge-priority.urgente {
-          background: #FFEBEE;
-          color: #C62828;
-        }
-        .badge-priority.alta {
-          background: #FFF3E0;
-          color: #EF6C00;
-        }
-        .badge-priority.media {
-          background: #E8F5E9;
-          color: #2E7D32;
-        }
-
-        /* RSVP Card */
-        .rsvp-progress-wrapper {
-          display: flex;
-          flex-direction: column;
-          gap: 1.1rem;
-        }
-        .rsvp-big-stat {
-          display: flex;
-          align-items: baseline;
-          gap: 0.6rem;
-        }
-        .stat-number {
-          font-size: 2.2rem;
-          font-family: var(--font-serif);
-          font-weight: 700;
-          color: var(--burgundy-700);
-        }
-        .stat-sub {
-          color: var(--text-secondary);
-          font-size: 0.9rem;
-        }
-        .progress-bar-stacked {
-          height: 12px;
-          background: #EEE7DE;
-          border-radius: var(--radius-pill);
-          overflow: hidden;
-          display: flex;
-        }
-        .bar-confirmed {
-          background: linear-gradient(90deg, var(--burgundy-700) 0%, var(--burgundy-500) 100%);
-        }
-        .bar-pending {
-          background: var(--gold-500);
-        }
-        .rsvp-chips {
-          display: flex;
-          gap: 0.6rem;
-          flex-wrap: wrap;
-        }
-        .chip {
-          font-size: 0.8rem;
-          padding: 0.3rem 0.7rem;
-          border-radius: var(--radius-pill);
-          font-weight: 600;
-        }
-        .chip.confirmed {
-          background: var(--burgundy-100);
-          color: var(--burgundy-700);
-        }
-        .chip.pending {
-          background: var(--champagne-100);
-          color: #8C6527;
-        }
-        .chip.tables-stat {
-          background: white;
-          border: 1px solid var(--border-gold-subtle);
-          color: var(--text-secondary);
-        }
-
-        /* AI Shortcut Card */
-        .ai-shortcut-card {
-          background: linear-gradient(135deg, #FFFFFF 0%, #FDF8F2 100%);
-        }
-        .font-gold {
-          color: var(--gold-600);
-        }
+        .task-checkbox.checked { background: var(--burgundy-700); border-color: var(--burgundy-700); }
+        .task-info { flex: 1; }
+        .task-name { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); display: block; margin-bottom: 0.25rem; }
+        .task-meta { display: flex; gap: 0.6rem; font-size: 0.74rem; color: var(--text-muted); align-items: center; flex-wrap: wrap; }
+        .badge-priority { font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 9999px; }
+        .badge-priority.urgente { background: #FEF2F2; color: #C62828; }
+        .badge-priority.alta { background: #FFF7E8; color: #9A5B13; }
+        .badge-priority.media { background: #EDF7F0; color: #1B5E38; }
+        .rsvp-progress-wrapper { display: flex; flex-direction: column; gap: 1rem; }
+        .rsvp-big-stat { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; }
+        .stat-number { font-size: 2.1rem; font-family: var(--font-serif); font-weight: 700; color: var(--burgundy-700); }
+        .stat-sub { color: var(--text-secondary); font-size: 0.88rem; }
+        .progress-bar-stacked { height: 11px; background: #EEE7DE; border-radius: 9999px; overflow: hidden; display: flex; }
+        .bar-confirmed { background: linear-gradient(90deg, var(--burgundy-700) 0%, var(--burgundy-500) 100%); }
+        .bar-pending { background: var(--gold-500); }
+        .rsvp-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .chip { font-size: 0.76rem; padding: 0.28rem 0.72rem; border-radius: 9999px; font-weight: 600; }
+        .chip.confirmed { background: var(--burgundy-50); color: var(--burgundy-700); border: 1px solid var(--border-burgundy-subtle); }
+        .chip.pending { background: #FFF7E8; color: #9A5B13; }
+        .chip.tables-stat { background: white; border: 1px solid var(--border-gold-subtle); color: var(--text-secondary); }
+        .ai-shortcut-card { background: linear-gradient(135deg, #FFFFFF 0%, #FAF4EE 100%); }
         .sparkle-ai-badge {
-          background: linear-gradient(135deg, var(--champagne-200) 0%, var(--gold-500) 100%);
-          color: var(--bg-burgundy-950);
-          font-size: 0.75rem;
-          font-weight: 700;
-          padding: 0.2rem 0.65rem;
-          border-radius: var(--radius-pill);
-        }
-        .ai-intro-text {
-          font-size: 0.88rem;
-          color: var(--text-secondary);
-          margin-bottom: 1.2rem;
-        }
-        .ai-quick-prompts {
-          display: flex;
-          flex-direction: column;
-          gap: 0.6rem;
-        }
-        .ai-prompt-pill {
-          background: white;
-          border: 1px solid var(--border-gold-subtle);
-          padding: 0.6rem 0.9rem;
-          border-radius: var(--radius-md);
-          font-size: 0.85rem;
+          background: var(--burgundy-50);
           color: var(--burgundy-700);
-          font-weight: 600;
-          text-align: left;
-          transition: all 0.2s ease;
-        }
-        .ai-prompt-pill:hover {
-          background: var(--burgundy-100);
-          border-color: var(--burgundy-500);
-          transform: translateX(4px);
+          border: 1px solid var(--border-gold-subtle);
+          font-size: 0.74rem;
+          font-weight: 700;
+          padding: 0.22rem 0.65rem;
+          border-radius: 9999px;
         }
 
         @media (max-width: 900px) {
-          .widgets-grid {
-            grid-template-columns: 1fr;
-          }
-          .hero-headline {
-            font-size: 2.1rem;
-          }
-          .countdown-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-          .budget-visual-wrap {
-            flex-direction: column;
-            text-align: center;
-          }
+          .widgets-grid { grid-template-columns: 1fr; }
+          .countdown-grid { grid-template-columns: repeat(2, 1fr); }
+          .budget-visual-wrap { flex-direction: column; text-align: center; }
         }
       `}</style>
     </div>

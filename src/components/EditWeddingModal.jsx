@@ -1,258 +1,691 @@
-import React, { useState } from 'react';
-import { Calendar, MapPin, DollarSign, Heart, X, Check, Save } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Calendar, MapPin, Heart, X, Check, Save, Sparkles, Gift, ShieldCheck, Plus, Trash2 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
+import { useToast } from '../context/ToastContext';
 
-export const EditWeddingModal = ({ isOpen, onClose }) => {
+const buildInitialForm = (couple = {}) => ({
+  groom: couple.groom || 'Julián',
+  bride: couple.bride || 'Yanet',
+  rsvpDeadline: couple.rsvpDeadline || '1 de Septiembre de 2027',
+  totalBudget: couple.totalBudget ?? 25000,
+  currency: couple.currency || 'USD',
+  storyHeadline: couple.storyHeadline || 'Dos almas, un mismo camino',
+  storyNarrative: couple.storyNarrative || '',
+  invitationMessage: couple.invitationMessage || '',
+  moderatePhotosBeforePublish: Boolean(couple.moderatePhotosBeforePublish),
+  moderateWishesBeforePublish: Boolean(couple.moderateWishesBeforePublish),
+  civil: {
+    enabled: couple.civil?.enabled ?? true,
+    title: couple.civil?.title || 'Ceremonia Civil',
+    date: couple.civil?.date || '2027-10-08T11:30:00',
+    venue: couple.civil?.venue || 'Registro Civil Central',
+    address: couple.civil?.address || '',
+    mapsUrl: couple.civil?.mapsUrl || '',
+    wazeUrl: couple.civil?.wazeUrl || '',
+    directions: couple.civil?.directions || '',
+    parking: couple.civil?.parking || '',
+  },
+  party: {
+    enabled: couple.party?.enabled ?? true,
+    title: couple.party?.title || 'La Gran Fiesta',
+    date: couple.party?.date || couple.date || '2027-10-09T18:00:00',
+    venue: couple.party?.venue || couple.venue || 'Palacio San Souci / Jardines de la Reina',
+    address: couple.party?.address || couple.address || '',
+    mapsUrl: couple.party?.mapsUrl || '',
+    wazeUrl: couple.party?.wazeUrl || '',
+    directions: couple.party?.directions || '',
+    parking: couple.party?.parking || '',
+  },
+  dressCode: {
+    title: typeof couple.dressCode === 'string' ? couple.dressCode : (couple.dressCode?.title || 'Elegante / Formal de Noche'),
+    description: couple.dressCode?.description || '',
+    womenTips: couple.dressCode?.womenTips || '',
+    menTips: couple.dressCode?.menTips || '',
+    weatherTip: couple.dressCode?.weatherTip || '',
+    avoidedColors: Array.isArray(couple.dressCode?.avoidedColors)
+      ? couple.dressCode.avoidedColors
+      : [
+          { name: 'Blanco Puro', hex: '#FFFFFF' },
+          { name: 'Marfil', hex: '#F7F3E9' }
+        ],
+  },
+  gifts: {
+    intro: couple.gifts?.intro || '',
+    alias: couple.gifts?.alias || couple.giftAlias || 'BODA.JULIAN.YANET',
+    cbu: couple.gifts?.cbu || couple.giftCbu || '0000003100012345678901',
+    bank: couple.gifts?.bank || couple.giftBank || 'Banco Santander',
+    holder: couple.gifts?.holder || couple.giftAccountHolder || 'Julián Sotelo & Yanet',
+  }
+});
+
+export const EditWeddingModal = ({ isOpen, onClose, initialTab = 'general' }) => {
   const { data, updateCouple } = useWedding();
-
-  const [form, setForm] = useState({
-    groom: data.couple?.groom || 'Julián',
-    bride: data.couple?.bride || 'Yanet',
-    date: data.couple?.date || '2027-10-09T18:00:00',
-    venue: data.couple?.venue || 'Palacio San Souci / Jardines de la Reina',
-    address: data.couple?.address || 'Av. Libertador 2450, San Fernando',
-    totalBudget: data.couple?.totalBudget || 25000,
-    currency: data.couple?.currency || 'USD',
-    dressCode: data.couple?.dressCode || 'Elegante / Traje y Vestido de Fiesta',
-    giftAlias: data.couple?.giftAlias || 'BODA.JULIAN.YANET',
-    giftCbu: data.couple?.giftCbu || '0000003100012345678901',
-    giftBank: data.couple?.giftBank || 'Banco Santander',
-    giftAccountHolder: data.couple?.giftAccountHolder || 'Julián Sotelo / Yanet',
-  });
-
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [form, setForm] = useState(() => buildInitialForm(data.couple));
+  const [newColorName, setNewColorName] = useState('');
+  const [newColorHex, setNewColorHex] = useState('#F5E6C8');
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  // Sincronizar con el estado global cada vez que el modal se abre
+  useEffect(() => {
+    if (isOpen) {
+      setForm(buildInitialForm(data.couple));
+      if (initialTab) setActiveTab(initialTab);
+    }
+  }, [isOpen, data.couple, initialTab]);
+
   if (!isOpen) return null;
+
+  const tabs = [
+    { id: 'general', label: 'General & Historia', icon: Heart },
+    { id: 'civil', label: 'Civil (8 Oct)', icon: Calendar },
+    { id: 'party', label: 'Fiesta (9 Oct)', icon: MapPin },
+    { id: 'dresscode', label: 'Dress Code', icon: Sparkles },
+    { id: 'gifts', label: 'Regalos & Moderación', icon: Gift },
+  ];
 
   const handleSubmit = (e) => {
     e.preventDefault();
     updateCouple({
-      ...form,
+      groom: form.groom,
+      bride: form.bride,
+      rsvpDeadline: form.rsvpDeadline,
       totalBudget: Number(form.totalBudget) || 25000,
+      currency: form.currency,
+      storyHeadline: form.storyHeadline,
+      storyNarrative: form.storyNarrative,
+      invitationMessage: form.invitationMessage,
+      moderatePhotosBeforePublish: form.moderatePhotosBeforePublish,
+      moderateWishesBeforePublish: form.moderateWishesBeforePublish,
+      civil: form.civil,
+      party: form.party,
+      date: form.party.date,
+      venue: form.party.venue,
+      address: form.party.address,
+      dressCode: form.dressCode,
+      gifts: form.gifts,
+      giftAlias: form.gifts.alias,
+      giftCbu: form.gifts.cbu,
+      giftBank: form.gifts.bank,
+      giftAccountHolder: form.gifts.holder,
     });
+
     setSaveSuccess(true);
+    toast.success('Configuración guardada y publicada en vivo');
     setTimeout(() => {
       setSaveSuccess(false);
       onClose();
-    }, 600);
+    }, 550);
+  };
+
+  const handleAddAvoidedColor = () => {
+    if (!newColorName.trim()) return;
+    setForm((prev) => ({
+      ...prev,
+      dressCode: {
+        ...prev.dressCode,
+        avoidedColors: [...(prev.dressCode.avoidedColors || []), { name: newColorName.trim(), hex: newColorHex }]
+      }
+    }));
+    setNewColorName('');
+  };
+
+  const handleRemoveAvoidedColor = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      dressCode: {
+        ...prev.dressCode,
+        avoidedColors: (prev.dressCode.avoidedColors || []).filter((_, i) => i !== idx)
+      }
+    }));
   };
 
   return (
-    <div className="modal-overlay animate-fade-in" style={{ zIndex: 9999 }}>
-      <div className="modal-luxury card-luxury" style={{ maxWidth: '580px', width: '92%', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-gold-subtle)', paddingBottom: '0.8rem' }}>
+    <div className="modal-overlay animate-fade-in" onClick={onClose}>
+      <div
+        className="modal-luxury card-luxury"
+        onClick={(e) => e.stopPropagation()}
+        style={{ maxWidth: '720px', width: '95%' }}
+      >
+        <div className="modal-header">
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold-600)', letterSpacing: '1px' }}>
-              CONFIGURACIÓN GENERAL
-            </span>
-            <h3 className="font-serif" style={{ color: 'var(--burgundy-800)', fontSize: '1.4rem', margin: '0.2rem 0 0 0' }}>
-              Datos de los Novios y del Evento
+            <span className="editorial-kicker">CONFIGURACIÓN CENTRALIZADA</span>
+            <h3 className="font-serif" style={{ marginTop: '0.2rem' }}>
+              Editar Boda (100% Dinámica)
             </h3>
           </div>
-          <button
-            onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-          >
-            <X size={22} />
+          <button type="button" className="btn-close" onClick={onClose} aria-label="Cerrar">
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          {/* Nombres de los Novios */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-                Nombre del Novio:
-              </label>
-              <input
-                type="text"
-                className="input-luxury"
-                value={form.groom}
-                onChange={(e) => setForm({ ...form, groom: e.target.value })}
-                required
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-                Nombre de la Novia:
-              </label>
-              <input
-                type="text"
-                className="input-luxury"
-                value={form.bride}
-                onChange={(e) => setForm({ ...form, bride: e.target.value })}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Fecha y Hora del Gran Día */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-              Fecha y Hora del Gran Día:
-            </label>
-            <input
-              type="datetime-local"
-              className="input-luxury"
-              value={form.date ? form.date.slice(0, 16) : '2027-10-09T18:00'}
-              onChange={(e) => setForm({ ...form, date: e.target.value })}
-              required
-            />
-          </div>
-
-          {/* Lugar y Dirección */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-              Salón / Lugar de Celebración:
-            </label>
-            <input
-              type="text"
-              className="input-luxury"
-              value={form.venue}
-              onChange={(e) => setForm({ ...form, venue: e.target.value })}
-              placeholder="Ej. Palacio San Souci / Jardines de la Reina"
-              required
-            />
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-              Dirección:
-            </label>
-            <input
-              type="text"
-              className="input-luxury"
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              placeholder="Ej. Av. Libertador 2450, San Fernando"
-            />
-          </div>
-
-          {/* Código de Vestimenta (Dress Code) */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-              Código de Vestimenta (Dress Code):
-            </label>
-            <input
-              type="text"
-              className="input-luxury"
-              value={form.dressCode}
-              onChange={(e) => setForm({ ...form, dressCode: e.target.value })}
-              placeholder="Ej. Elegante / Black Tie / Traje y Vestido largo"
-            />
-          </div>
-
-          {/* Presupuesto Total */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-                Presupuesto Total Estimado:
-              </label>
-              <input
-                type="number"
-                className="input-luxury"
-                value={form.totalBudget}
-                onChange={(e) => setForm({ ...form, totalBudget: Number(e.target.value) })}
-                min="0"
-                step="500"
-                required
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-                Moneda:
-              </label>
-              <select
-                className="select-custom"
-                value={form.currency}
-                onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                style={{ width: '100%', padding: '0.65rem' }}
+        {/* Navegación por Pestañas */}
+        <div
+          style={{
+            display: 'flex',
+            gap: '0.4rem',
+            overflowX: 'auto',
+            paddingBottom: '0.6rem',
+            marginBottom: '1.25rem',
+            borderBottom: '1px solid var(--border-gold-subtle)',
+          }}
+        >
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  padding: '0.52rem 0.9rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  background: isActive ? 'var(--burgundy-700)' : 'var(--surface-card-subtle)',
+                  color: isActive ? '#FCFBF9' : 'var(--text-secondary)',
+                  border: isActive ? '1px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
+                }}
               >
-                <option value="USD">USD ($)</option>
-                <option value="ARS">ARS ($)</option>
-                <option value="EUR">EUR (€)</option>
-              </select>
+                <Icon size={14} /> {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handleSubmit} className="modal-form">
+          {/* TAB 1: GENERAL & HISTORIA */}
+          {activeTab === 'general' && (
+            <div className="animate-fade-in">
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Nombre del Novio *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.groom}
+                    onChange={(e) => setForm({ ...form, groom: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Nombre de la Novia *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.bride}
+                    onChange={(e) => setForm({ ...form, bride: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Fecha Límite de Confirmación (RSVP)</label>
+                  <input
+                    type="text"
+                    value={form.rsvpDeadline}
+                    onChange={(e) => setForm({ ...form, rsvpDeadline: e.target.value })}
+                    placeholder="Ej. 1 de Septiembre de 2027"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Presupuesto Meta &amp; Moneda</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem' }}>
+                    <input
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={form.totalBudget}
+                      onChange={(e) => setForm({ ...form, totalBudget: Number(e.target.value) })}
+                    />
+                    <select
+                      value={form.currency}
+                      onChange={(e) => setForm({ ...form, currency: e.target.value })}
+                    >
+                      <option value="USD">USD</option>
+                      <option value="ARS">ARS</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Titular de "Nuestra Historia"</label>
+                <input
+                  type="text"
+                  value={form.storyHeadline}
+                  onChange={(e) => setForm({ ...form, storyHeadline: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Narrativa de Nuestra Historia (Web Pública)</label>
+                <textarea
+                  rows="3"
+                  value={form.storyNarrative}
+                  onChange={(e) => setForm({ ...form, storyNarrative: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Mensaje de Dedicatoria (Invitación Digital)</label>
+                <textarea
+                  rows="2"
+                  value={form.invitationMessage}
+                  onChange={(e) => setForm({ ...form, invitationMessage: e.target.value })}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Datos Bancarios / Regalos */}
-          <div style={{ background: '#FAF6F0', padding: '1rem', borderRadius: '10px', border: '1px solid var(--border-gold-subtle)', marginBottom: '1.5rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--burgundy-800)', letterSpacing: '0.5px', display: 'block', marginBottom: '0.6rem' }}>
-              🎁 DATOS BANCARIOS PARA REGALOS (RSVP & WEB PÚBLICA)
-            </span>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '0.6rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.2rem' }}>
-                  Alias Bancario:
-                </label>
+          {/* TAB 2: CIVIL (8 OCT) */}
+          {activeTab === 'civil' && (
+            <div className="animate-fade-in">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  background: 'var(--burgundy-50)',
+                  padding: '0.75rem 1rem',
+                  borderRadius: '12px',
+                  marginBottom: '1rem',
+                  border: '1px solid var(--border-burgundy-subtle)',
+                }}
+              >
+                <span style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--burgundy-800)' }}>
+                  Mostrar sección Ceremonia Civil (8 de Octubre) en Web Pública
+                </span>
                 <input
-                  type="text"
-                  className="input-luxury"
-                  value={form.giftAlias}
-                  onChange={(e) => setForm({ ...form, giftAlias: e.target.value })}
-                  placeholder="BODA.JULIAN.YANET"
-                  style={{ background: '#FFF', fontSize: '0.85rem' }}
+                  type="checkbox"
+                  checked={form.civil.enabled}
+                  onChange={(e) => setForm({ ...form, civil: { ...form.civil, enabled: e.target.checked } })}
+                  style={{ width: '18px', height: '18px', accentColor: 'var(--burgundy-700)' }}
                 />
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.2rem' }}>
-                  Banco / Billetera:
-                </label>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Título del Evento</label>
+                  <input
+                    type="text"
+                    value={form.civil.title}
+                    onChange={(e) => setForm({ ...form, civil: { ...form.civil, title: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Fecha y Hora Exacta (Civil)</label>
+                  <input
+                    type="datetime-local"
+                    value={form.civil.date ? form.civil.date.slice(0, 16) : '2027-10-08T11:30'}
+                    onChange={(e) => setForm({ ...form, civil: { ...form.civil, date: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Nombre del Registro Civil / Lugar</label>
+                  <input
+                    type="text"
+                    value={form.civil.venue}
+                    onChange={(e) => setForm({ ...form, civil: { ...form.civil, venue: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Dirección Exacta</label>
+                  <input
+                    type="text"
+                    value={form.civil.address}
+                    onChange={(e) => setForm({ ...form, civil: { ...form.civil, address: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Link Google Maps</label>
+                  <input
+                    type="url"
+                    placeholder="https://maps.google.com/..."
+                    value={form.civil.mapsUrl}
+                    onChange={(e) => setForm({ ...form, civil: { ...form.civil, mapsUrl: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Link Waze</label>
+                  <input
+                    type="url"
+                    placeholder="https://waze.com/ul?..."
+                    value={form.civil.wazeUrl}
+                    onChange={(e) => setForm({ ...form, civil: { ...form.civil, wazeUrl: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Indicaciones de Cómo Llegar</label>
+                <textarea
+                  rows="2"
+                  value={form.civil.directions}
+                  onChange={(e) => setForm({ ...form, civil: { ...form.civil, directions: e.target.value } })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Información de Estacionamiento</label>
                 <input
                   type="text"
-                  className="input-luxury"
-                  value={form.giftBank}
-                  onChange={(e) => setForm({ ...form, giftBank: e.target.value })}
-                  placeholder="Banco Santander / Mercado Pago"
-                  style={{ background: '#FFF', fontSize: '0.85rem' }}
+                  value={form.civil.parking}
+                  onChange={(e) => setForm({ ...form, civil: { ...form.civil, parking: e.target.value } })}
                 />
               </div>
             </div>
+          )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.2rem' }}>
-                  CBU / CVU:
-                </label>
-                <input
-                  type="text"
-                  className="input-luxury"
-                  value={form.giftCbu}
-                  onChange={(e) => setForm({ ...form, giftCbu: e.target.value })}
-                  placeholder="0000003100012345678901"
-                  style={{ background: '#FFF', fontSize: '0.85rem' }}
+          {/* TAB 3: FIESTA (9 OCT) */}
+          {activeTab === 'party' && (
+            <div className="animate-fade-in">
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Título de la Fiesta</label>
+                  <input
+                    type="text"
+                    value={form.party.title}
+                    onChange={(e) => setForm({ ...form, party: { ...form.party, title: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Fecha y Hora Exacta (Gran Fiesta)</label>
+                  <input
+                    type="datetime-local"
+                    value={form.party.date ? form.party.date.slice(0, 16) : '2027-10-09T18:00'}
+                    onChange={(e) => setForm({ ...form, party: { ...form.party, date: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Salón / Quinta</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.party.venue}
+                    onChange={(e) => setForm({ ...form, party: { ...form.party, venue: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Dirección Exacta</label>
+                  <input
+                    type="text"
+                    value={form.party.address}
+                    onChange={(e) => setForm({ ...form, party: { ...form.party, address: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Link Google Maps</label>
+                  <input
+                    type="url"
+                    placeholder="https://maps.google.com/..."
+                    value={form.party.mapsUrl}
+                    onChange={(e) => setForm({ ...form, party: { ...form.party, mapsUrl: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Link Waze</label>
+                  <input
+                    type="url"
+                    placeholder="https://waze.com/ul?..."
+                    value={form.party.wazeUrl}
+                    onChange={(e) => setForm({ ...form, party: { ...form.party, wazeUrl: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Indicaciones de Cómo Llegar</label>
+                <textarea
+                  rows="2"
+                  value={form.party.directions}
+                  onChange={(e) => setForm({ ...form, party: { ...form.party, directions: e.target.value } })}
                 />
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.2rem' }}>
-                  Titular de la Cuenta:
-                </label>
+
+              <div className="form-group">
+                <label>Estacionamiento &amp; Valet Parking</label>
                 <input
                   type="text"
-                  className="input-luxury"
-                  value={form.giftAccountHolder}
-                  onChange={(e) => setForm({ ...form, giftAccountHolder: e.target.value })}
-                  placeholder="Julián Sotelo / Yanet"
-                  style={{ background: '#FFF', fontSize: '0.85rem' }}
+                  value={form.party.parking}
+                  onChange={(e) => setForm({ ...form, party: { ...form.party, parking: e.target.value } })}
                 />
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Acciones */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border-gold-subtle)', paddingTop: '1rem' }}>
-            <button type="button" className="btn-secondary" onClick={onClose}>
+          {/* TAB 4: DRESS CODE & TIPS */}
+          {activeTab === 'dresscode' && (
+            <div className="animate-fade-in">
+              <div className="form-group">
+                <label>Etiqueta Sugerida</label>
+                <input
+                  type="text"
+                  value={form.dressCode.title}
+                  onChange={(e) => setForm({ ...form, dressCode: { ...form.dressCode, title: e.target.value } })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Descripción General</label>
+                <textarea
+                  rows="2"
+                  value={form.dressCode.description}
+                  onChange={(e) => setForm({ ...form, dressCode: { ...form.dressCode, description: e.target.value } })}
+                />
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Recomendaciones Mujeres</label>
+                  <textarea
+                    rows="2"
+                    value={form.dressCode.womenTips}
+                    onChange={(e) => setForm({ ...form, dressCode: { ...form.dressCode, womenTips: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Recomendaciones Hombres</label>
+                  <textarea
+                    rows="2"
+                    value={form.dressCode.menTips}
+                    onChange={(e) => setForm({ ...form, dressCode: { ...form.dressCode, menTips: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Tip Climático / Calzado</label>
+                <input
+                  type="text"
+                  value={form.dressCode.weatherTip}
+                  onChange={(e) => setForm({ ...form, dressCode: { ...form.dressCode, weatherTip: e.target.value } })}
+                />
+              </div>
+
+              {/* Colores a evitar */}
+              <div style={{ background: 'var(--champagne-100)', padding: '1rem', borderRadius: '12px', border: '1px solid var(--border-gold-subtle)' }}>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem', color: 'var(--burgundy-800)' }}>
+                  Paleta de Colores a Evitar (Reservados para los novios)
+                </label>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  {(form.dressCode.avoidedColors || []).map((c, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        background: '#FFF',
+                        border: '1px solid var(--border-gold-subtle)',
+                        padding: '0.3rem 0.65rem',
+                        borderRadius: '9999px',
+                        fontSize: '0.78rem',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '14px',
+                          height: '14px',
+                          borderRadius: '50%',
+                          background: c.hex,
+                          border: '1px solid #CCC',
+                        }}
+                      />
+                      {c.name}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAvoidedColor(idx)}
+                        style={{ background: 'none', color: '#DC2626', display: 'inline-flex', padding: 0 }}
+                        title="Quitar color"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <input
+                    type="color"
+                    value={newColorHex}
+                    onChange={(e) => setNewColorHex(e.target.value)}
+                    style={{ width: '40px', height: '36px', padding: '2px', borderRadius: '8px', border: '1px solid var(--border-gold-subtle)' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Nombre color (ej. Crema)"
+                    value={newColorName}
+                    onChange={(e) => setNewColorName(e.target.value)}
+                    style={{ flex: 1 }}
+                  />
+                  <button type="button" className="btn-secondary btn-sm" onClick={handleAddAvoidedColor}>
+                    <Plus size={14} /> Agregar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: REGALOS & MODERACIÓN */}
+          {activeTab === 'gifts' && (
+            <div className="animate-fade-in">
+              <div className="form-group">
+                <label>Mensaje de Introducción a Regalos</label>
+                <textarea
+                  rows="2"
+                  value={form.gifts.intro}
+                  onChange={(e) => setForm({ ...form, gifts: { ...form.gifts, intro: e.target.value } })}
+                />
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Alias Bancario / Billetera</label>
+                  <input
+                    type="text"
+                    value={form.gifts.alias}
+                    onChange={(e) => setForm({ ...form, gifts: { ...form.gifts, alias: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>CBU / CVU</label>
+                  <input
+                    type="text"
+                    value={form.gifts.cbu}
+                    onChange={(e) => setForm({ ...form, gifts: { ...form.gifts, cbu: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Banco / Entidad</label>
+                  <input
+                    type="text"
+                    value={form.gifts.bank}
+                    onChange={(e) => setForm({ ...form, gifts: { ...form.gifts, bank: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Titular de la Cuenta</label>
+                  <input
+                    type="text"
+                    value={form.gifts.holder}
+                    onChange={(e) => setForm({ ...form, gifts: { ...form.gifts, holder: e.target.value } })}
+                  />
+                </div>
+              </div>
+
+              {/* Configuración de Moderación */}
+              <div
+                style={{
+                  background: 'var(--burgundy-50)',
+                  padding: '1rem',
+                  borderRadius: '14px',
+                  border: '1px solid var(--border-burgundy-subtle)',
+                  marginTop: '0.5rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.75rem', color: 'var(--burgundy-800)', fontWeight: 600, fontSize: '0.86rem' }}>
+                  <ShieldCheck size={16} /> Control y Moderación de Invitados
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.84rem', marginBottom: '0.55rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.moderatePhotosBeforePublish}
+                    onChange={(e) => setForm({ ...form, moderatePhotosBeforePublish: e.target.checked })}
+                    style={{ width: '16px', height: '16px', accentColor: 'var(--burgundy-700)' }}
+                  />
+                  Aprobar manualmente las fotos/videos del álbum antes de mostrarse en vivo
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.84rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.moderateWishesBeforePublish}
+                    onChange={(e) => setForm({ ...form, moderateWishesBeforePublish: e.target.checked })}
+                    style={{ width: '16px', height: '16px', accentColor: 'var(--burgundy-700)' }}
+                  />
+                  Aprobar manualmente las dedicatorias del Muro de Buenos Deseos antes de publicarlas
+                </label>
+              </div>
+            </div>
+          )}
+
+          <div className="modal-actions">
+            <button type="button" className="btn-outline" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: '150px', justifyContent: 'center' }}>
+            <button type="submit" className="btn-primary" style={{ minWidth: '160px' }}>
               {saveSuccess ? (
                 <>
-                  <Check size={18} /> ¡Actualizado!
+                  <Check size={16} /> ¡Publicado!
                 </>
               ) : (
                 <>
-                  <Save size={18} /> Guardar Cambios
+                  <Save size={16} /> Guardar Cambios
                 </>
               )}
             </button>

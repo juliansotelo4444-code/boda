@@ -1,303 +1,645 @@
 import React, { useState } from 'react';
-import { Heart, Bell, Eye, LayoutDashboard, Users, Image as ImageIcon, CheckSquare, DollarSign, Compass, Sparkles, Mail, RotateCcw, Utensils, Camera } from 'lucide-react';
+import {
+  Bell,
+  Eye,
+  LayoutDashboard,
+  Users,
+  Image as ImageIcon,
+  CheckSquare,
+  DollarSign,
+  Compass,
+  Sparkles,
+  Mail,
+  RotateCcw,
+  Utensils,
+  Camera,
+  ShieldCheck,
+  Lock,
+  Menu,
+  X
+} from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
+import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
 
 export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
-  const { data, requestNotificationPermission, notificationPermission, sendTestNotification, resetToZero } = useWedding();
+  const {
+    data,
+    requestNotificationPermission,
+    notificationPermission,
+    sendTestNotification,
+    resetToZero
+  } = useWedding();
+  const { toast } = useToast();
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const pendingPhotosCount = (data.photos || []).filter((p) => p.status === 'pending').length;
+  const pendingWishesCount = (data.guestbook || []).filter((w) => w.status === 'pending').length;
+  const totalPendingMod = pendingPhotosCount + pendingWishesCount;
+
+  const groom = data.couple?.groom || 'Julián';
+  const bride = data.couple?.bride || 'Yanet';
+  const monogram = `${groom.charAt(0).toUpperCase()} & ${bride.charAt(0).toUpperCase()}`;
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'guests', label: 'Invitados & Mesas', icon: Users },
     { id: 'catering', label: 'Menú & Banquete', icon: Utensils },
-    { id: 'invitations', label: 'Invitación & Web', icon: Mail },
-    { id: 'album', label: 'Álbum en Vivo', icon: ImageIcon },
-    { id: 'tasks', label: 'Cronograma', icon: CheckSquare },
+    { id: 'tasks', label: 'Itinerario & Tareas', icon: CheckSquare },
     { id: 'finances', label: 'Presupuesto', icon: DollarSign },
+    { id: 'album', label: 'Álbum en Vivo', icon: ImageIcon },
+    { id: 'moderation', label: 'Moderación & Deseos', icon: ShieldCheck, badge: totalPendingMod },
+    { id: 'invitations', label: 'Invitación & QR', icon: Mail },
     { id: 'honeymoon', label: 'Luna de Miel', icon: Compass },
     { id: 'ai', label: 'Asistente IA', icon: Sparkles }
   ];
 
+  const handleTabClick = (tabId) => {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  };
+
+  // MODO PÚBLICO: Cabecera minimalista marfil translúcida
+  if (viewMode === 'public') {
+    return (
+      <header className="navbar-delicate navbar-public">
+        <div className="navbar-inner">
+          <a href="#hero-public" className="brand-delicate">
+            <span className="monogram-circle">{monogram}</span>
+            <div className="brand-copy">
+              <span className="brand-kicker">CIVIL 8 OCT • FIESTA 9 OCT 2027</span>
+              <span className="brand-names font-display">
+                <em>{groom} &amp; {bride}</em>
+              </span>
+            </div>
+          </a>
+
+          <nav className="public-desktop-links">
+            <a href="#historia">Historia</a>
+            <a href="#eventos">Civil &amp; Fiesta</a>
+            <a href="#itinerario">Itinerario</a>
+            <a href="#dresscode">Dress Code</a>
+            <a href="#rsvp-section">RSVP</a>
+            <a href="#bariloche">Bariloche</a>
+            <a href="#galeria-viva">Fotos</a>
+            <a href="#deseos">Deseos</a>
+          </nav>
+
+          <button
+            type="button"
+            className="btn-admin-switch"
+            onClick={() => setViewMode('admin')}
+            title="Volver al Panel de Organización de los Novios"
+          >
+            <Lock size={13} />
+            <span>Acceso Novios</span>
+          </button>
+        </div>
+
+        <style>{`
+          .navbar-delicate {
+            background: rgba(252, 251, 249, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(196, 160, 98, 0.28);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(110, 20, 40, 0.04);
+          }
+          .navbar-inner {
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 0.72rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+          }
+          .brand-delicate {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            min-width: 0;
+          }
+          .monogram-circle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid rgba(196, 160, 98, 0.55);
+            background: linear-gradient(135deg, #FFFDF9 0%, #F8ECEF 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--burgundy-700);
+            flex-shrink: 0;
+          }
+          .brand-copy {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+          }
+          .brand-kicker {
+            font-size: 0.62rem;
+            letter-spacing: 0.18em;
+            color: var(--gold-600);
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .brand-names {
+            font-size: 1.28rem;
+            line-height: 1.1;
+            color: var(--burgundy-800);
+          }
+          .public-desktop-links {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+          }
+          .public-desktop-links a {
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: color 0.2s ease;
+            white-space: nowrap;
+          }
+          .public-desktop-links a:hover {
+            color: var(--burgundy-700);
+          }
+          .btn-admin-switch {
+            background: var(--burgundy-50);
+            border: 1px solid rgba(110, 20, 40, 0.18);
+            color: var(--burgundy-700);
+            padding: 0.42rem 0.9rem;
+            border-radius: 9999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .btn-admin-switch:hover {
+            background: var(--burgundy-100);
+            border-color: var(--burgundy-700);
+          }
+          @media (max-width: 1024px) {
+            .public-desktop-links {
+              display: none;
+            }
+          }
+          @media (max-width: 480px) {
+            .brand-kicker {
+              font-size: 0.56rem;
+              letter-spacing: 0.12em;
+            }
+            .btn-admin-switch span {
+              display: none;
+            }
+            .btn-admin-switch {
+              padding: 0.48rem;
+            }
+          }
+        `}</style>
+      </header>
+    );
+  }
+
+  // MODO ADMIN: Cabecera editorial luminosa + navegación adaptable móvil/desktop
   return (
-    <header className="navbar-container">
-      <div className="navbar-top">
-        <div className="brand-wrap" onClick={() => setActiveTab('dashboard')} style={{ cursor: 'pointer' }}>
-          <div className="rings-badge">💍</div>
+    <header className="navbar-delicate">
+      <div className="navbar-top-admin">
+        <div
+          className="brand-wrap-delicate"
+          onClick={() => handleTabClick('dashboard')}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="monogram-circle">{monogram}</div>
           <div>
-            <span className="brand-subtitle">NUESTRO GRAN DÍA</span>
-            <h1 className="brand-title">Julián &amp; Yanet</h1>
+            <span className="brand-kicker-admin">ORGANIZADOR DE BODA</span>
+            <h1 className="brand-title-admin font-display">
+              <em>{groom} &amp; {bride}</em>
+              <span className="date-pill-mini">8 &amp; 9 Oct 2027</span>
+            </h1>
           </div>
         </div>
 
-        {/* Selector de Perspectiva (Novios vs Invitados) */}
-        <div className="view-mode-toggle">
-          <button 
-            className={`toggle-btn ${viewMode === 'admin' ? 'active' : ''}`}
+        {/* Selector de Perspectiva (Panel Novios vs Web Invitados) */}
+        <div className="view-mode-toggle-delicate">
+          <button
+            type="button"
+            className="toggle-pill-btn active"
             onClick={() => setViewMode('admin')}
           >
-            Panel de Novios
+            Panel Novios
           </button>
-          <button 
-            className={`toggle-btn ${viewMode === 'public' ? 'active' : ''}`}
+          <button
+            type="button"
+            className="toggle-pill-btn"
             onClick={() => setViewMode('public')}
           >
-            <Eye size={15} /> Ver Web de Invitados
+            <Eye size={14} /> Ver Web Invitados
           </button>
         </div>
 
-        {/* Acciones de Cabecera */}
-        <div className="header-actions">
-          <button 
-            className="notification-pill"
-            title="Reiniciar todos los datos de ejemplo y empezar limpio"
+        {/* Acciones rápidas */}
+        <div className="header-actions-delicate">
+          <button
+            type="button"
+            className="action-chip-btn hide-mobile"
+            title="Reiniciar datos a cero"
             onClick={() => {
-              if (window.confirm('¿Deseas reiniciar todos los datos a cero? Se vaciarán los invitados, fotos y gastos de prueba.')) {
+              if (window.confirm('¿Deseas reiniciar todos los datos a cero? Se vaciarán los invitados, fotos y gastos actuales.')) {
                 resetToZero();
+                toast.info('Datos restablecidos al estado inicial');
               }
             }}
           >
-            <RotateCcw size={15} />
-            <span>Iniciar de cero</span>
+            <RotateCcw size={14} />
+            <span className="hide-tablet">Reiniciar</span>
           </button>
 
-          <button 
-            className="notification-pill"
-            title="Activar o probar notificaciones push"
+          <button
+            type="button"
+            className="action-chip-btn hide-mobile"
+            title="Activar o probar notificaciones"
             onClick={async () => {
               if (notificationPermission !== 'granted') {
-                await requestNotificationPermission();
+                const perm = await requestNotificationPermission();
+                if (perm === 'granted') toast.success('Notificaciones activadas');
+                else toast.info('Puedes activar las alertas desde la configuración del navegador');
               } else {
                 sendTestNotification(
-                  'Recordatorio para Julián & Yanet 💍',
-                  'Se acerca la fecha límite para la seña del Salón y Jardines (18 de Octubre).'
+                  `Recordatorio para ${groom} & ${bride} 💍`,
+                  'Civil 8 Oct • Fiesta 9 Oct 2027 — Todo sincronizado en tu panel.'
                 );
+                toast.success('Alerta de prueba enviada');
               }
             }}
           >
-            <Bell size={16} />
-            <span>{notificationPermission === 'granted' ? 'Push Activo' : 'Activar Alertas'}</span>
+            <Bell size={14} />
+            <span className="hide-tablet">
+              {notificationPermission === 'granted' ? 'Alertas ON' : 'Alertas'}
+            </span>
           </button>
 
           <div
-            className="couple-avatar-wrap"
+            className="avatar-trigger-delicate"
             onClick={() => setIsPhotoModalOpen(true)}
-            title="Haz clic para cambiar la foto de perfil o portada"
-            style={{ cursor: 'pointer', position: 'relative' }}
+            title="Cambiar foto de perfil o portada"
           >
             <img
               src={data.couple?.avatarUrl || '/assets/couple.jpg'}
-              alt="Julián & Yanet"
-              className="couple-avatar-img"
+              alt={`${groom} & ${bride}`}
+              className="couple-avatar-delicate"
             />
-            <div className="couple-tag">9 Oct 2027</div>
-            <div style={{
-              position: 'absolute',
-              bottom: '-2px',
-              right: '-2px',
-              background: 'var(--burgundy-700)',
-              color: '#FFF',
-              borderRadius: '50%',
-              width: '18px',
-              height: '18px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: '1.5px solid var(--gold-400)',
-              boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-            }}>
+            <span className="avatar-cam-dot">
               <Camera size={10} />
-            </div>
+            </span>
           </div>
+
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Abrir menú de secciones"
+          >
+            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
         </div>
       </div>
+
+      {/* Barra de pestañas desktop + menú desplegable móvil */}
+      <nav className={`nav-tabs-delicate ${mobileMenuOpen ? 'open-mobile' : ''}`}>
+        <div className="nav-tabs-scroll-delicate">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleTabClick(item.id)}
+                className={`nav-tab-delicate ${isActive ? 'active' : ''}`}
+              >
+                <Icon size={15} />
+                <span>{item.label}</span>
+                {item.badge > 0 && (
+                  <span className="nav-badge-count">{item.badge}</span>
+                )}
+              </button>
+            );
+          })}
+
+          {mobileMenuOpen && (
+            <div className="mobile-extra-actions">
+              <button
+                type="button"
+                className="btn-outline btn-sm"
+                onClick={() => {
+                  setViewMode('public');
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <Eye size={14} /> Ver Web Pública
+              </button>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => {
+                  if (window.confirm('¿Deseas reiniciar todos los datos a cero?')) {
+                    resetToZero();
+                    toast.info('Datos restablecidos');
+                    setMobileMenuOpen(false);
+                  }
+                }}
+              >
+                <RotateCcw size={14} /> Reiniciar datos
+              </button>
+            </div>
+          )}
+        </div>
+      </nav>
 
       <ProfilePhotoModal
         isOpen={isPhotoModalOpen}
         onClose={() => setIsPhotoModalOpen(false)}
       />
 
-      {/* Barra de Pestañas (Solo visible en Modo Administración de Novios) */}
-      {viewMode === 'admin' && (
-        <nav className="nav-tabs-bar">
-          <div className="nav-tabs-scroll">
-            {navItems.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`nav-tab-item ${isActive ? 'active' : ''}`}
-                >
-                  <Icon size={17} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      )}
-
       <style>{`
-        .navbar-container {
-          background: linear-gradient(180deg, var(--bg-burgundy-950) 0%, var(--bg-burgundy-900) 100%);
-          color: var(--champagne-100);
-          border-bottom: 2px solid var(--gold-500);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        .navbar-delicate {
+          background: rgba(252, 251, 249, 0.92);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border-bottom: 1px solid rgba(196, 160, 98, 0.28);
           position: sticky;
           top: 0;
           z-index: 1000;
+          box-shadow: 0 6px 24px rgba(110, 20, 40, 0.045);
         }
-        .navbar-top {
+        .navbar-top-admin {
+          max-width: 1440px;
+          margin: 0 auto;
+          padding: 0.72rem 1.5rem;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 0.85rem 2rem;
-          max-width: 1440px;
-          margin: 0 auto;
-          gap: 1.5rem;
+          gap: 1rem;
         }
-        .brand-wrap {
+        .brand-wrap-delicate {
           display: flex;
           align-items: center;
-          gap: 0.9rem;
+          gap: 0.75rem;
+          min-width: 0;
         }
-        .rings-badge {
-          width: 44px;
-          height: 44px;
-          background: rgba(245, 230, 200, 0.12);
-          border: 1px solid var(--gold-500);
+        .monogram-circle {
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
+          border: 1px solid rgba(196, 160, 98, 0.55);
+          background: linear-gradient(135deg, #FFFDF9 0%, #F8ECEF 100%);
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 1.4rem;
-          box-shadow: 0 0 15px rgba(197, 160, 89, 0.25);
+          font-family: var(--font-display);
+          font-style: italic;
+          font-weight: 700;
+          font-size: 1rem;
+          color: var(--burgundy-700);
+          flex-shrink: 0;
         }
-        .brand-subtitle {
-          font-size: 0.68rem;
-          letter-spacing: 0.25em;
-          color: var(--champagne-300);
-          text-transform: uppercase;
+        .brand-kicker-admin {
           display: block;
+          font-size: 0.6rem;
+          letter-spacing: 0.22em;
+          color: var(--gold-600);
           font-weight: 600;
         }
-        .brand-title {
-          font-size: 1.45rem;
+        .brand-title-admin {
+          font-size: 1.35rem;
           margin: 0;
-          color: var(--champagne-100);
-          font-family: var(--font-serif);
-          font-weight: 700;
-          letter-spacing: 0.02em;
+          color: var(--burgundy-800);
+          display: flex;
+          align-items: center;
+          gap: 0.55rem;
+          line-height: 1.15;
+          flex-wrap: wrap;
         }
-        .view-mode-toggle {
-          background: rgba(20, 5, 8, 0.65);
+        .date-pill-mini {
+          font-family: var(--font-sans);
+          font-size: 0.68rem;
+          font-weight: 600;
+          color: var(--burgundy-700);
+          background: var(--burgundy-50);
+          border: 1px solid rgba(110, 20, 40, 0.14);
+          padding: 0.15rem 0.55rem;
+          border-radius: 9999px;
+          font-style: normal;
+        }
+        .view-mode-toggle-delicate {
+          background: #F6F1EA;
           padding: 4px;
-          border-radius: var(--radius-pill);
-          border: 1px solid var(--border-gold-subtle);
+          border-radius: 9999px;
+          border: 1px solid rgba(196, 160, 98, 0.3);
           display: flex;
           gap: 4px;
         }
-        .toggle-btn {
-          padding: 0.45rem 1.1rem;
-          border-radius: var(--radius-pill);
-          font-size: 0.825rem;
-          font-weight: 600;
-          color: var(--champagne-200);
-          background: transparent;
-          display: flex;
-          align-items: center;
-          gap: 0.45rem;
-        }
-        .toggle-btn.active {
-          background: linear-gradient(135deg, var(--champagne-200) 0%, var(--gold-500) 100%);
-          color: var(--bg-burgundy-950);
-          box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-        }
-        .header-actions {
-          display: flex;
-          align-items: center;
-          gap: 1.2rem;
-        }
-        .notification-pill {
-          background: rgba(245, 230, 200, 0.08);
-          border: 1px solid var(--border-gold-subtle);
-          color: var(--champagne-200);
-          padding: 0.45rem 0.95rem;
-          border-radius: var(--radius-pill);
+        .toggle-pill-btn {
+          padding: 0.42rem 1rem;
+          border-radius: 9999px;
           font-size: 0.8rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          background: transparent;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          white-space: nowrap;
+        }
+        .toggle-pill-btn.active {
+          background: linear-gradient(135deg, var(--burgundy-700) 0%, var(--burgundy-800) 100%);
+          color: #FCFBF9;
+          box-shadow: 0 4px 12px rgba(110, 20, 40, 0.2);
+        }
+        .header-actions-delicate {
           display: flex;
           align-items: center;
-          gap: 0.45rem;
+          gap: 0.65rem;
+        }
+        .action-chip-btn {
+          background: #FFFFFF;
+          border: 1px solid var(--border-gold-subtle);
+          color: var(--text-secondary);
+          padding: 0.42rem 0.82rem;
+          border-radius: 9999px;
+          font-size: 0.78rem;
           font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
         }
-        .notification-pill:hover {
-          background: rgba(245, 230, 200, 0.18);
-          border-color: var(--champagne-300);
+        .action-chip-btn:hover {
+          background: var(--burgundy-50);
+          color: var(--burgundy-700);
+          border-color: var(--border-gold-bright);
         }
-        .couple-avatar-wrap {
+        .avatar-trigger-delicate {
+          position: relative;
+          cursor: pointer;
           display: flex;
           align-items: center;
-          gap: 0.6rem;
         }
-        .couple-avatar-img {
-          width: 42px;
-          height: 42px;
+        .couple-avatar-delicate {
+          width: 38px;
+          height: 38px;
           border-radius: 50%;
           object-fit: cover;
           border: 2px solid var(--gold-500);
+          box-shadow: 0 4px 10px rgba(110, 20, 40, 0.1);
         }
-        .couple-tag {
-          font-size: 0.75rem;
-          font-weight: 600;
-          color: var(--champagne-300);
-          background: rgba(255, 255, 255, 0.08);
-          padding: 0.2rem 0.55rem;
-          border-radius: var(--radius-sm);
-        }
-        .nav-tabs-bar {
-          background: rgba(46, 5, 16, 0.95);
-          border-top: 1px solid rgba(197, 160, 89, 0.2);
-          overflow-x: auto;
-        }
-        .nav-tabs-scroll {
-          max-width: 1440px;
-          margin: 0 auto;
-          display: flex;
-          padding: 0 1.5rem;
-          gap: 0.5rem;
-        }
-        .nav-tab-item {
-          background: transparent;
-          color: rgba(247, 241, 228, 0.7);
-          padding: 0.75rem 1.1rem;
-          font-size: 0.875rem;
-          font-weight: 500;
+        .avatar-cam-dot {
+          position: absolute;
+          bottom: -2px;
+          right: -2px;
+          width: 17px;
+          height: 17px;
+          border-radius: 50%;
+          background: var(--burgundy-700);
+          color: #FCFBF9;
+          border: 1.5px solid #FCFBF9;
           display: flex;
           align-items: center;
-          gap: 0.5rem;
+          justify-content: center;
+        }
+        .mobile-menu-toggle {
+          display: none;
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: var(--burgundy-50);
+          border: 1px solid rgba(110, 20, 40, 0.18);
+          color: var(--burgundy-700);
+          align-items: center;
+          justify-content: center;
+        }
+        .nav-tabs-delicate {
+          border-top: 1px solid rgba(196, 160, 98, 0.16);
+          background: rgba(255, 255, 255, 0.72);
+        }
+        .nav-tabs-scroll-delicate {
+          max-width: 1440px;
+          margin: 0 auto;
+          padding: 0 1.25rem;
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .nav-tabs-scroll-delicate::-webkit-scrollbar {
+          display: none;
+        }
+        .nav-tab-delicate {
+          background: transparent;
+          color: var(--text-secondary);
+          padding: 0.68rem 0.92rem;
+          font-size: 0.81rem;
+          font-weight: 500;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.42rem;
           white-space: nowrap;
-          border-bottom: 3px solid transparent;
-          transition: all 0.2s ease;
+          border-bottom: 2px solid transparent;
+          position: relative;
         }
-        .nav-tab-item:hover {
-          color: var(--champagne-200);
-          background: rgba(255, 255, 255, 0.04);
+        .nav-tab-delicate:hover {
+          color: var(--burgundy-700);
+          background: rgba(248, 236, 239, 0.45);
         }
-        .nav-tab-item.active {
-          color: var(--champagne-200);
+        .nav-tab-delicate.active {
+          color: var(--burgundy-700);
+          font-weight: 600;
+          border-bottom-color: var(--burgundy-700);
+          background: linear-gradient(180deg, transparent 0%, rgba(248, 236, 239, 0.55) 100%);
+        }
+        .nav-badge-count {
+          background: var(--burgundy-700);
+          color: #FCFBF9;
+          font-size: 0.68rem;
           font-weight: 700;
-          border-bottom-color: var(--gold-500);
-          background: rgba(245, 230, 200, 0.08);
+          padding: 0.08rem 0.42rem;
+          border-radius: 9999px;
+          line-height: 1.2;
         }
-        @media (max-width: 900px) {
-          .navbar-top {
-            padding: 0.7rem 1rem;
-            flex-wrap: wrap;
-          }
-          .couple-tag {
+        .mobile-extra-actions {
+          display: none;
+        }
+        @media (max-width: 1024px) {
+          .hide-tablet {
             display: none;
+          }
+        }
+        @media (max-width: 768px) {
+          .navbar-top-admin {
+            padding: 0.65rem 1rem;
+          }
+          .view-mode-toggle-delicate,
+          .hide-mobile,
+          .date-pill-mini {
+            display: none;
+          }
+          .mobile-menu-toggle {
+            display: inline-flex;
+          }
+          .nav-tabs-delicate {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(252, 251, 249, 0.98);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(196, 160, 98, 0.35);
+            box-shadow: 0 20px 40px rgba(45, 35, 37, 0.14);
+            max-height: 75vh;
+            overflow-y: auto;
+          }
+          .nav-tabs-delicate.open-mobile {
+            display: block;
+          }
+          .nav-tabs-scroll-delicate {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 0.75rem 1rem 1.25rem 1rem;
+            gap: 0.25rem;
+          }
+          .nav-tab-delicate {
+            padding: 0.78rem 1rem;
+            border-bottom: none;
+            border-radius: 12px;
+          }
+          .nav-tab-delicate.active {
+            background: var(--burgundy-50);
+            border: 1px solid rgba(110, 20, 40, 0.14);
+          }
+          .mobile-extra-actions {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-gold-subtle);
+            flex-wrap: wrap;
           }
         }
       `}</style>

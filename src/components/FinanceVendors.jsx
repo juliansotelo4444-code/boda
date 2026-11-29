@@ -732,7 +732,32 @@ export const FinanceVendors = () => {
         .finance-module-container {
           max-width: 1400px;
           margin: 0 auto;
-          padding: 2rem 1.5rem 4rem 1.5rem;
+          padding: 2rem 1.25rem 4rem 1.25rem;
+        }
+        .subtabs-pill {
+          background: rgba(255, 255, 255, 0.9);
+          border: 1px solid var(--border-gold-subtle);
+          padding: 4px;
+          border-radius: var(--radius-pill);
+          display: inline-flex;
+          gap: 4px;
+          flex-wrap: wrap;
+        }
+        .subtab-btn {
+          padding: 0.48rem 1rem;
+          border-radius: var(--radius-pill);
+          font-size: 0.82rem;
+          font-weight: 600;
+          background: transparent;
+          color: var(--text-secondary);
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+        }
+        .subtab-btn.active {
+          background: var(--burgundy-700);
+          color: #FCFBF9;
+          box-shadow: 0 3px 10px rgba(110, 20, 40, 0.2);
         }
         .finance-stats-grid {
           display: grid;
@@ -941,6 +966,17 @@ export const FinanceVendors = () => {
         @media (max-width: 900px) {
           .finance-stats-grid {
             grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (max-width: 520px) {
+          .finance-stats-grid {
+            grid-template-columns: 1fr;
+          }
+          .budget-section {
+            padding: 1.25rem;
+          }
+          .amount-group {
+            text-align: left;
           }
         }
       `}</style>

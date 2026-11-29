@@ -1,27 +1,214 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { initialWeddingData } from '../data/initialData';
 import { api } from '../services/api';
+import { loadWeddingData, saveWeddingData } from '../services/storage';
 
 const WeddingContext = createContext(null);
 
+const generatePassCode = () =>
+  `JY-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
+/**
+ * Normaliza y migra cualquier snapshot guardado en localStorage/IndexedDB
+ * para incorporar civil, party, dressCode, gifts, timeline, guestbook y experiencias de Bariloche
+ * sin sobrescribir fotos, invitados, mesas, gastos ni cambios previos del usuario.
+ */
+const normalizeWeddingData = (raw) => {
+  if (!raw || typeof raw !== 'object') return initialWeddingData;
+
+  const rawCouple = raw.couple || {};
+  const baseCouple = initialWeddingData.couple;
+
+  const rawGifts = rawCouple.gifts || {};
+  const mergedGifts = {
+    ...baseCouple.gifts,
+    ...rawGifts,
+    alias: rawGifts.alias || rawCouple.giftAlias || baseCouple.gifts.alias,
+    cbu: rawGifts.cbu || rawCouple.giftCbu || baseCouple.gifts.cbu,
+    bank: rawGifts.bank || rawCouple.giftBank || baseCouple.gifts.bank,
+    holder: rawGifts.holder || rawCouple.giftAccountHolder || baseCouple.gifts.holder,
+  };
+
+  // DressCode puede venir como string heredado o como objeto estructurado
+  const mergedDressCode =
+    typeof rawCouple.dressCode === 'string'
+      ? { ...baseCouple.dressCode, title: rawCouple.dressCode }
+      : {
+          ...baseCouple.dressCode,
+          ...(rawCouple.dressCode || {}),
+          avoidedColors:
+            Array.isArray(rawCouple.dressCode?.avoidedColors)
+              ? rawCouple.dressCode.avoidedColors
+              : baseCouple.dressCode.avoidedColors,
+        };
+
+  const mergedParty = {
+    ...baseCouple.party,
+    ...(rawCouple.party || {}),
+    date: rawCouple.party?.date || rawCouple.date || baseCouple.party.date,
+    venue: rawCouple.party?.venue || rawCouple.venue || baseCouple.party.venue,
+    address: rawCouple.party?.address || rawCouple.address || baseCouple.party.address,
+  };
+
+  const mergedCivil = {
+    ...baseCouple.civil,
+    ...(rawCouple.civil || {}),
+  };
+
+  // Migrar luna de miel previa (si era Neuquén por defecto sin editar experiencias) a Bariloche cuando no haya experiencias
+  const rawHoneymoon = raw.honeymoon || {};
+  const isLegacyDefaultDest =
+    !rawHoneymoon.destination ||
+    rawHoneymoon.destination === 'Neuquén, Patagonia Argentina';
+
+  const mergedHoneymoon = {
+    ...initialWeddingData.honeymoon,
+    ...rawHoneymoon,
+    destination: isLegacyDefaultDest
+      ? initialWeddingData.honeymoon.destination
+      : rawHoneymoon.destination,
+    dates:
+      isLegacyDefaultDest && (!rawHoneymoon.dates || rawHoneymoon.dates === 'Octubre 2027')
+        ? initialWeddingData.honeymoon.dates
+        : rawHoneymoon.dates || initialWeddingData.honeymoon.dates,
+    description:
+      isLegacyDefaultDest && (!rawHoneymoon.description || rawHoneymoon.description.includes('Ruta de los Siete Lagos'))
+        ? initialWeddingData.honeymoon.description
+        : rawHoneymoon.description || initialWeddingData.honeymoon.description,
+    items:
+      Array.isArray(rawHoneymoon.items) && !isLegacyDefaultDest
+        ? rawHoneymoon.items
+        : isLegacyDefaultDest &&
+          Array.isArray(rawHoneymoon.items) &&
+          rawHoneymoon.items.length === 5 &&
+          rawHoneymoon.items[0]?.id === 'h1' &&
+          rawHoneymoon.items[0]?.title?.includes('San Martín de los Andes')
+        ? initialWeddingData.honeymoon.items
+        : rawHoneymoon.items || initialWeddingData.honeymoon.items,
+    experiences:
+      Array.isArray(rawHoneymoon.experiences) && rawHoneymoon.experiences.length > 0
+        ? rawHoneymoon.experiences
+        : initialWeddingData.honeymoon.experiences,
+    giftsReceived: Array.isArray(rawHoneymoon.giftsReceived)
+      ? rawHoneymoon.giftsReceived
+      : [],
+  };
+
+  const normalizedGuests = (raw.guests || []).map((g) => ({
+    ...g,
+    passCode: g.passCode || generatePassCode(),
+    maxAllowedSeats: g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0)),
+    attendingCivil: g.attendingCivil ?? true,
+    attendingParty: g.attendingParty ?? true,
+  }));
+
+  const normalizedPhotos = (raw.photos || []).map((ph) => ({
+    ...ph,
+    status: ph.status || 'approved',
+    mediaType: ph.mediaType || 'image',
+  }));
+
+  const normalizedGuestbook =
+    Array.isArray(raw.guestbook) && raw.guestbook.length > 0
+      ? raw.guestbook.map((w) => ({
+          ...w,
+          status: w.status || 'approved',
+          hearts: Number(w.hearts) || 0,
+        }))
+      : initialWeddingData.guestbook;
+
+  const normalizedTimeline =
+    Array.isArray(raw.timeline) && raw.timeline.length > 0
+      ? raw.timeline.map((ev, idx) => ({
+          ...ev,
+          day: ev.day || 'party',
+          isPublic: ev.isPublic ?? true,
+          orderIndex: ev.orderIndex ?? idx,
+        }))
+      : initialWeddingData.timeline;
+
+  return {
+    ...initialWeddingData,
+    ...raw,
+    couple: {
+      ...baseCouple,
+      ...rawCouple,
+      date: mergedParty.date,
+      venue: mergedParty.venue,
+      address: mergedParty.address,
+      civil: mergedCivil,
+      party: mergedParty,
+      dressCode: mergedDressCode,
+      gifts: mergedGifts,
+      giftAlias: mergedGifts.alias,
+      giftCbu: mergedGifts.cbu,
+      giftBank: mergedGifts.bank,
+      giftAccountHolder: mergedGifts.holder,
+    },
+    guests: normalizedGuests,
+    photos: normalizedPhotos,
+    guestbook: normalizedGuestbook,
+    timeline: normalizedTimeline,
+    honeymoon: mergedHoneymoon,
+  };
+};
+
 export const WeddingProvider = ({ children }) => {
   const [data, setData] = useState(() => {
-    // Limpiar claves antiguas de pruebas si existieran
-    localStorage.removeItem('nuestro_gran_dia_data');
-    const saved = localStorage.getItem('nuestro_gran_dia_data_clean');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error('Error cargando datos de localStorage', e);
+    try {
+      localStorage.removeItem('nuestro_gran_dia_data');
+      const saved = localStorage.getItem('nuestro_gran_dia_data_clean');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.couple) {
+          return normalizeWeddingData(parsed);
+        }
       }
+    } catch (e) {
+      console.warn('Fallback a datos iniciales por error en LocalStorage:', e);
     }
     return initialWeddingData;
   });
 
+  const [isHydrating, setIsHydrating] = useState(true);
   const [isCloudConnected, setIsCloudConnected] = useState(false);
 
-  // Sincronizar con Neon Backend al montar
+  // 1. Cargar desde IndexedDB (almacenamiento ilimitado para fotos, videos y configuración)
+  useEffect(() => {
+    let isMounted = true;
+    loadWeddingData(initialWeddingData)
+      .then((persisted) => {
+        if (isMounted && persisted && persisted.couple) {
+          setData((prev) => normalizeWeddingData({
+            ...prev,
+            ...persisted,
+            couple: {
+              ...prev.couple,
+              ...persisted.couple,
+            },
+            photos: persisted.photos && persisted.photos.length > 0 ? persisted.photos : prev.photos,
+            guests: persisted.guests && persisted.guests.length > 0 ? persisted.guests : prev.guests,
+            tables: persisted.tables && persisted.tables.length > 0 ? persisted.tables : prev.tables,
+            tasks: persisted.tasks && persisted.tasks.length > 0 ? persisted.tasks : prev.tasks,
+            timeline: persisted.timeline && persisted.timeline.length > 0 ? persisted.timeline : prev.timeline,
+            guestbook: persisted.guestbook && persisted.guestbook.length > 0 ? persisted.guestbook : prev.guestbook,
+            budgetItems: persisted.budgetItems && persisted.budgetItems.length > 0 ? persisted.budgetItems : prev.budgetItems,
+            vendors: persisted.vendors && persisted.vendors.length > 0 ? persisted.vendors : prev.vendors,
+            catering: persisted.catering || prev.catering,
+            honeymoon: persisted.honeymoon || prev.honeymoon,
+          }));
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsHydrating(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // 2. Sincronizar con Neon Backend al montar SIN sobreescribir fotos/cambios locales
   useEffect(() => {
     let isMounted = true;
     api.getPublicWeddingInfo()
@@ -29,20 +216,39 @@ export const WeddingProvider = ({ children }) => {
         if (!isMounted || !info) return;
         setIsCloudConnected(true);
         if (info.settings) {
-          setData((prev) => ({
+          let extendedFromCloud = {};
+          if (info.settings.welcomeText && info.settings.welcomeText.trim().startsWith('{')) {
+            try {
+              extendedFromCloud = JSON.parse(info.settings.welcomeText);
+            } catch {
+              // welcomeText no es JSON
+            }
+          }
+
+          setData((prev) => normalizeWeddingData({
             ...prev,
             couple: {
               ...prev.couple,
-              groom: info.settings.groomName || prev.couple.groom,
-              bride: info.settings.brideName || prev.couple.bride,
-              date: info.settings.weddingDate || prev.couple.date,
-              venue: info.settings.venueName || prev.couple.venue,
-              address: info.settings.venueAddress || prev.couple.address,
-              totalBudget: Number(info.settings.totalBudget) || prev.couple.totalBudget,
-              currency: info.settings.currency || prev.couple.currency,
+              groom: prev.couple.groom || info.settings.groomName,
+              bride: prev.couple.bride || info.settings.brideName,
+              date: prev.couple.date || info.settings.weddingDate,
+              venue: prev.couple.venue || info.settings.venueName,
+              address: prev.couple.address || info.settings.venueAddress,
+              totalBudget: prev.couple.totalBudget || Number(info.settings.totalBudget),
+              currency: prev.couple.currency || info.settings.currency,
+              avatarUrl: prev.couple.avatarUrl || info.settings.avatarUrl || '/assets/couple.jpg',
+              heroImageUrl: prev.couple.heroImageUrl || info.settings.heroImageUrl || '/assets/hero-bg.jpg',
+              civil: prev.couple.civil || extendedFromCloud.civil,
+              party: prev.couple.party || extendedFromCloud.party,
+              dressCode: prev.couple.dressCode || extendedFromCloud.dressCode,
+              gifts: prev.couple.gifts || extendedFromCloud.gifts,
+              storyHeadline: prev.couple.storyHeadline || info.settings.storyHeadline || extendedFromCloud.storyHeadline,
+              storyNarrative: prev.couple.storyNarrative || info.settings.storyNarrative || extendedFromCloud.storyNarrative,
+              invitationMessage: prev.couple.invitationMessage || extendedFromCloud.invitationMessage,
+              rsvpDeadline: prev.couple.rsvpDeadline || extendedFromCloud.rsvpDeadline,
             },
-            timeline: info.timeline || prev.timeline || [],
-            storyMilestones: info.story || prev.storyMilestones || [],
+            timeline: (prev.timeline && prev.timeline.length > 0) ? prev.timeline : (info.timeline || []),
+            storyMilestones: (prev.storyMilestones && prev.storyMilestones.length > 0) ? prev.storyMilestones : (info.story || []),
           }));
         }
       })
@@ -55,25 +261,34 @@ export const WeddingProvider = ({ children }) => {
     };
   }, []);
 
-  // Guardar en localStorage ante cambios
+  // 3. Guardar automáticamente en IndexedDB y LocalStorage ante cualquier cambio
   useEffect(() => {
-    localStorage.setItem('nuestro_gran_dia_data_clean', JSON.stringify(data));
+    saveWeddingData(data);
   }, [data]);
 
   const resetToZero = () => {
     localStorage.removeItem('nuestro_gran_dia_data_clean');
     localStorage.removeItem('nuestro_gran_dia_data');
     setData(initialWeddingData);
+    saveWeddingData(initialWeddingData);
   };
 
-  // Gestor de Invitados
+  // --- GESTOR DE INVITADOS (RSVP PRO + PASES QR) ---
   const addGuest = (guest) => {
+    const companionsCount = Number(guest.companions) || 0;
     const newGuest = {
       ...guest,
       id: `g_${Date.now()}`,
-      status: guest.status || 'Pendiente'
+      status: guest.status || 'Pendiente',
+      companions: companionsCount,
+      maxAllowedSeats: Number(guest.maxAllowedSeats ?? (1 + companionsCount)),
+      attendingCivil: guest.attendingCivil ?? true,
+      attendingParty: guest.attendingParty ?? true,
+      passCode: guest.passCode || generatePassCode(),
+      createdAt: new Date().toISOString(),
     };
     setData(prev => ({ ...prev, guests: [newGuest, ...prev.guests] }));
+    return newGuest;
   };
 
   const updateGuest = (id, updates) => {
@@ -94,26 +309,98 @@ export const WeddingProvider = ({ children }) => {
     updateGuest(guestId, { tableId });
   };
 
-  // Gestor de la Pareja y Fotos (Avatar / Portada)
+  // --- GESTOR CENTRALIZADO DE LA PAREJA, EVENTOS, LOGÍSTICA, DRESS CODE Y REGALOS ---
   const updateCouple = (updates) => {
-    setData(prev => ({
-      ...prev,
-      couple: {
-        ...prev.couple,
-        ...updates
-      }
-    }));
-    api.updateSettings({
-      groomName: updates.groom,
-      brideName: updates.bride,
-      heroImageUrl: updates.heroImageUrl || updates.avatarUrl,
-      weddingDate: updates.date,
-      venueName: updates.venue,
-      totalBudget: updates.totalBudget !== undefined ? Number(updates.totalBudget) : undefined,
-    }).catch(() => {});
+    let nextCoupleSnapshot = null;
+
+    setData(prev => {
+      const prevCouple = prev.couple || {};
+      const nextCivil = updates.civil
+        ? { ...(prevCouple.civil || {}), ...updates.civil }
+        : prevCouple.civil;
+
+      const nextParty = updates.party
+        ? { ...(prevCouple.party || {}), ...updates.party }
+        : {
+            ...(prevCouple.party || {}),
+            ...(updates.date ? { date: updates.date } : {}),
+            ...(updates.venue ? { venue: updates.venue } : {}),
+            ...(updates.address ? { address: updates.address } : {}),
+          };
+
+      const nextGifts = updates.gifts
+        ? { ...(prevCouple.gifts || {}), ...updates.gifts }
+        : {
+            ...(prevCouple.gifts || {}),
+            ...(updates.giftAlias !== undefined ? { alias: updates.giftAlias } : {}),
+            ...(updates.giftCbu !== undefined ? { cbu: updates.giftCbu } : {}),
+            ...(updates.giftBank !== undefined ? { bank: updates.giftBank } : {}),
+            ...(updates.giftAccountHolder !== undefined ? { holder: updates.giftAccountHolder } : {}),
+          };
+
+      const nextDressCode =
+        updates.dressCode && typeof updates.dressCode === 'object'
+          ? { ...(prevCouple.dressCode || {}), ...updates.dressCode }
+          : typeof updates.dressCode === 'string'
+          ? { ...(prevCouple.dressCode || {}), title: updates.dressCode }
+          : prevCouple.dressCode;
+
+      nextCoupleSnapshot = {
+        ...prevCouple,
+        ...updates,
+        civil: nextCivil,
+        party: nextParty,
+        date: nextParty?.date || updates.date || prevCouple.date,
+        venue: nextParty?.venue || updates.venue || prevCouple.venue,
+        address: nextParty?.address || updates.address || prevCouple.address,
+        dressCode: nextDressCode,
+        gifts: nextGifts,
+        giftAlias: nextGifts?.alias || prevCouple.giftAlias,
+        giftCbu: nextGifts?.cbu || prevCouple.giftCbu,
+        giftBank: nextGifts?.bank || prevCouple.giftBank,
+        giftAccountHolder: nextGifts?.holder || prevCouple.giftAccountHolder,
+      };
+
+      const updated = {
+        ...prev,
+        couple: nextCoupleSnapshot,
+      };
+      saveWeddingData(updated);
+      return updated;
+    });
+
+    if (nextCoupleSnapshot) {
+      const extendedPayload = {
+        civil: nextCoupleSnapshot.civil,
+        party: nextCoupleSnapshot.party,
+        dressCode: nextCoupleSnapshot.dressCode,
+        gifts: nextCoupleSnapshot.gifts,
+        invitationMessage: nextCoupleSnapshot.invitationMessage,
+        rsvpDeadline: nextCoupleSnapshot.rsvpDeadline,
+        moderatePhotosBeforePublish: nextCoupleSnapshot.moderatePhotosBeforePublish,
+        moderateWishesBeforePublish: nextCoupleSnapshot.moderateWishesBeforePublish,
+      };
+
+      api.updateSettings({
+        groomName: nextCoupleSnapshot.groom,
+        brideName: nextCoupleSnapshot.bride,
+        heroImageUrl: nextCoupleSnapshot.heroImageUrl,
+        avatarUrl: nextCoupleSnapshot.avatarUrl,
+        weddingDate: nextCoupleSnapshot.date,
+        venueName: nextCoupleSnapshot.venue,
+        venueAddress: nextCoupleSnapshot.address,
+        totalBudget: nextCoupleSnapshot.totalBudget !== undefined ? Number(nextCoupleSnapshot.totalBudget) : undefined,
+        currency: nextCoupleSnapshot.currency,
+        storyHeadline: nextCoupleSnapshot.storyHeadline,
+        storyNarrative: nextCoupleSnapshot.storyNarrative,
+        welcomeText: JSON.stringify(extendedPayload),
+      }).catch((err) => {
+        console.warn('Sincronización en la nube en segundo plano:', err.message);
+      });
+    }
   };
 
-  // Gestor de Mesas
+  // --- GESTOR DE MESAS ---
   const updateTablePosition = (tableId, x, y) => {
     setData(prev => ({
       ...prev,
@@ -125,7 +412,6 @@ export const WeddingProvider = ({ children }) => {
     const table = data.tables.find(t => t.id === tableId);
     if (!table) return { success: false, error: 'Mesa no encontrada' };
 
-    // Validación estricta de aforo: No se puede reducir la capacidad por debajo de los sentados
     if (updates.capacity !== undefined) {
       const seatedOccupants = data.guests.filter(g => g.tableId === tableId);
       const totalOccupants = seatedOccupants.reduce((sum, g) => sum + 1 + (Number(g.companions) || 0), 0);
@@ -143,7 +429,7 @@ export const WeddingProvider = ({ children }) => {
       tables: prev.tables.map(t => t.id === tableId ? { ...t, ...updates } : t)
     }));
 
-    if (!tableId.startsWith('t_')) {
+    if (!tableId.startsWith('t_') && !tableId.startsWith('t-')) {
       api.updateTable(tableId, {
         name: updates.name,
         capacity: updates.capacity !== undefined ? Number(updates.capacity) : undefined,
@@ -161,7 +447,7 @@ export const WeddingProvider = ({ children }) => {
       tables: prev.tables.filter(t => t.id !== tableId)
     }));
 
-    if (!tableId.startsWith('t_')) {
+    if (!tableId.startsWith('t_') && !tableId.startsWith('t-')) {
       api.deleteTable(tableId).catch(() => {});
     }
   };
@@ -174,12 +460,12 @@ export const WeddingProvider = ({ children }) => {
       y: table.y || 200,
       shape: table.shape || 'round',
       capacity: Number(table.capacity) || 10,
-      color: '#9B1D3D'
+      color: '#8A1F38'
     };
     setData(prev => ({ ...prev, tables: [...prev.tables, newTable] }));
   };
 
-  // Gestor de Menú & Catering
+  // --- GESTOR DE MENÚ & CATERING ---
   const updateCatering = (updates) => {
     setData(prev => ({
       ...prev,
@@ -221,7 +507,50 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  // Gestor de Tareas (CRUD completo)
+  // --- GESTOR DE ITINERARIO INTERACTIVO (CIVIL 8/10 Y FIESTA 9/10) ---
+  const addTimelineEvent = (event) => {
+    const day = event.day || 'party';
+    setData(prev => {
+      const sameDayEvents = (prev.timeline || []).filter(e => e.day === day);
+      const newEvent = {
+        ...event,
+        id: `tl_${Date.now()}`,
+        day,
+        isPublic: event.isPublic ?? true,
+        orderIndex: sameDayEvents.length,
+      };
+      return { ...prev, timeline: [...(prev.timeline || []), newEvent] };
+    });
+  };
+
+  const updateTimelineEvent = (id, updates) => {
+    setData(prev => ({
+      ...prev,
+      timeline: (prev.timeline || []).map(ev => ev.id === id ? { ...ev, ...updates } : ev)
+    }));
+  };
+
+  const deleteTimelineEvent = (id) => {
+    setData(prev => ({
+      ...prev,
+      timeline: (prev.timeline || []).filter(ev => ev.id !== id)
+    }));
+  };
+
+  const reorderTimelineEvents = (day, orderedIds) => {
+    setData(prev => {
+      const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+      const updated = (prev.timeline || []).map(ev => {
+        if (ev.day === day && orderMap.has(ev.id)) {
+          return { ...ev, orderIndex: orderMap.get(ev.id) };
+        }
+        return ev;
+      });
+      return { ...prev, timeline: updated };
+    });
+  };
+
+  // --- GESTOR DE TAREAS ---
   const toggleTask = (id) => {
     setData(prev => ({
       ...prev,
@@ -252,7 +581,7 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  // Gestor de Finanzas & Pagos (CRUD completo)
+  // --- GESTOR DE FINANZAS & PAGOS ---
   const addBudgetItem = (item) => {
     const newItem = {
       ...item,
@@ -322,7 +651,7 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  // Directorio de Proveedores (CRUD completo)
+  // --- DIRECTORIO DE PROVEEDORES ---
   const addVendor = (vendor) => {
     const newVendor = {
       ...vendor,
@@ -347,34 +676,89 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  // Álbum Colaborativo (Subida y eliminación)
+  // --- ÁLBUM COLABORATIVO EN VIVO & MODERACIÓN ---
   const addPhoto = (photoData) => {
-    const newPhoto = {
-      id: `ph_${Date.now()}`,
-      url: photoData.url,
-      uploader: photoData.uploader || 'Invitado Especial',
-      caption: photoData.caption || 'Celebrando con Julián y Yanet ✨',
-      likes: 1,
-      time: 'Hace un instante'
-    };
-    setData(prev => ({ ...prev, photos: [newPhoto, ...prev.photos] }));
+    let createdPhoto = null;
+    setData(prev => {
+      const requireMod = Boolean(prev.couple?.moderatePhotosBeforePublish);
+      createdPhoto = {
+        id: `ph_${Date.now()}`,
+        url: photoData.url,
+        mediaType: photoData.mediaType || 'image',
+        uploader: photoData.uploader || 'Invitado Especial',
+        caption: photoData.caption || `Celebrando con ${prev.couple?.groom || 'Julián'} y ${prev.couple?.bride || 'Yanet'} ✨`,
+        likes: 1,
+        status: photoData.status || (requireMod ? 'pending' : 'approved'),
+        time: 'Hace un instante',
+        createdAt: new Date().toISOString()
+      };
+      return { ...prev, photos: [createdPhoto, ...(prev.photos || [])] };
+    });
+    return createdPhoto;
+  };
+
+  const updatePhotoStatus = (photoId, status) => {
+    setData(prev => ({
+      ...prev,
+      photos: (prev.photos || []).map(ph => ph.id === photoId ? { ...ph, status } : ph)
+    }));
   };
 
   const deletePhoto = (photoId) => {
     setData(prev => ({
       ...prev,
-      photos: prev.photos.filter(ph => ph.id !== photoId)
+      photos: (prev.photos || []).filter(ph => ph.id !== photoId)
     }));
   };
 
   const togglePhotoLike = (photoId) => {
     setData(prev => ({
       ...prev,
-      photos: prev.photos.map(ph => ph.id === photoId ? { ...ph, likes: ph.likes + 1 } : ph)
+      photos: (prev.photos || []).map(ph => ph.id === photoId ? { ...ph, likes: (ph.likes || 0) + 1 } : ph)
     }));
   };
 
-  // Canciones
+  // --- MURO DE BUENOS DESEOS (GUESTBOOK CON MODERACIÓN) ---
+  const addWish = (wish) => {
+    let createdWish = null;
+    setData(prev => {
+      const requireMod = Boolean(prev.couple?.moderateWishesBeforePublish);
+      createdWish = {
+        id: `gb_${Date.now()}`,
+        author: wish.author?.trim() || 'Invitado Especial',
+        relation: wish.relation?.trim() || 'Con mucho cariño',
+        message: wish.message?.trim() || '',
+        status: wish.status || (requireMod ? 'pending' : 'approved'),
+        hearts: 1,
+        createdAt: new Date().toISOString(),
+      };
+      return { ...prev, guestbook: [createdWish, ...(prev.guestbook || [])] };
+    });
+    return createdWish;
+  };
+
+  const moderateWish = (id, status) => {
+    setData(prev => ({
+      ...prev,
+      guestbook: (prev.guestbook || []).map(w => w.id === id ? { ...w, status } : w)
+    }));
+  };
+
+  const deleteWish = (id) => {
+    setData(prev => ({
+      ...prev,
+      guestbook: (prev.guestbook || []).filter(w => w.id !== id)
+    }));
+  };
+
+  const heartWish = (id) => {
+    setData(prev => ({
+      ...prev,
+      guestbook: (prev.guestbook || []).map(w => w.id === id ? { ...w, hearts: (w.hearts || 0) + 1 } : w)
+    }));
+  };
+
+  // --- CANCIONES ---
   const addSong = (song) => {
     const newSong = {
       id: `s_${Date.now()}`,
@@ -400,7 +784,7 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  // Luna de Miel (CRUD completo)
+  // --- LUNA DE MIEL (BARILOCHE + EXPERIENCIAS SIMBÓLICAS) ---
   const updateHoneymoon = (updates) => {
     setData(prev => ({
       ...prev,
@@ -409,7 +793,6 @@ export const WeddingProvider = ({ children }) => {
         ...updates
       }
     }));
-    // Persistir en backend
     api.updateSettings({
       honeymoonDestination: updates.destination,
       honeymoonDates: updates.dates,
@@ -430,7 +813,7 @@ export const WeddingProvider = ({ children }) => {
       ...prev,
       honeymoon: {
         ...prev.honeymoon,
-        items: [...prev.honeymoon.items, newItem]
+        items: [...(prev.honeymoon?.items || []), newItem]
       }
     }));
   };
@@ -440,7 +823,7 @@ export const WeddingProvider = ({ children }) => {
       ...prev,
       honeymoon: {
         ...prev.honeymoon,
-        items: prev.honeymoon.items.map(i => i.id === id ? { ...i, ...updates, cost: updates.cost !== undefined ? Number(updates.cost) : i.cost } : i)
+        items: (prev.honeymoon?.items || []).map(i => i.id === id ? { ...i, ...updates, cost: updates.cost !== undefined ? Number(updates.cost) : i.cost } : i)
       }
     }));
   };
@@ -450,12 +833,86 @@ export const WeddingProvider = ({ children }) => {
       ...prev,
       honeymoon: {
         ...prev.honeymoon,
-        items: prev.honeymoon.items.filter(i => i.id !== id)
+        items: (prev.honeymoon?.items || []).filter(i => i.id !== id)
       }
     }));
   };
 
-  // Notificaciones del Navegador / Web Push
+  const addHoneymoonExperience = (exp) => {
+    const newExp = {
+      ...exp,
+      id: `exp_${Date.now()}`,
+      amount: Number(exp.amount) || 50,
+      icon: exp.icon || 'Sparkles',
+      fundedCount: 0,
+    };
+    setData(prev => ({
+      ...prev,
+      honeymoon: {
+        ...prev.honeymoon,
+        experiences: [...(prev.honeymoon?.experiences || []), newExp]
+      }
+    }));
+  };
+
+  const updateHoneymoonExperience = (id, updates) => {
+    setData(prev => ({
+      ...prev,
+      honeymoon: {
+        ...prev.honeymoon,
+        experiences: (prev.honeymoon?.experiences || []).map(e =>
+          e.id === id
+            ? { ...e, ...updates, amount: updates.amount !== undefined ? Number(updates.amount) : e.amount }
+            : e
+        )
+      }
+    }));
+  };
+
+  const deleteHoneymoonExperience = (id) => {
+    setData(prev => ({
+      ...prev,
+      honeymoon: {
+        ...prev.honeymoon,
+        experiences: (prev.honeymoon?.experiences || []).filter(e => e.id !== id)
+      }
+    }));
+  };
+
+  const giftHoneymoonExperience = ({ experienceId, experienceTitle, guestName, amount, message }) => {
+    const newGift = {
+      id: `hg_${Date.now()}`,
+      experienceId,
+      experienceTitle,
+      guestName: guestName?.trim() || 'Invitado Anónimo',
+      amount: Number(amount) || 0,
+      message: message?.trim() || '',
+      createdAt: new Date().toISOString()
+    };
+    setData(prev => ({
+      ...prev,
+      honeymoon: {
+        ...prev.honeymoon,
+        experiences: (prev.honeymoon?.experiences || []).map(e =>
+          e.id === experienceId ? { ...e, fundedCount: (e.fundedCount || 0) + 1 } : e
+        ),
+        giftsReceived: [newGift, ...(prev.honeymoon?.giftsReceived || [])]
+      }
+    }));
+    return newGift;
+  };
+
+  const deleteHoneymoonGift = (giftId) => {
+    setData(prev => ({
+      ...prev,
+      honeymoon: {
+        ...prev.honeymoon,
+        giftsReceived: (prev.honeymoon?.giftsReceived || []).filter(g => g.id !== giftId)
+      }
+    }));
+  };
+
+  // --- NOTIFICACIONES DEL NAVEGADOR ---
   const [notificationPermission, setNotificationPermission] = useState('default');
 
   useEffect(() => {
@@ -470,7 +927,7 @@ export const WeddingProvider = ({ children }) => {
       setNotificationPermission(perm);
       if (perm === 'granted') {
         new Notification('🔔 ¡Notificaciones activadas para Julián & Yanet!', {
-          body: 'Recibirás recordatorios puntuales de pagos de proveedores y fechas importantes.',
+          body: 'Recibirás recordatorios puntuales de pagos, RSVP y eventos.',
           icon: '/assets/couple.jpg'
         });
       }
@@ -486,13 +943,14 @@ export const WeddingProvider = ({ children }) => {
         icon: '/assets/couple.jpg'
       });
     } else {
-      alert(`[Notificación Push Simulada]\n${title}\n${body}`);
+      console.info(`[Push]: ${title} - ${body}`);
     }
   };
 
   return (
     <WeddingContext.Provider value={{
       data,
+      isHydrating,
       addGuest,
       updateGuest,
       deleteGuest,
@@ -506,6 +964,10 @@ export const WeddingProvider = ({ children }) => {
       addMenuItem,
       updateMenuItem,
       deleteMenuItem,
+      addTimelineEvent,
+      updateTimelineEvent,
+      deleteTimelineEvent,
+      reorderTimelineEvents,
       toggleTask,
       addTask,
       updateTask,
@@ -519,8 +981,13 @@ export const WeddingProvider = ({ children }) => {
       updateVendor,
       deleteVendor,
       addPhoto,
+      updatePhotoStatus,
       deletePhoto,
       togglePhotoLike,
+      addWish,
+      moderateWish,
+      deleteWish,
+      heartWish,
       addSong,
       deleteSong,
       voteSong,
@@ -528,6 +995,11 @@ export const WeddingProvider = ({ children }) => {
       addHoneymoonItem,
       updateHoneymoonItem,
       deleteHoneymoonItem,
+      addHoneymoonExperience,
+      updateHoneymoonExperience,
+      deleteHoneymoonExperience,
+      giftHoneymoonExperience,
+      deleteHoneymoonGift,
       notificationPermission,
       requestNotificationPermission,
       sendTestNotification,

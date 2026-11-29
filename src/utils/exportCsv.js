@@ -1,0 +1,63 @@
+// Utilidad para exportar lista de invitados RSVP a archivo CSV compatible con Excel (UTF-8 con BOM)
+
+const escapeCsvCell = (value) => {
+  const str = String(value ?? '').replace(/\r?\n/g, ' ');
+  if (str.includes('"') || str.includes(',') || str.includes(';')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+/**
+ * Genera y descarga un archivo CSV con los datos filtrados de invitados
+ * @param {Array} guests
+ * @param {Array} tables
+ * @param {string} filename
+ */
+export const exportGuestsToCsv = (guests = [], tables = [], filename = 'invitados-boda-julian-yanet.csv') => {
+  const headers = [
+    'Nombre / Familia',
+    'Teléfono',
+    'Estado RSVP',
+    'Asiste Civil (8/10)',
+    'Asiste Fiesta (9/10)',
+    'Lugares Asignados',
+    'Acompañantes Confirmados',
+    'Preferencia Menú / Dieta',
+    'Notas / Alergias',
+    'Mesa Asignada',
+    'Código Pase QR',
+  ];
+
+  const rows = guests.map((g) => {
+    const table = tables.find((t) => t.id === g.tableId);
+    const maxSeats = g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0));
+    const attendingCivil = g.attendingCivil === false ? 'No' : 'Sí';
+    const attendingParty = g.attendingParty === false ? 'No' : 'Sí';
+    return [
+      g.name || '',
+      g.phone || '',
+      g.status || 'Pendiente',
+      attendingCivil,
+      attendingParty,
+      maxSeats,
+      Number(g.companions) || 0,
+      g.menu || 'Tradicional',
+      g.notes || '',
+      table ? table.name : 'Sin Asignar',
+      g.passCode || '',
+    ].map(escapeCsvCell).join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};

@@ -126,6 +126,13 @@ class ApiService {
     });
   }
 
+  updateTable(id, tableData) {
+    return this.request(`/tables/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(tableData),
+    });
+  }
+
   updateTablePosition(id, posX, posY) {
     return this.request(`/tables/${id}/position`, {
       method: 'PUT',
