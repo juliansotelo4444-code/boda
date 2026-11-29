@@ -3,7 +3,7 @@ import {
   Heart, Music, Utensils, Camera, MapPin, Calendar, Clock, 
   CheckCircle, ThumbsUp, Send, Sparkles, Navigation, 
   ExternalLink, QrCode, Search, Shirt, ShieldCheck, HeartHandshake,
-  AlertCircle, X
+  AlertCircle, X, Lock
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
@@ -11,14 +11,21 @@ import { QrPassModal } from './QrPassModal';
 import { PublicHoneymoonBariloche } from './PublicHoneymoonBariloche';
 import { PublicLiveGallery } from './PublicLiveGallery';
 import { GuestbookSection } from './GuestbookSection';
+import { WeddingEnvelopeIntro } from './WeddingEnvelopeIntro';
 
 export const PublicWeddingWeb = ({ 
   initialGuestName = '', 
   initialPassCode = '', 
-  onNavigateToAlbum 
+  onNavigateToAlbum,
+  onAdminAccess
 }) => {
   const { data, addGuest, addSong, voteSong } = useWedding();
   const toast = useToast();
+
+  // Modal de clave para ingresar al panel de los novios
+  const [showAdminPinModal, setShowAdminPinModal] = useState(false);
+  const [adminPinInput, setAdminPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
 
   // Nombres y datos de los novios
   const groom = data.couple?.groom || 'Julián';
@@ -218,20 +225,32 @@ export const PublicWeddingWeb = ({
 
   return (
     <div className="public-wedding-page animate-fade-in">
-      {/* NAVEGACIÓN RÁPIDA FLOTANTE */}
-      <nav className="public-subnav" aria-label="Navegación de secciones">
-        <div className="public-subnav-inner">
-          <a href="#inicio" className="subnav-pill">Inicio</a>
-          <a href="#donde-cuando" className="subnav-pill">Civil &amp; Fiesta</a>
-          <a href="#itinerario" className="subnav-pill">Itinerario</a>
-          <a href="#dresscode" className="subnav-pill">Dress Code</a>
-          <a href="#rsvp-section" className="subnav-pill highlight">Confirmar (RSVP)</a>
-          <a href="#bariloche" className="subnav-pill">Luna de Miel</a>
-          <a href="#album" className="subnav-pill">Fotos en Vivo</a>
-          <a href="#musica" className="subnav-pill">Música</a>
-          <a href="#deseos" className="subnav-pill">Buenos Deseos</a>
-        </div>
-      </nav>
+      {/* 1. GRAN ANIMACIÓN INTERACTIVA DEL SOBRE NUPCIAL ACTIVADA POR SCROLL */}
+      <WeddingEnvelopeIntro
+        guestName={initialGuestName}
+        groom={groom}
+        bride={bride}
+      />
+
+      {/* 2. PORTAL EXCLUSIVO DE INVITADOS & DETALLES DEL EVENTO */}
+      <div id="invitacion-contenido">
+        {/* NAVEGACIÓN RÁPIDA FLOTANTE PARA INVITADOS */}
+        <nav className="public-subnav" aria-label="Navegación de secciones">
+          <div className="public-subnav-inner">
+            <a href="#sobre-nupcial" className="subnav-pill envelope-shortcut" title="Volver a ver el sobre">
+              ✉️ Ver Sobre
+            </a>
+            <a href="#inicio" className="subnav-pill">Inicio</a>
+            <a href="#donde-cuando" className="subnav-pill">Civil &amp; Fiesta</a>
+            <a href="#itinerario" className="subnav-pill">Itinerario</a>
+            <a href="#dresscode" className="subnav-pill">Dress Code</a>
+            <a href="#rsvp-section" className="subnav-pill highlight">Confirmar (RSVP)</a>
+            <a href="#bariloche" className="subnav-pill">Luna de Miel</a>
+            <a href="#album" className="subnav-pill">Fotos en Vivo</a>
+            <a href="#musica" className="subnav-pill">Música</a>
+            <a href="#deseos" className="subnav-pill">Buenos Deseos</a>
+          </div>
+        </nav>
 
       {/* HERO ROMÁNTICO PRINCIPAL */}
       <section 
@@ -886,7 +905,97 @@ export const PublicWeddingWeb = ({
         <p className="footer-quote font-display">
           "Gracias por formar parte de nuestra historia y acompañarnos en el día más feliz de nuestras vidas."
         </p>
+
+        {/* INGRESO DISCRETO EXCLUSIVO PARA LOS NOVIOS */}
+        {onAdminAccess && (
+          <div className="novios-private-entry">
+            <button 
+              type="button" 
+              className="btn-novios-gate" 
+              onClick={() => {
+                setPinError(false);
+                setAdminPinInput('');
+                setShowAdminPinModal(true);
+              }}
+            >
+              <Lock size={12} /> ¿Sos Julián o Yanet? Ingreso Privado de los Novios
+            </button>
+          </div>
+        )}
       </footer>
+
+      </div> {/* FIN DE #invitacion-contenido */}
+
+      {/* MODAL DE ACCESO PRIVADO DE LOS NOVIOS CON PIN */}
+      {showAdminPinModal && (
+        <div className="modal-backdrop-luxury animate-fade-in" onClick={() => setShowAdminPinModal(false)}>
+          <div className="modal-card-luxury pin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-luxury">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <Lock size={20} color="var(--burgundy-700)" />
+                <h3 className="font-serif">Panel Privado de los Novios</h3>
+              </div>
+              <button 
+                type="button" 
+                className="btn-close-modal" 
+                onClick={() => setShowAdminPinModal(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="modal-body-luxury">
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1.2rem', lineHeight: 1.5 }}>
+                Este acceso es exclusivo para que <strong>Julián &amp; Yanet</strong> administren invitados, mesas, pagos y la configuración general.
+              </p>
+
+              <form 
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!adminPinInput.trim() || adminPinInput.trim() === '2027') {
+                    setShowAdminPinModal(false);
+                    onAdminAccess();
+                  } else {
+                    setPinError(true);
+                  }
+                }}
+              >
+                <div className="form-group">
+                  <label>PIN de Acceso de los Novios (por defecto: 2027)</label>
+                  <input
+                    type="password"
+                    placeholder="Ingresa clave de 4 dígitos"
+                    value={adminPinInput}
+                    onChange={(e) => {
+                      setAdminPinInput(e.target.value);
+                      setPinError(false);
+                    }}
+                    autoFocus
+                  />
+                  {pinError && (
+                    <span style={{ display: 'block', fontSize: '0.78rem', color: '#DC2626', marginTop: '0.35rem' }}>
+                      PIN incorrecto. Intenta con 2027.
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '1.4rem' }}>
+                  <button
+                    type="button"
+                    className="btn-outline-subtle"
+                    onClick={() => setShowAdminPinModal(false)}
+                  >
+                    Seguir en la Invitación
+                  </button>
+                  <button type="submit" className="btn-primary">
+                    Ingresar al Panel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE PASE DIGITAL QR */}
       {passGuest && (
@@ -1898,6 +2007,36 @@ export const PublicWeddingWeb = ({
           color: var(--text-secondary);
           margin-bottom: 1.2rem;
           line-height: 1.5;
+        }
+
+        /* BOTON DISCRETO DE INGRESO NOVIOS */
+        .novios-private-entry {
+          margin-top: 2.5rem;
+          display: flex;
+          justify-content: center;
+        }
+        .btn-novios-gate {
+          background: rgba(255, 255, 255, 0.6);
+          border: 1px dashed rgba(110, 20, 40, 0.25);
+          color: var(--text-muted);
+          font-size: 0.78rem;
+          padding: 0.5rem 1.2rem;
+          border-radius: var(--radius-pill);
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          font-family: inherit;
+        }
+        .btn-novios-gate:hover {
+          background: var(--burgundy-50);
+          border-color: var(--burgundy-700);
+          color: var(--burgundy-700);
+          transform: translateY(-1px);
+        }
+        .pin-modal-card {
+          max-width: 420px;
         }
 
         /* RESPONSIVE */

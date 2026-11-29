@@ -19,15 +19,29 @@ function AppContent() {
   const { data } = useWedding();
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  // Detectar si el invitado abrió un enlace personalizado desde WhatsApp o QR
+  // Detectar si el usuario entra como invitado o como los novios
   const [urlContext] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const guestParam = params.get('invitado') || '';
     const passParam = params.get('pase') || '';
-    const publicParam = params.get('vista') === 'publica';
-    const hasPublicInvite = Boolean(guestParam || passParam || publicParam);
+    const vistaParam = params.get('vista');
+    
+    // Por defecto, los invitados ven la invitación pública.
+    // Solo se inicia en admin si se solicita explícitamente (?vista=admin o ?vista=novios) o si los novios guardaron su sesión activa.
+    let initialMode = 'public';
+    if (vistaParam === 'admin' || vistaParam === 'novios') {
+      initialMode = 'admin';
+    } else if (vistaParam === 'publica' || vistaParam === 'invitados' || guestParam || passParam) {
+      initialMode = 'public';
+    } else {
+      const savedMode = localStorage.getItem('wedding_view_mode');
+      if (savedMode === 'admin' || savedMode === 'public') {
+        initialMode = savedMode;
+      }
+    }
+
     return {
-      initialViewMode: hasPublicInvite ? 'public' : 'admin',
+      initialViewMode: initialMode,
       guestName: guestParam,
       passCode: passParam
     };
@@ -35,30 +49,47 @@ function AppContent() {
 
   const [viewMode, setViewMode] = useState(urlContext.initialViewMode);
 
-  // Actualizar título de pestaña dinámicamente según nombres de los novios
+  const handleSetViewMode = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('wedding_view_mode', mode);
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  // Actualizar título de pestaña dinámicamente según modo y nombres
   useEffect(() => {
     const groom = data.couple?.groom || 'Julián';
     const bride = data.couple?.bride || 'Yanet';
-    document.title = `${groom} & ${bride} — Civil 8 Oct & Fiesta 9 Oct 2027`;
-  }, [data.couple?.groom, data.couple?.bride]);
+    if (viewMode === 'public') {
+      document.title = `Nuestra Boda — ${groom} & ${bride} • 8 & 9 Octubre 2027`;
+    } else {
+      document.title = `Panel de Novios — ${groom} & ${bride} • 2027`;
+    }
+  }, [data.couple?.groom, data.couple?.bride, viewMode]);
 
   const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
 
   return (
-    <div className="app-layout">
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-      />
+    <div className={`app-layout ${viewMode === 'public' ? 'portal-invitados-view' : 'portal-novios-view'}`}>
+      {/* EL NAVBAR Y CONTROLES DE ADMINISTRACIÓN SOLO SE RENDERIZAN PARA LOS NOVIOS */}
+      {viewMode === 'admin' && (
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          viewMode={viewMode}
+          setViewMode={handleSetViewMode}
+        />
+      )}
 
       <main className="main-content-area">
         {viewMode === 'public' ? (
           <PublicWeddingWeb
             initialGuestName={urlContext.guestName}
             initialPassCode={urlContext.passCode}
+            onAdminAccess={() => handleSetViewMode('admin')}
             onNavigateToAlbum={() => {
               const el = document.getElementById('galeria-viva');
               if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -69,7 +100,7 @@ function AppContent() {
             {activeTab === 'dashboard' && (
               <Dashboard
                 setActiveTab={setActiveTab}
-                setViewMode={setViewMode}
+                setViewMode={handleSetViewMode}
               />
             )}
             {activeTab === 'guests' && <GuestManagement />}
@@ -79,30 +110,33 @@ function AppContent() {
             {activeTab === 'album' && <CollaborativeAlbum />}
             {activeTab === 'moderation' && <ModerationCenter />}
             {activeTab === 'invitations' && (
-              <InvitationsWebBuilder setViewMode={setViewMode} />
+              <InvitationsWebBuilder setViewMode={handleSetViewMode} />
             )}
             {activeTab === 'honeymoon' && <HoneymoonPlanner />}
             {activeTab === 'ai' && <AiAssistant />}
             {activeTab === 'settings' && (
-              <SettingsPage onNavigateToPublic={() => setViewMode('public')} />
+              <SettingsPage onNavigateToPublic={() => handleSetViewMode('public')} />
             )}
           </>
         )}
       </main>
 
-      <footer className="app-footer-delicate">
-        <div className="footer-inner">
-          <div className="footer-ornament">✦ &nbsp; 💍 &nbsp; ✦</div>
-          <p className="footer-love">
-            <strong className="font-display"><em>{groom} &amp; {bride}</em></strong>
-            <span className="footer-sep">•</span>
-            <span>Civil 8 de Octubre &amp; Fiesta 9 de Octubre de 2027</span>
-          </p>
-          <span className="footer-sub">
-            Diseñado con amor • Estética Marfil, Borgoña &amp; Oro Champagne
-          </span>
-        </div>
-      </footer>
+      {/* FOOTER DEL PANEL DE NOVIOS (SOLO EN MODO ADMIN; LA WEB DE INVITADOS TIENE SU PROPIO FOOTER DE BODA) */}
+      {viewMode === 'admin' && (
+        <footer className="app-footer-delicate">
+          <div className="footer-inner">
+            <div className="footer-ornament">✦ &nbsp; 💍 &nbsp; ✦</div>
+            <p className="footer-love">
+              <strong className="font-display"><em>{groom} &amp; {bride}</em></strong>
+              <span className="footer-sep">•</span>
+              <span>Civil 8 de Octubre &amp; Fiesta 9 de Octubre de 2027</span>
+            </p>
+            <span className="footer-sub">
+              Panel Privado de Organización • Julián &amp; Yanet
+            </span>
+          </div>
+        </footer>
+      )}
 
       <style>{`
         .app-layout {
