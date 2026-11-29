@@ -43,9 +43,9 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
   const pendingWishesCount = (data.guestbook || []).filter((w) => w.status === 'pending').length;
   const totalPendingMod = pendingPhotosCount + pendingWishesCount;
 
-  const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
-  const monogram = `${groom.charAt(0).toUpperCase()} & ${bride.charAt(0).toUpperCase()}`;
+  const groom = data.couple?.groom || 'Julián';
+  const monogram = `${bride.charAt(0).toUpperCase()} & ${groom.charAt(0).toUpperCase()}`;
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -76,7 +76,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
             <div className="brand-copy">
               <span className="brand-kicker">CIVIL 8 OCT • FIESTA 9 OCT 2027</span>
               <span className="brand-names font-display">
-                <em>{groom} &amp; {bride}</em>
+                <em>{bride} &amp; {groom}</em>
               </span>
             </div>
           </a>
@@ -235,7 +235,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           <div>
             <span className="brand-kicker-admin">ORGANIZADOR DE BODA</span>
             <h1 className="brand-title-admin font-display">
-              <em>{groom} &amp; {bride}</em>
+              <em>{bride} &amp; {groom}</em>
               <span className="date-pill-mini">8 &amp; 9 Oct 2027</span>
             </h1>
           </div>
@@ -287,7 +287,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
                 else toast.info('Puedes activar las alertas desde la configuración del navegador');
               } else {
                 sendTestNotification(
-                  `Recordatorio para ${groom} & ${bride} 💍`,
+                  `Recordatorio para ${bride} & ${groom} 💍`,
                   'Civil 8 Oct • Fiesta 9 Oct 2027 — Todo sincronizado en tu panel.'
                 );
                 toast.success('Alerta de prueba enviada');
@@ -379,7 +379,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           >
             <img
               src={data.couple?.avatarUrl || '/assets/couple.jpg'}
-              alt={`${groom} & ${bride}`}
+              alt={`${bride} & ${groom}`}
               className="couple-avatar-delicate"
             />
             <span className="avatar-cam-dot">

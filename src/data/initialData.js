@@ -60,22 +60,22 @@ export const initialWeddingData = {
     gifts: {
       intro:
         "Tu presencia en nuestro gran día es el regalo más valioso. Si además deseas acompañarnos con un presente para nuestra Luna de Miel en Bariloche:",
-      alias: "BODA.JULIAN.YANET",
+      alias: "BODA.YANET.JULIAN",
       cbu: "0000003100012345678901",
       bank: "Banco Santander / Mercado Pago",
-      holder: "Julián Sotelo & Yanet"
+      holder: "Yanet & Julián Sotelo"
     },
-    giftAlias: "BODA.JULIAN.YANET",
+    giftAlias: "BODA.YANET.JULIAN",
     giftCbu: "0000003100012345678901",
     giftBank: "Banco Santander / Mercado Pago",
-    giftAccountHolder: "Julián Sotelo & Yanet"
+    giftAccountHolder: "Yanet & Julián Sotelo"
   },
 
   // Listas de datos iniciadas limpias
   guests: [],
 
   tables: [
-    { id: "t-novios", name: "Mesa Nupcial (Julián & Yanet)", capacity: 2, shape: "presidential", x: 380, y: 50, color: "#6E1428" },
+    { id: "t-novios", name: "Mesa Nupcial (Yanet & Julián)", capacity: 2, shape: "presidential", x: 380, y: 50, color: "#6E1428" },
     { id: "t-fam1", name: "Familia Julián", capacity: 10, shape: "round", x: 180, y: 180, color: "#8A1F38" },
     { id: "t-fam2", name: "Familia Yanet", capacity: 10, shape: "round", x: 580, y: 180, color: "#8A1F38" }
   ],
@@ -255,7 +255,7 @@ export const initialWeddingData = {
       { id: "d1", title: "Volcán de chocolate belga tibio con helado artesanal de crema y coulis de frutos rojos" }
     ],
     sweetTable: [
-      { id: "s1", title: "Torta Nupcial de Julián & Yanet (Red Velvet y Buttercream de vainilla)" },
+      { id: "s1", title: "Torta Nupcial de Yanet & Julián (Red Velvet y Buttercream de vainilla)" },
       { id: "s2", title: "Minitartas: Lemon pie, Cabsha de dulce de leche, Cheesecake de maracuyá" },
       { id: "s3", title: "Rogel tradicional con dulce de leche repostero y merengue italiano" }
     ],

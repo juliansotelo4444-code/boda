@@ -108,7 +108,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
         <div className="hero-overlay"></div>
         <div className="hero-content">
           <div className="hero-top-badge">
-            <span>✦ BODA {groom.toUpperCase()} &amp; {bride.toUpperCase()} ✦</span>
+            <span>✦ BODA {bride.toUpperCase()} &amp; {groom.toUpperCase()} ✦</span>
           </div>
 
           <h2 className="hero-headline font-serif">

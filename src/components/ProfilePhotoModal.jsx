@@ -29,7 +29,7 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
   if (!isOpen) return null;
 
   const samplePhotos = [
-    { label: 'Julián & Yanet (Principal)', url: '/assets/couple.jpg' },
+    { label: 'Yanet & Julián (Principal)', url: '/assets/couple.jpg' },
     { label: 'Palacio & Jardines (Paisaje)', url: '/assets/hero-bg.jpg' },
     { label: 'Brindis de Novios', url: '/assets/toast.jpg' },
     { label: 'Alianzas de Matrimonio', url: '/assets/rings.jpg' },
@@ -88,7 +88,7 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
           <div>
             <span className="editorial-kicker">IDENTIDAD VISUAL</span>
             <h3 className="font-serif" style={{ marginTop: '0.2rem' }}>
-              Fotos de {data.couple?.groom || 'Julián'} &amp; {data.couple?.bride || 'Yanet'}
+              Fotos de {data.couple?.bride || 'Yanet'} &amp; {data.couple?.groom || 'Julián'}
             </h3>
           </div>
           <button type="button" className="btn-close" onClick={onClose}>

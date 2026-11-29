@@ -12,7 +12,7 @@ export const AiAssistant = () => {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: `¡Hola ${groom} y ${bride}! Soy su Asistente Creativo para su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (¡y Luna de Miel en Bariloche!). Puedo ayudarlos a redactar votos, diseñar ambientación en tonos borgoña, blush y champagne, o armar textos para sus tarjetas.`
+      text: `¡Hola ${bride} y ${groom}! Soy su Asistente Creativo para su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (¡y Luna de Miel en Bariloche!). Puedo ayudarlos a redactar votos, diseñar ambientación en tonos borgoña, blush y champagne, o armar textos para sus tarjetas.`
     }
   ]);
   const [inputPrompt, setInputPrompt] = useState('');
@@ -21,8 +21,8 @@ export const AiAssistant = () => {
 
   const quickPrompts = [
     {
-      title: `💍 Votos de ${groom} para ${bride}`,
-      prompt: `Redacta un borrador de votos matrimoniales románticos y emotivos que ${groom} le puede decir a ${bride} durante la ceremonia.`
+      title: `💍 Votos de ${bride} & ${groom}`,
+      prompt: `Redacta un borrador de votos matrimoniales románticos y emotivos para la ceremonia de ${bride} y ${groom}.`
     },
     {
       title: '💐 Ambientación Borgoña, Blush & Oro',
@@ -54,10 +54,10 @@ export const AiAssistant = () => {
     }
 
     if (textLower.includes('invitación') || textLower.includes('civil')) {
-      return `💌 Opciones para Tarjeta Digital (Civil 8 Oct & Fiesta 9 Oct):\n\n1. Clásica Editorial: "Con la alegría de compartir nuestro amor, ${groom} y ${bride} te invitan a celebrar su Ceremonia Civil el 8 de octubre y la Gran Fiesta el 9 de octubre de 2027."\n2. Cercana y Emotiva: "Nos casamos y queremos vivirlo con vos. Te esperamos para brindar en el Civil (8/10) y bailar hasta el amanecer en nuestra Fiesta (9/10)."`;
+      return `💌 Opciones para Tarjeta Digital (Civil 8 Oct & Fiesta 9 Oct):\n\n1. Clásica Editorial: "Con la alegría de compartir nuestro amor, ${bride} y ${groom} te invitan a celebrar su Ceremonia Civil el 8 de octubre y la Gran Fiesta el 9 de octubre de 2027."\n2. Cercana y Emotiva: "Nos casamos y queremos vivirlo con vos. Te esperamos para brindar en el Civil (8/10) y bailar hasta el amanecer en nuestra Fiesta (9/10)."`;
     }
 
-    return `✨ Sugerencia Creativa para ${groom} & ${bride}:\n\nPara coronar el Vals del 9 de Octubre de 2027, pueden entregar bengalas doradas sin humo en los jardines mientras suena su canción favorita. ¡El álbum colaborativo en vivo quedará inolvidable!`;
+    return `✨ Sugerencia Creativa para ${bride} & ${groom}:\n\nPara coronar el Vals del 9 de Octubre de 2027, pueden entregar bengalas doradas sin humo en los jardines mientras suena su canción favorita. ¡El álbum colaborativo en vivo quedará inolvidable!`;
   };
 
   const handleSend = (textToSend) => {

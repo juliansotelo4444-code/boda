@@ -63,7 +63,7 @@ export const GuestbookSection = () => {
           className="input-luxury"
           rows="3"
           required
-          placeholder={`Escribe tu dedicatoria para ${data.couple?.groom || 'Julián'} y ${data.couple?.bride || 'Yanet'}... *`}
+          placeholder={`Escribe tu dedicatoria para ${data.couple?.bride || 'Yanet'} y ${data.couple?.groom || 'Julián'}... *`}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />

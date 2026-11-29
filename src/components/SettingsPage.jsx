@@ -287,7 +287,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `backup_boda_${formData.groom}_${formData.bride}_${new Date().toISOString().split('T')[0]}.json`;
+      link.download = `backup_boda_${formData.bride}_${formData.groom}_${new Date().toISOString().split('T')[0]}.json`;
       link.click();
       URL.revokeObjectURL(url);
       toast.success('Copia de seguridad descargada correctamente');
@@ -1512,7 +1512,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                     className="btn-outline-subtle btn-sm"
                     onClick={() => {
                       sendTestNotification(
-                        '🔔 Recordatorio de Boda: Julián & Yanet',
+                        '🔔 Recordatorio de Boda: Yanet & Julián',
                         'El Civil es el 8 de Octubre y la Fiesta el 9 de Octubre de 2027.'
                       );
                       toast.info('Notificación de prueba enviada');

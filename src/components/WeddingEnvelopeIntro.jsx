@@ -131,7 +131,7 @@ export const WeddingEnvelopeIntro = ({
         <div className="envelope-top-header animate-fade-in">
           <span className="envelope-kicker font-display">CORREO NUPCIAL PRIVADO • CIVIL &amp; FIESTA 2027</span>
           <h2 className="envelope-couple-names font-serif">
-            <em>{groom} &amp; {bride}</em>
+            <em>{bride} &amp; {groom}</em>
           </h2>
         </div>
 
@@ -143,7 +143,7 @@ export const WeddingEnvelopeIntro = ({
             <div className="envelope-back-wall">
               <div className="envelope-inner-lining">
                 <div className="lining-damask-pattern"></div>
-                <div className="lining-gold-monogram">{groom[0]} &amp; {bride[0]}</div>
+                <div className="lining-gold-monogram">{bride[0]} &amp; {groom[0]}</div>
               </div>
             </div>
 
@@ -177,13 +177,13 @@ export const WeddingEnvelopeIntro = ({
 
                 <div className="letter-header">
                   <div className="letter-monogram-badge">
-                    <span className="monogram-text font-serif">{groom[0]} &amp; {bride[0]}</span>
+                    <span className="monogram-text font-serif">{bride[0]} &amp; {groom[0]}</span>
                   </div>
                   <span className="letter-kicker-small">NUESTRA BODA</span>
                 </div>
 
                 <div className="letter-body">
-                  <h3 className="letter-names font-serif">{groom} &amp; {bride}</h3>
+                  <h3 className="letter-names font-serif">{bride} &amp; {groom}</h3>
                   <div className="letter-ornament">✦ &nbsp; 💍 &nbsp; ✦</div>
                   <p className="letter-quote font-display">
                     "{romanticQuote}"
@@ -271,7 +271,7 @@ export const WeddingEnvelopeIntro = ({
               >
                 <div className="wax-outer-ring">
                   <div className="wax-inner-stamp">
-                    <span className="wax-monogram font-serif">{groom[0]} &amp; {bride[0]}</span>
+                    <span className="wax-monogram font-serif">{bride[0]} &amp; {groom[0]}</span>
                     <span className="wax-rings">💍</span>
                   </div>
                 </div>

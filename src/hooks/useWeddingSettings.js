@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 
 /**
- * Custom Hook para gestionar la Configuración Global de la Boda (Julián & Yanet)
+ * Custom Hook para gestionar la Configuración Global de la Boda (Yanet & Julián)
  * - Evita llamadas excesivas a la API mediante cache en memoria y Debounce configurable.
  * - Soporta Optimistic Updates con rollback automático ante errores de red.
  */

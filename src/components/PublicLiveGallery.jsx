@@ -47,7 +47,7 @@ export const PublicLiveGallery = () => {
         url: mediaUrl,
         mediaType: isVideo ? 'video' : 'image',
         uploader: uploaderName.trim() || 'Invitado',
-        caption: caption.trim() || `¡Celebrando con ${data.couple?.groom || 'Julián'} & ${data.couple?.bride || 'Yanet'}!`
+        caption: caption.trim() || `¡Celebrando con ${data.couple?.bride || 'Yanet'} & ${data.couple?.groom || 'Julián'}!`
       });
 
       setCaption('');

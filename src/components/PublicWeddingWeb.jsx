@@ -266,7 +266,7 @@ export const PublicWeddingWeb = ({
           <div className="hero-monogram animate-fade-in">💍</div>
           <span className="hero-eyebrow">NUESTRA BODA</span>
           <h1 className="hero-names font-serif">
-            {groom} <span className="hero-amp">&amp;</span> {bride}
+            {bride} <span className="hero-amp">&amp;</span> {groom}
           </h1>
 
           {/* DUAL DATES BADGE */}
@@ -352,10 +352,10 @@ export const PublicWeddingWeb = ({
             <div className="story-image-wrap">
               <img 
                 src={coupleAvatar} 
-                alt={`${groom} & ${bride}`} 
+                alt={`${bride} & ${groom}`} 
                 className="story-couple-photo" 
               />
-              <div className="photo-corner-badge">{groom[0]} &amp; {bride[0]} • 2027</div>
+              <div className="photo-corner-badge">{bride[0]} &amp; {groom[0]} • 2027</div>
             </div>
             <div className="story-text-wrap">
               <span className="section-kicker">NUESTRA HISTORIA</span>
@@ -822,7 +822,7 @@ export const PublicWeddingWeb = ({
               <span className="section-kicker">LA FIESTA LA HACEMOS JUNTOS</span>
               <h2 className="section-title font-serif">¿Qué canción no puede faltar? 🎶</h2>
               <p className="section-subtitle">
-                Comparte ese tema que te hará saltar a la pista de baile con {groom} y {bride}.
+                Comparte ese tema que te hará saltar a la pista de baile con {bride} y {groom}.
               </p>
             </div>
             <div className="music-icon-wrap">
@@ -902,8 +902,8 @@ export const PublicWeddingWeb = ({
 
       {/* FOOTER DELICADO */}
       <footer className="public-footer">
-        <div className="footer-monogram font-serif">{groom[0]} &amp; {bride[0]}</div>
-        <p className="footer-names font-serif">{groom} &amp; {bride}</p>
+        <div className="footer-monogram font-serif">{bride[0]} &amp; {groom[0]}</div>
+        <p className="footer-names font-serif">{bride} &amp; {groom}</p>
         <p className="footer-sub">Viernes 8 de Octubre &amp; Sábado 9 de Octubre de 2027</p>
         <p className="footer-quote font-display">
           "Gracias por formar parte de nuestra historia y acompañarnos en el día más feliz de nuestras vidas."
@@ -921,7 +921,7 @@ export const PublicWeddingWeb = ({
                 setShowAdminPinModal(true);
               }}
             >
-              <Lock size={12} /> ¿Sos Julián o Yanet? Ingreso Privado de los Novios
+              <Lock size={12} /> ¿Sos Yanet o Julián? Ingreso Privado de los Novios
             </button>
           </div>
         )}
@@ -949,36 +949,11 @@ export const PublicWeddingWeb = ({
 
             <div className="modal-body-luxury">
               <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1.2rem', lineHeight: 1.5 }}>
-                Este acceso es exclusivo para que <strong>Julián &amp; Yanet</strong> administren invitados, mesas, pagos y la configuración general.
+                Este acceso es exclusivo para que <strong>Yanet &amp; Julián</strong> administren invitados, mesas, pagos y la configuración general.
               </p>
 
-              {/* ACCESO RÁPIDO SEGÚN USUARIO NOVIOS */}
+              {/* ACCESO RÁPIDO SEGÚN USUARIO NOVIOS (YANET PRIMERO, LUEGO JULIÁN) */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.4rem' }}>
-                <button
-                  type="button"
-                  className="btn-outline-subtle"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    padding: '0.8rem 0.5rem',
-                    borderRadius: '8px',
-                    borderColor: 'rgba(110, 20, 40, 0.3)',
-                    background: 'var(--surface-card-subtle)',
-                    cursor: 'pointer'
-                  }}
-                  onClick={() => {
-                    switchUser && switchUser('julian');
-                    setShowAdminPinModal(false);
-                    onAdminAccess();
-                    toast && toast.success('¡Bienvenido, Julián! Sesión sincronizada.');
-                  }}
-                >
-                  <span style={{ fontSize: '1.5rem', marginBottom: '0.2rem' }}>🤵</span>
-                  <strong style={{ fontSize: '0.82rem', color: 'var(--burgundy-800)' }}>Soy Julián</strong>
-                  <small style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>El Novio (Admin)</small>
-                </button>
-
                 <button
                   type="button"
                   className="btn-outline-subtle"
@@ -1002,6 +977,31 @@ export const PublicWeddingWeb = ({
                   <span style={{ fontSize: '1.5rem', marginBottom: '0.2rem' }}>👰</span>
                   <strong style={{ fontSize: '0.82rem', color: 'var(--burgundy-800)' }}>Soy Yanet</strong>
                   <small style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>La Novia (Admin)</small>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-outline-subtle"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.8rem 0.5rem',
+                    borderRadius: '8px',
+                    borderColor: 'rgba(110, 20, 40, 0.3)',
+                    background: 'var(--surface-card-subtle)',
+                    cursor: 'pointer'
+                  }}
+                  onClick={() => {
+                    switchUser && switchUser('julian');
+                    setShowAdminPinModal(false);
+                    onAdminAccess();
+                    toast && toast.success('¡Bienvenido, Julián! Sesión sincronizada.');
+                  }}
+                >
+                  <span style={{ fontSize: '1.5rem', marginBottom: '0.2rem' }}>🤵</span>
+                  <strong style={{ fontSize: '0.82rem', color: 'var(--burgundy-800)' }}>Soy Julián</strong>
+                  <small style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>El Novio (Admin)</small>
                 </button>
               </div>
 

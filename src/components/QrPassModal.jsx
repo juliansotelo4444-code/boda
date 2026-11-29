@@ -66,15 +66,15 @@ export const QrPassModal = ({ isOpen, onClose, guest }) => {
 
   if (!isOpen || !guest) return null;
 
-  const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
-  const passCode = guest.passCode || `JY-${String(guest.name || 'INV').slice(0, 3).toUpperCase()}7`;
+  const groom = data.couple?.groom || 'Julián';
+  const passCode = guest.passCode || `YJ-${String(guest.name || 'INV').slice(0, 3).toUpperCase()}7`;
   const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
   const assignedTable = (data.tables || []).find((t) => t.id === guest.tableId);
 
   const passUrl = `${window.location.origin}/?pase=${encodeURIComponent(passCode)}&invitado=${encodeURIComponent(guest.name || '')}`;
   const qrPayload = JSON.stringify({
-    boda: `${groom} & ${bride}`,
+    boda: `${bride} & ${groom}`,
     codigo: passCode,
     invitado: guest.name,
     lugares: seats,
@@ -126,7 +126,7 @@ export const QrPassModal = ({ isOpen, onClose, guest }) => {
           }}
         >
           <div style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: '1.7rem', color: 'var(--burgundy-700)', fontWeight: 700, lineHeight: 1.1 }}>
-            {groom} &amp; {bride}
+            {bride} &amp; {groom}
           </div>
           <span style={{ display: 'block', fontSize: '0.68rem', letterSpacing: '0.2em', color: 'var(--gold-600)', marginTop: '0.25rem', fontWeight: 600 }}>
             INVITACIÓN PERSONALIZADA

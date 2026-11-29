@@ -4,21 +4,9 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Iniciando carga de datos iniciales (Seed) para Julián & Yanet...');
+  console.log('🌱 Iniciando carga de datos iniciales (Seed) para Yanet & Julián...');
 
-  // 1. Usuarios Administradores (Julián & Yanet)
-  const julianPasswordHash = await bcrypt.hash('Julian2027!', 10);
-  await prisma.adminUser.upsert({
-    where: { email: 'julian@boda.com' },
-    update: { passwordHash: julianPasswordHash, name: 'Julián Sotelo', role: 'ADMIN' },
-    create: {
-      email: 'julian@boda.com',
-      passwordHash: julianPasswordHash,
-      name: 'Julián Sotelo',
-      role: 'ADMIN',
-    },
-  });
-
+  // 1. Usuarios Administradores (Yanet & Julián)
   const yanetPasswordHash = await bcrypt.hash('Yanet2027!', 10);
   await prisma.adminUser.upsert({
     where: { email: 'yanet@boda.com' },
@@ -31,6 +19,18 @@ async function main() {
     },
   });
 
+  const julianPasswordHash = await bcrypt.hash('Julian2027!', 10);
+  await prisma.adminUser.upsert({
+    where: { email: 'julian@boda.com' },
+    update: { passwordHash: julianPasswordHash, name: 'Julián Sotelo', role: 'ADMIN' },
+    create: {
+      email: 'julian@boda.com',
+      passwordHash: julianPasswordHash,
+      name: 'Julián Sotelo',
+      role: 'ADMIN',
+    },
+  });
+
   const adminPasswordHash = await bcrypt.hash('admin123', 10);
   await prisma.adminUser.upsert({
     where: { email: 'admin@boda.com' },
@@ -38,7 +38,7 @@ async function main() {
     create: {
       email: 'admin@boda.com',
       passwordHash: adminPasswordHash,
-      name: 'Julián & Yanet',
+      name: 'Yanet & Julián',
       role: 'ADMIN',
     },
   });
@@ -68,7 +68,7 @@ async function main() {
       secondaryColor: '#D4AF37',
       totalBudget: 25000000.0,
       currency: 'ARS',
-      heroTitle: 'Julián & Yanet',
+      heroTitle: 'Yanet & Julián',
       heroSubtitle: 'Nos Casamos — 9 de Octubre de 2027',
       welcomeText: 'Estamos muy emocionados de compartir el día más especial de nuestras vidas junto a ustedes.',
     },
@@ -80,7 +80,7 @@ async function main() {
     update: {},
     create: {
       number: 0,
-      name: 'Mesa Nupcial (Julián & Yanet)',
+      name: 'Mesa Nupcial (Yanet & Julián)',
       capacity: 2,
       shape: 'presidential',
       color: '#67001A',
@@ -162,7 +162,7 @@ async function main() {
       location: 'Pista Central',
       iconName: 'Music',
       orderIndex: 4,
-      description: 'Primer baile oficial de Julián & Yanet y comienzo de la fiesta.',
+      description: 'Primer baile oficial de Yanet & Julián y comienzo de la fiesta.',
     },
     {
       title: 'Fiesta & Barra Libre',

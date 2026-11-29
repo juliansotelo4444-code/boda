@@ -168,7 +168,7 @@ export const CollaborativeAlbum = () => {
               />
             </div>
             <div className="form-group">
-              <label>Dedicatoria para {groom} y {bride}:</label>
+              <label>Dedicatoria para {bride} y {groom}:</label>
               <textarea
                 className="input-luxury"
                 rows="2"
@@ -362,7 +362,7 @@ export const CollaborativeAlbum = () => {
 
           <div className="slideshow-banner-top">
             <span className="slideshow-brand font-display">
-              <em>💍 {groom} &amp; {bride}</em> — Civil 8 Oct &amp; Fiesta 9 Oct 2027
+              <em>💍 {bride} &amp; {groom}</em> — Civil 8 Oct &amp; Fiesta 9 Oct 2027
             </span>
             <span className="slideshow-counter">
               Recuerdo {currentSlideIndex + 1} de {approvedPhotos.length}

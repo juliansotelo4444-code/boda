@@ -6,20 +6,6 @@ import { loadWeddingData, saveWeddingData } from '../services/storage';
 const WeddingContext = createContext(null);
 
 export const WEDDING_USERS = {
-  julian: {
-    id: 'usr_julian_2027',
-    key: 'julian',
-    name: 'Julián Sotelo',
-    shortName: 'Julián',
-    email: 'julian@boda.com',
-    role: 'GROOM',
-    roleLabel: 'El Novio',
-    avatar: '/assets/couple.jpg',
-    pin: '2027',
-    password: 'Julian2027!',
-    color: '#6E1428',
-    badge: '🤵 El Novio'
-  },
   yanet: {
     id: 'usr_yanet_2027',
     key: 'yanet',
@@ -33,11 +19,25 @@ export const WEDDING_USERS = {
     password: 'Yanet2027!',
     color: '#C4A062',
     badge: '👰 La Novia'
+  },
+  julian: {
+    id: 'usr_julian_2027',
+    key: 'julian',
+    name: 'Julián Sotelo',
+    shortName: 'Julián',
+    email: 'julian@boda.com',
+    role: 'GROOM',
+    roleLabel: 'El Novio',
+    avatar: '/assets/couple.jpg',
+    pin: '2027',
+    password: 'Julian2027!',
+    color: '#6E1428',
+    badge: '🤵 El Novio'
   }
 };
 
 const generatePassCode = () =>
-  `JY-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+  `YJ-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
 /**
  * Normaliza y migra cualquier snapshot guardado en localStorage/IndexedDB
@@ -916,7 +916,7 @@ export const WeddingProvider = ({ children }) => {
         url: photoData.url,
         mediaType: photoData.mediaType || 'image',
         uploader: photoData.uploader || 'Invitado Especial',
-        caption: photoData.caption || `Celebrando con ${prev.couple?.groom || 'Julián'} y ${prev.couple?.bride || 'Yanet'} ✨`,
+        caption: photoData.caption || `Celebrando con ${prev.couple?.bride || 'Yanet'} y ${prev.couple?.groom || 'Julián'} ✨`,
         likes: 1,
         status: photoData.status || (requireMod ? 'pending' : 'approved'),
         time: 'Hace un instante',
@@ -1156,7 +1156,7 @@ export const WeddingProvider = ({ children }) => {
       const perm = await Notification.requestPermission();
       setNotificationPermission(perm);
       if (perm === 'granted') {
-        new Notification('🔔 ¡Notificaciones activadas para Julián & Yanet!', {
+        new Notification('🔔 ¡Notificaciones activadas para Yanet & Julián!', {
           body: 'Recibirás recordatorios puntuales de pagos, RSVP y eventos.',
           icon: '/assets/couple.jpg'
         });
@@ -1241,7 +1241,7 @@ export const WeddingProvider = ({ children }) => {
       switchUser,
       loginUser,
       syncAllData,
-      usersList: [WEDDING_USERS.julian, WEDDING_USERS.yanet]
+      usersList: [WEDDING_USERS.yanet, WEDDING_USERS.julian]
     }}>
       {children}
     </WeddingContext.Provider>

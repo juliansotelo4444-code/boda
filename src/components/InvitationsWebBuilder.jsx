@@ -18,9 +18,9 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
   const [customSeats, setCustomSeats] = useState(2);
   const [showQrModal, setShowQrModal] = useState(false);
 
-  const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
-  const monogram = `${groom.charAt(0).toUpperCase()} & ${bride.charAt(0).toUpperCase()}`;
+  const groom = data.couple?.groom || 'Julián';
+  const monogram = `${bride.charAt(0).toUpperCase()} & ${groom.charAt(0).toUpperCase()}`;
   const shareUrl = `${window.location.origin}/?invitado=${encodeURIComponent(customGuestName)}&vista=publica`;
 
   const handleCopyLink = () => {
@@ -150,7 +150,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
             <div className="quick-share-buttons">
               <a
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                  `¡Hola ${customGuestName}! ${groom} y ${bride} te invitan a celebrar su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (${customSeats} lugares reservados). Mira los detalles y confirma aquí: ${shareUrl}`
+                  `¡Hola ${customGuestName}! ${bride} y ${groom} te invitan a celebrar su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (${customSeats} lugares reservados). Mira los detalles y confirma aquí: ${shareUrl}`
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -169,7 +169,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
             <span className="card-kicker">INVITACIÓN OFICIAL DE BODA</span>
 
             <h1 className="card-couple-names font-display">
-              <em>{groom} &amp; {bride}</em>
+              <em>{bride} &amp; {groom}</em>
             </h1>
 
             <div className="card-monogram">{monogram}</div>

@@ -838,7 +838,7 @@ export const GuestManagement = () => {
               <div className="dance-floor-marker">
                 <span className="dance-title">✨ PISTA DE BAILE ✨</span>
                 <span className="dance-sub font-display">
-                  <em>{data.couple?.groom || 'Julián'} &amp; {data.couple?.bride || 'Yanet'}</em>
+                  <em>{data.couple?.bride || 'Yanet'} &amp; {data.couple?.groom || 'Julián'}</em>
                 </span>
               </div>
 

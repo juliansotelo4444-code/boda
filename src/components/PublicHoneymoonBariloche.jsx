@@ -238,7 +238,7 @@ export const PublicHoneymoonBariloche = () => {
                 </div>
 
                 <div className="form-group">
-                  <label>Mensaje cariñoso para {data.couple?.groom || 'Julián'} &amp; {data.couple?.bride || 'Yanet'}</label>
+                  <label>Mensaje cariñoso para {data.couple?.bride || 'Yanet'} &amp; {data.couple?.groom || 'Julián'}</label>
                   <textarea
                     rows="2"
                     placeholder="¡Disfruten mucho Bariloche!"

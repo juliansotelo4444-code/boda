@@ -58,19 +58,19 @@ function AppContent() {
     }
   };
 
-  // Actualizar título de pestaña dinámicamente según modo y nombres
+  // Actualizar título de pestaña dinámicamente según modo y nombres (Yanet & Julián)
   useEffect(() => {
-    const groom = data.couple?.groom || 'Julián';
     const bride = data.couple?.bride || 'Yanet';
+    const groom = data.couple?.groom || 'Julián';
     if (viewMode === 'public') {
-      document.title = `Nuestra Boda — ${groom} & ${bride} • 8 & 9 Octubre 2027`;
+      document.title = `Nuestra Boda — ${bride} & ${groom} • 8 & 9 Octubre 2027`;
     } else {
-      document.title = `Panel de Novios — ${groom} & ${bride} • 2027`;
+      document.title = `Panel de Novios — ${bride} & ${groom} • 2027`;
     }
-  }, [data.couple?.groom, data.couple?.bride, viewMode]);
+  }, [data.couple?.bride, data.couple?.groom, viewMode]);
 
-  const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
+  const groom = data.couple?.groom || 'Julián';
 
   return (
     <div className={`app-layout ${viewMode === 'public' ? 'portal-invitados-view' : 'portal-novios-view'}`}>
@@ -127,12 +127,12 @@ function AppContent() {
           <div className="footer-inner">
             <div className="footer-ornament">✦ &nbsp; 💍 &nbsp; ✦</div>
             <p className="footer-love">
-              <strong className="font-display"><em>{groom} &amp; {bride}</em></strong>
+              <strong className="font-display"><em>{bride} &amp; {groom}</em></strong>
               <span className="footer-sep">•</span>
               <span>Civil 8 de Octubre &amp; Fiesta 9 de Octubre de 2027</span>
             </p>
             <span className="footer-sub">
-              Panel Privado de Organización • Julián &amp; Yanet
+              Panel Privado de Organización • Yanet &amp; Julián
             </span>
           </div>
         </footer>

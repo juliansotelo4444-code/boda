@@ -125,7 +125,7 @@ export const TodoList = () => {
           <span className="module-kicker">CRONOGRAMA EN VIVO &amp; PREPARATIVOS</span>
           <h2 className="module-title font-serif">Itinerario del Evento &amp; Tareas</h2>
           <p className="module-desc">
-            Organiza minuto a minuto el Civil (8 Oct) y la Gran Fiesta (9 Oct), más las tareas pendientes de {data.couple?.groom || 'Julián'} &amp; {data.couple?.bride || 'Yanet'}.
+            Organiza minuto a minuto el Civil (8 Oct) y la Gran Fiesta (9 Oct), más las tareas pendientes de {data.couple?.bride || 'Yanet'} &amp; {data.couple?.groom || 'Julián'}.
           </p>
         </div>
 

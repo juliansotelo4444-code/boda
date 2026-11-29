@@ -43,7 +43,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'Boda Julián & Yanet API',
+    service: 'Boda Yanet & Julián API',
     weddingDate: '2027-10-09',
     timestamp: new Date().toISOString(),
   });
@@ -71,7 +71,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 });
 
 app.listen(PORT, () => {
-  console.log(`✨ Servidor de Boda (Julián & Yanet) ejecutándose en http://localhost:${PORT}`);
+  console.log(`✨ Servidor de Boda (Yanet & Julián) ejecutándose en http://localhost:${PORT}`);
   console.log(`📅 Fecha de boda fijada: 9 de Octubre de 2027`);
   console.log(`🗄️  Base de datos Neon PostgreSQL conectada vía Prisma`);
 });
