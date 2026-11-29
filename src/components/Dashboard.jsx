@@ -218,22 +218,22 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               <div className="metric-row">
                 <span className="metric-dot dot-burgundy"></span>
                 <span className="metric-name">Pagado hasta hoy:</span>
-                <strong className="metric-value">${totalPaid.toLocaleString()} {data.couple?.currency || 'USD'}</strong>
+                <strong className="metric-value">${totalPaid.toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</strong>
               </div>
               <div className="metric-row">
                 <span className="metric-dot dot-champagne"></span>
                 <span className="metric-name">Saldo comprometido:</span>
-                <strong className="metric-value">${totalPending.toLocaleString()} {data.couple?.currency || 'USD'}</strong>
+                <strong className="metric-value">${totalPending.toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</strong>
               </div>
               <div className="metric-row">
                 <span className="metric-dot dot-free"></span>
                 <span className="metric-name">Disponible libre:</span>
-                <strong className="metric-value font-success">${totalFree.toLocaleString()} {data.couple?.currency || 'USD'}</strong>
+                <strong className="metric-value font-success">${totalFree.toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</strong>
               </div>
               <div className="metric-divider"></div>
               <div className="metric-row total-row">
                 <span>Presupuesto Meta:</span>
-                <span className="total-badge">${totalBudget.toLocaleString()} {data.couple?.currency || 'USD'}</span>
+                <span className="total-badge">${totalBudget.toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</span>
               </div>
             </div>
           </div>

@@ -5,8 +5,8 @@ export const initialWeddingData = {
     date: "2027-10-09T18:00:00",
     venue: "Palacio San Souci / Jardines de la Reina",
     address: "Av. Libertador 2450, San Fernando, Buenos Aires",
-    totalBudget: 25000,
-    currency: "USD",
+    totalBudget: 25000000,
+    currency: "ARS",
     avatarUrl: "/assets/couple.jpg",
     heroImageUrl: "/assets/hero-bg.jpg",
     rsvpDeadline: "1 de Septiembre de 2027",
@@ -272,22 +272,22 @@ export const initialWeddingData = {
   honeymoon: {
     destination: "San Carlos de Bariloche, Patagonia Argentina",
     dates: "12 al 21 de Octubre de 2027",
-    budget: 5000,
+    budget: 6500000,
     description:
       "Lagos cristalinos, montañas nevadas, Circuito Chico, chocolaterías artesanales y atardeceres inolvidables frente al Lago Nahuel Huapi.",
     items: [
-      { id: "h1", type: "Vuelo", title: "Vuelos ida y vuelta Buenos Aires ↔ Bariloche (BRC)", cost: 920, status: "Planificado", dates: "12 - 21 Oct 2027" },
-      { id: "h2", type: "Hotel", title: "Hotel Boutique & Spa frente al Lago Nahuel Huapi", cost: 1850, status: "Planificado", dates: "12 - 21 Oct 2027" },
-      { id: "h3", type: "Alquiler Auto", title: "Alquiler de vehículo para recorrer Circuito Chico y Siete Lagos", cost: 680, status: "Planificado", dates: "13 - 20 Oct 2027" },
-      { id: "h4", type: "Actividad", title: "Navegación Isla Victoria, Bosque de Arrayanes y Puerto Blest", cost: 420, status: "Planificado", dates: "15 Oct 2027" },
-      { id: "h5", type: "Actividad", title: "Cena romántica en mirador del Cerro Otto y Chocolaterías", cost: 320, status: "Planificado", dates: "18 Oct 2027" }
+      { id: "h1", type: "Vuelo", title: "Vuelos ida y vuelta Buenos Aires ↔ Bariloche (BRC)", cost: 950000, status: "Planificado", dates: "12 - 21 Oct 2027" },
+      { id: "h2", type: "Hotel", title: "Hotel Boutique & Spa frente al Lago Nahuel Huapi", cost: 2100000, status: "Planificado", dates: "12 - 21 Oct 2027" },
+      { id: "h3", type: "Alquiler Auto", title: "Alquiler de vehículo para recorrer Circuito Chico y Siete Lagos", cost: 750000, status: "Planificado", dates: "13 - 20 Oct 2027" },
+      { id: "h4", type: "Actividad", title: "Navegación Isla Victoria, Bosque de Arrayanes y Puerto Blest", cost: 480000, status: "Planificado", dates: "15 Oct 2027" },
+      { id: "h5", type: "Actividad", title: "Cena romántica en mirador del Cerro Otto y Chocolaterías", cost: 360000, status: "Planificado", dates: "18 Oct 2027" }
     ],
     experiences: [
       {
         id: "exp-1",
         title: "Cena romántica frente al Lago Nahuel Huapi",
         description: "Velada a la luz de las velas con trucha patagónica y Malbec reserva.",
-        amount: 120,
+        amount: 120000,
         icon: "Utensils",
         fundedCount: 0
       },
@@ -295,7 +295,7 @@ export const initialWeddingData = {
         id: "exp-2",
         title: "Excursión Circuito Chico & Cerro Campanario",
         description: "Aerosilla a la mejor vista panorámica de los lagos Moreno y Nahuel Huapi.",
-        amount: 90,
+        amount: 85000,
         icon: "Compass",
         fundedCount: 0
       },
@@ -303,7 +303,7 @@ export const initialWeddingData = {
         id: "exp-3",
         title: "Navegación a Isla Victoria & Bosque de Arrayanes",
         description: "Travesía en catamarán entre aguas turquesas y bosques centenarios.",
-        amount: 150,
+        amount: 140000,
         icon: "Ship",
         fundedCount: 0
       },
@@ -311,7 +311,7 @@ export const initialWeddingData = {
         id: "exp-4",
         title: "Degustación de Chocolates Artesanales & Fondue",
         description: "Tarde dulce en la emblemática Calle Mitre y Colonia Suiza.",
-        amount: 60,
+        amount: 60000,
         icon: "Heart",
         fundedCount: 0
       },
@@ -319,7 +319,7 @@ export const initialWeddingData = {
         id: "exp-5",
         title: "Tarde de Spa & Sauna con vista a la Cordillera",
         description: "Circuito hídrico y masajes relajantes después de la boda.",
-        amount: 180,
+        amount: 180000,
         icon: "Sparkles",
         fundedCount: 0
       },
@@ -327,7 +327,7 @@ export const initialWeddingData = {
         id: "exp-6",
         title: "Noche en Hotel Boutique de Montaña",
         description: "Desayuno patagónico con vista a las cumbres nevadas.",
-        amount: 250,
+        amount: 250000,
         icon: "Home",
         fundedCount: 0
       },
@@ -335,7 +335,7 @@ export const initialWeddingData = {
         id: "exp-7",
         title: "Brindis en Cervecería Artesanal Patagonia",
         description: "Cervezas tiradas y picada frente a los atardeceres del sur.",
-        amount: 50,
+        amount: 50000,
         icon: "Wine",
         fundedCount: 0
       }

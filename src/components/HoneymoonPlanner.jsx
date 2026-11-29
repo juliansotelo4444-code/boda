@@ -134,7 +134,7 @@ export const HoneymoonPlanner = () => {
           <span className="module-kicker">VIAJE NUPCIAL &amp; LISTA DE EXPERIENCIAS</span>
           <h2 className="module-title font-serif">Luna de Miel: {honeymoon.destination || 'Bariloche'}</h2>
           <p className="honeymoon-dates">
-            📅 {honeymoon.dates || 'Octubre 2027'} • Presupuesto: ${(honeymoon.budget || 5000).toLocaleString()} USD • Recibido de invitados: <strong>${totalGifted.toLocaleString()} USD</strong>
+            📅 {honeymoon.dates || 'Octubre 2027'} • Presupuesto: ${(honeymoon.budget || 6500000).toLocaleString('es-AR')} ARS • Recibido de invitados: <strong>${totalGifted.toLocaleString('es-AR')} ARS</strong>
           </p>
         </div>
 
@@ -184,13 +184,13 @@ export const HoneymoonPlanner = () => {
           </p>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem' }}>
             <span className="badge badge-burgundy">
-              Itinerario estimado: ${totalCost.toLocaleString()} USD
+              Itinerario estimado: ${totalCost.toLocaleString('es-AR')} ARS
             </span>
             <span className="badge badge-gold">
               Experiencias regalables: {experiences.length}
             </span>
             <span className="badge badge-success">
-              Regalos recibidos: {giftsReceived.length} (${totalGifted.toLocaleString()} USD)
+              Regalos recibidos: {giftsReceived.length} (${totalGifted.toLocaleString('es-AR')} ARS)
             </span>
           </div>
         </div>
@@ -233,7 +233,7 @@ export const HoneymoonPlanner = () => {
                     <div className="type-icon-circle">
                       <Icon size={17} />
                     </div>
-                    <span className="badge badge-gold">${Number(exp.amount).toLocaleString()} USD</span>
+                    <span className="badge badge-gold">${Number(exp.amount).toLocaleString('es-AR')} ARS</span>
                   </div>
                   <div style={{ display: 'flex', gap: '0.3rem' }}>
                     <button
@@ -352,7 +352,7 @@ export const HoneymoonPlanner = () => {
                   </div>
 
                   <div className="honeymoon-footer">
-                    <span className="item-cost font-serif">${Number(item.cost).toLocaleString()} USD</span>
+                    <span className="item-cost font-serif">${Number(item.cost).toLocaleString('es-AR')} ARS</span>
                     <span className="badge badge-gold">Reserva</span>
                   </div>
                 </div>
@@ -400,7 +400,7 @@ export const HoneymoonPlanner = () => {
                   </p>
                 )}
                 <div className="honeymoon-footer">
-                  <span className="item-cost font-serif">${Number(gift.amount).toLocaleString()} USD</span>
+                  <span className="item-cost font-serif">${Number(gift.amount).toLocaleString('es-AR')} ARS</span>
                   <span className="badge badge-success">Regalo Confirmado</span>
                 </div>
               </div>
@@ -441,7 +441,7 @@ export const HoneymoonPlanner = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Presupuesto (USD):</label>
+                  <label>Presupuesto (ARS):</label>
                   <input
                     type="number"
                     value={destForm.budget}
@@ -506,7 +506,7 @@ export const HoneymoonPlanner = () => {
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label>Valor Sugerido (USD)</label>
+                  <label>Valor Sugerido (ARS)</label>
                   <input
                     type="number"
                     min="10"
@@ -589,7 +589,7 @@ export const HoneymoonPlanner = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Costo Estimado (USD)</label>
+                  <label>Costo Estimado (ARS)</label>
                   <input
                     type="number"
                     min="0"
@@ -657,7 +657,7 @@ export const HoneymoonPlanner = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Costo Estimado (USD)</label>
+                  <label>Costo Estimado (ARS)</label>
                   <input
                     type="number"
                     value={newItem.cost}

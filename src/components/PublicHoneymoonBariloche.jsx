@@ -102,7 +102,7 @@ export const PublicHoneymoonBariloche = () => {
                 <div className="exp-icon-circle">
                   <Icon size={18} />
                 </div>
-                <span className="badge badge-gold">${Number(exp.amount).toLocaleString()} {data.couple?.currency || 'USD'}</span>
+                <span className="badge badge-gold">${Number(exp.amount).toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</span>
               </div>
 
               <h3 className="exp-title font-serif">{exp.title}</h3>
@@ -199,7 +199,7 @@ export const PublicHoneymoonBariloche = () => {
                   ¡Muchísimas Gracias, {guestName || 'Querido Invitado'}!
                 </h4>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0.5rem 0 1.25rem 0' }}>
-                  Guardamos tu dedicatoria y tu aporte simbólico de <strong>${selectedExp.amount} {data.couple?.currency || 'USD'}</strong> para disfrutarlo frente al Nahuel Huapi.
+                  Guardamos tu dedicatoria y tu aporte simbólico de <strong>${Number(selectedExp.amount).toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</strong> para disfrutarlo frente al Nahuel Huapi.
                 </p>
                 <button type="button" className="btn-primary" onClick={() => setSelectedExp(null)}>
                   Volver a la Invitación
@@ -210,7 +210,7 @@ export const PublicHoneymoonBariloche = () => {
                 <div style={{ background: 'var(--champagne-100)', padding: '0.95rem', borderRadius: '14px', border: '1px solid var(--border-gold-subtle)', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', fontSize: '0.84rem' }}>
                     <span>Valor sugerido:</span>
-                    <strong style={{ color: 'var(--burgundy-800)', fontSize: '1rem' }}>${selectedExp.amount} {data.couple?.currency || 'USD'}</strong>
+                    <strong style={{ color: 'var(--burgundy-800)', fontSize: '1rem' }}>${Number(selectedExp.amount).toLocaleString('es-AR')} {data.couple?.currency || 'ARS'}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', marginBottom: '0.35rem' }}>
                     <span>Alias: <strong>{alias}</strong></span>

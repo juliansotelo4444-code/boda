@@ -87,8 +87,19 @@ const normalizeWeddingData = (raw) => {
         : rawHoneymoon.items || initialWeddingData.honeymoon.items,
     experiences:
       Array.isArray(rawHoneymoon.experiences) && rawHoneymoon.experiences.length > 0
-        ? rawHoneymoon.experiences
+        ? rawHoneymoon.experiences.map(e => ({
+            ...e,
+            amount: Number(e.amount) < 1000 ? Number(e.amount) * 1000 : Number(e.amount)
+          }))
         : initialWeddingData.honeymoon.experiences,
+    items:
+      Array.isArray(rawHoneymoon.items) && !isLegacyDefaultDest
+        ? rawHoneymoon.items.map(i => ({
+            ...i,
+            cost: Number(i.cost) < 10000 ? Number(i.cost) * 1000 : Number(i.cost)
+          }))
+        : initialWeddingData.honeymoon.items,
+    budget: Number(rawHoneymoon.budget) < 100000 ? 6500000 : (Number(rawHoneymoon.budget) || 6500000),
     giftsReceived: Array.isArray(rawHoneymoon.giftsReceived)
       ? rawHoneymoon.giftsReceived
       : [],
@@ -133,6 +144,10 @@ const normalizeWeddingData = (raw) => {
     couple: {
       ...baseCouple,
       ...rawCouple,
+      currency: 'ARS',
+      totalBudget: (rawCouple.totalBudget && Number(rawCouple.totalBudget) > 100000)
+        ? Number(rawCouple.totalBudget)
+        : 25000000,
       date: mergedParty.date,
       venue: mergedParty.venue,
       address: mergedParty.address,

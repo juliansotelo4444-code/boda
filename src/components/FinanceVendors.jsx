@@ -74,22 +74,22 @@ export const FinanceVendors = () => {
       <div className="finance-stats-grid">
         <div className="card-luxury stat-box">
           <span className="stat-label">Presupuesto Asignado</span>
-          <strong className="stat-val font-serif">${totalBudget.toLocaleString()} USD</strong>
+          <strong className="stat-val font-serif">${totalBudget.toLocaleString('es-AR')} ARS</strong>
           <span className="stat-sub-text">Fijado para la boda</span>
         </div>
         <div className="card-luxury stat-box">
           <span className="stat-label">Total Acordado con Proveedores</span>
-          <strong className="stat-val font-serif">${totalAgreed.toLocaleString()} USD</strong>
-          <span className="stat-sub-text">{Math.round((totalAgreed/totalBudget)*100)}% del total</span>
+          <strong className="stat-val font-serif">${totalAgreed.toLocaleString('es-AR')} ARS</strong>
+          <span className="stat-sub-text">{totalBudget > 0 ? Math.round((totalAgreed/totalBudget)*100) : 0}% del total</span>
         </div>
         <div className="card-luxury stat-box">
           <span className="stat-label">Total Efectivamente Pagado</span>
-          <strong className="stat-val font-serif text-burgundy">${totalPaid.toLocaleString()} USD</strong>
+          <strong className="stat-val font-serif text-burgundy">${totalPaid.toLocaleString('es-AR')} ARS</strong>
           <span className="stat-sub-text">Señas y anticipos transferidos</span>
         </div>
         <div className="card-luxury stat-box">
           <span className="stat-label">Saldo Pendiente de Pago</span>
-          <strong className="stat-val font-serif text-gold">${totalRemaining.toLocaleString()} USD</strong>
+          <strong className="stat-val font-serif text-gold">${totalRemaining.toLocaleString('es-AR')} ARS</strong>
           <span className="stat-sub-text">Por liquidar antes del evento</span>
         </div>
       </div>
@@ -141,15 +141,15 @@ export const FinanceVendors = () => {
                       <div className="item-amounts">
                         <div className="amount-group">
                           <span className="lbl">Total Acordado:</span>
-                          <strong>${item.agreed.toLocaleString()} USD</strong>
+                          <strong>${item.agreed.toLocaleString('es-AR')} ARS</strong>
                         </div>
                         <div className="amount-group">
                           <span className="lbl">Pagado:</span>
-                          <strong className="text-burgundy">${item.paid.toLocaleString()} USD ({percentPaid}%)</strong>
+                          <strong className="text-burgundy">${item.paid.toLocaleString('es-AR')} ARS ({percentPaid}%)</strong>
                         </div>
                         <div className="amount-group">
                           <span className="lbl">Resta Pagar:</span>
-                          <strong className="text-gold">${pending.toLocaleString()} USD</strong>
+                          <strong className="text-gold">${pending.toLocaleString('es-AR')} ARS</strong>
                         </div>
                         
                         <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -196,7 +196,7 @@ export const FinanceVendors = () => {
                           {item.payments.map(p => (
                             <div key={p.id} className="payment-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                               <span>📅 {p.date}</span>
-                              <strong>${p.amount.toLocaleString()} USD</strong>
+                              <strong>${p.amount.toLocaleString('es-AR')} ARS</strong>
                               <small>({p.concept})</small>
                               <span className="receipt-link">📄 {p.receipt}</span>
                               <button
@@ -332,7 +332,7 @@ export const FinanceVendors = () => {
             </div>
             <form onSubmit={handleRecordPayment} className="modal-form">
               <div className="form-group">
-                <label>Monto a Registrar (USD) *</label>
+                <label>Monto a Registrar (ARS) *</label>
                 <input 
                   type="number" 
                   step="0.01" 
@@ -414,7 +414,7 @@ export const FinanceVendors = () => {
               </div>
 
               <div className="form-group">
-                <label>Monto Total Acordado (USD) *</label>
+                <label>Monto Total Acordado (ARS) *</label>
                 <input
                   type="number"
                   min="0"
@@ -487,7 +487,7 @@ export const FinanceVendors = () => {
               </div>
 
               <div className="form-group">
-                <label>Monto Total Acordado (USD)</label>
+                <label>Monto Total Acordado (ARS)</label>
                 <input
                   type="number"
                   min="0"

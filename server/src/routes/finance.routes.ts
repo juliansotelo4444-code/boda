@@ -70,7 +70,7 @@ router.get('/summary', async (_req: Request, res: Response): Promise<void> => {
     });
 
     res.json({
-      currency: settings?.currency || 'USD',
+      currency: settings?.currency || 'ARS',
       totalBudget,
       totalEstimated,
       totalActual,

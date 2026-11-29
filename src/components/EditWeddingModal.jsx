@@ -7,8 +7,8 @@ const buildInitialForm = (couple = {}) => ({
   groom: couple.groom || 'Julián',
   bride: couple.bride || 'Yanet',
   rsvpDeadline: couple.rsvpDeadline || '1 de Septiembre de 2027',
-  totalBudget: couple.totalBudget ?? 25000,
-  currency: couple.currency || 'USD',
+  totalBudget: couple.totalBudget ?? 25000000,
+  currency: couple.currency || 'ARS',
   storyHeadline: couple.storyHeadline || 'Dos almas, un mismo camino',
   storyNarrative: couple.storyNarrative || '',
   invitationMessage: couple.invitationMessage || '',
@@ -248,8 +248,8 @@ export const EditWeddingModal = ({ isOpen, onClose, initialTab = 'general' }) =>
                       value={form.currency}
                       onChange={(e) => setForm({ ...form, currency: e.target.value })}
                     >
+                      <option value="ARS">ARS ($)</option>
                       <option value="USD">USD</option>
-                      <option value="ARS">ARS</option>
                       <option value="EUR">EUR</option>
                     </select>
                   </div>

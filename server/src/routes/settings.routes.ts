@@ -59,8 +59,8 @@ router.put('/', authMiddleware, async (req: Request, res: Response): Promise<voi
         weddingDate: data.weddingDate ? new Date(data.weddingDate) : new Date('2027-10-09T18:00:00.000Z'),
         venueName: data.venueName || 'Palacio San Souci / Jardines de la Reina',
         venueAddress: data.venueAddress || 'Av. Libertador 2450, San Fernando',
-        totalBudget: data.totalBudget ?? 25000,
-        currency: data.currency || 'USD',
+        totalBudget: data.totalBudget ?? 25000000,
+        currency: data.currency || 'ARS',
       },
     });
 

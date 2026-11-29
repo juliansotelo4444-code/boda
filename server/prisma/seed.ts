@@ -30,8 +30,8 @@ async function main() {
       venueAddress: 'Av. Libertador 2450, San Fernando, Buenos Aires',
       primaryColor: '#67001A', // Burgundy
       secondaryColor: '#D4AF37', // Champagne Gold
-      totalBudget: 25000.0,
-      currency: 'USD',
+      totalBudget: 25000000.0,
+      currency: 'ARS',
     },
     create: {
       id: 'singleton',
@@ -42,8 +42,8 @@ async function main() {
       venueAddress: 'Av. Libertador 2450, San Fernando, Buenos Aires',
       primaryColor: '#67001A',
       secondaryColor: '#D4AF37',
-      totalBudget: 25000.0,
-      currency: 'USD',
+      totalBudget: 25000000.0,
+      currency: 'ARS',
       heroTitle: 'Julián & Yanet',
       heroSubtitle: 'Nos Casamos — 9 de Octubre de 2027',
       welcomeText: 'Estamos muy emocionados de compartir el día más especial de nuestras vidas junto a ustedes.',

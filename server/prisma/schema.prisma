@@ -29,8 +29,8 @@ model WeddingSettings {
   venueAddress         String   @default("Av. Libertador 2450, San Fernando")
   primaryColor         String   @default("#67001A") // Burgundy elegante
   secondaryColor       String   @default("#D4AF37") // Champagne / Oro cálido
-  totalBudget          Decimal  @default(25000.00) @db.Decimal(12, 2)
-  currency             String   @default("USD")
+  totalBudget          Decimal  @default(25000000.00) @db.Decimal(14, 2)
+  currency             String   @default("ARS")
   isRsvpOpen           Boolean  @default(true)
   heroImageUrl         String?  @default("/assets/hero-bg.jpg")
   avatarUrl            String?  @default("/assets/couple.jpg")

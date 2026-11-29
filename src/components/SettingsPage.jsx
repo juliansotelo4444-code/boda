@@ -48,8 +48,8 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     storyHeadline: data.couple?.storyHeadline || 'Dos almas, un mismo camino',
     storyNarrative: data.couple?.storyNarrative || data.story?.description || '',
     invitationMessage: data.couple?.invitationMessage || '',
-    totalBudget: data.couple?.totalBudget ?? 25000,
-    currency: data.couple?.currency || 'USD',
+    totalBudget: data.couple?.totalBudget ?? 25000000,
+    currency: data.couple?.currency || 'ARS',
     rsvpDeadline: data.couple?.rsvpDeadline || '1 de Agosto de 2027',
 
     // Registro Civil (8 Oct 2027)
@@ -1139,7 +1139,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Presupuesto Total Estimado (USD)</label>
+                    <label>Presupuesto Total Estimado (ARS)</label>
                     <input
                       type="number"
                       min="0"
@@ -1162,8 +1162,8 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         setHasUnsavedChanges(true);
                       }}
                     >
-                      <option value="USD">USD ($ Dólares)</option>
                       <option value="ARS">ARS ($ Pesos Argentinos)</option>
+                      <option value="USD">USD ($ Dólares)</option>
                       <option value="EUR">EUR (€ Euros)</option>
                     </select>
                   </div>
