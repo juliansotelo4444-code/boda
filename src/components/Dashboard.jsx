@@ -9,7 +9,8 @@ import {
   MessageCircleHeart,
   Compass,
   Eye,
-  Mail
+  Mail,
+  Settings
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
@@ -162,8 +163,8 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
             <button type="button" className="btn-outline-champagne" onClick={() => setActiveTab('invitations')}>
               <Mail size={15} /> Invitación &amp; Pases QR
             </button>
-            <button type="button" className="btn-secondary" onClick={() => setIsEditWeddingModalOpen(true)}>
-              <Edit2 size={15} /> Configuración Integral
+            <button type="button" className="btn-secondary" onClick={() => setActiveTab('settings')}>
+              <Settings size={15} /> Configuración Integral
             </button>
             <button type="button" className="btn-secondary" onClick={() => setIsPhotoModalOpen(true)}>
               <Camera size={15} /> Cambiar Fotos

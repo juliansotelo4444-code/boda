@@ -12,6 +12,7 @@ import { FinanceVendors } from './components/FinanceVendors';
 import { HoneymoonPlanner } from './components/HoneymoonPlanner';
 import { ModerationCenter } from './components/ModerationCenter';
 import { AiAssistant } from './components/AiAssistant';
+import { SettingsPage } from './components/SettingsPage';
 import { PublicWeddingWeb } from './components/PublicWeddingWeb';
 
 function AppContent() {
@@ -82,6 +83,9 @@ function AppContent() {
             )}
             {activeTab === 'honeymoon' && <HoneymoonPlanner />}
             {activeTab === 'ai' && <AiAssistant />}
+            {activeTab === 'settings' && (
+              <SettingsPage onNavigateToPublic={() => setViewMode('public')} />
+            )}
           </>
         )}
       </main>

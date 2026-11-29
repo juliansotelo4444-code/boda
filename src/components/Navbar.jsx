@@ -16,7 +16,8 @@ import {
   ShieldCheck,
   Lock,
   Menu,
-  X
+  X,
+  Settings
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
@@ -52,7 +53,8 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
     { id: 'moderation', label: 'Moderación & Deseos', icon: ShieldCheck, badge: totalPendingMod },
     { id: 'invitations', label: 'Invitación & QR', icon: Mail },
     { id: 'honeymoon', label: 'Luna de Miel', icon: Compass },
-    { id: 'ai', label: 'Asistente IA', icon: Sparkles }
+    { id: 'ai', label: 'Asistente IA', icon: Sparkles },
+    { id: 'settings', label: 'Configuración Integral', icon: Settings }
   ];
 
   const handleTabClick = (tabId) => {
