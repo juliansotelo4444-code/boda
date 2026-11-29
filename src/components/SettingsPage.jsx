@@ -51,16 +51,21 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
   // Estado del formulario completo
   const [formData, setFormData] = useState(() => ({
     // Pareja & Datos Generales
-    groom: data.couple?.groom || 'Julián',
     bride: data.couple?.bride || 'Yanet',
+    groom: data.couple?.groom || 'Julián',
     heroImageUrl: data.couple?.heroImageUrl || '/assets/hero-bg.jpg',
     avatarUrl: data.couple?.avatarUrl || '/assets/couple.jpg',
-    storyHeadline: data.couple?.storyHeadline || 'Dos almas, un mismo camino',
+    storyHeadline: data.couple?.storyHeadline || 'Nuestra Historia',
     storyNarrative: data.couple?.storyNarrative || data.story?.description || '',
     invitationMessage: data.couple?.invitationMessage || '',
     totalBudget: data.couple?.totalBudget ?? 25000000,
     currency: data.couple?.currency || 'ARS',
     rsvpDeadline: data.couple?.rsvpDeadline || '1 de Agosto de 2027',
+    music: {
+      enabled: data.couple?.music?.enabled ?? true,
+      trackTitle: data.couple?.music?.trackTitle || 'A Thousand Years (Instrumental Cello & Piano)',
+      songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3'
+    },
 
     // Registro Civil (8 Oct 2027)
     civil: {
@@ -258,7 +263,8 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
         giftAlias: formData.gifts.alias,
         giftCbu: formData.gifts.cbu,
         giftBank: formData.gifts.bank,
-        giftAccountHolder: formData.gifts.holder
+        giftAccountHolder: formData.gifts.holder,
+        music: formData.music
       });
 
       // 2. Actualizar luna de miel
@@ -562,6 +568,49 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                     }}
                     placeholder="Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos..."
                   />
+                </div>
+
+                {/* CANCIÓN DE BODAS Y AUDIO FOLEY */}
+                <div style={{ marginTop: '1.5rem', paddingTop: '1.2rem', borderTop: '1px solid #EFE5D8' }}>
+                  <h3 className="font-serif text-base" style={{ color: '#5B1322', fontWeight: 600, marginBottom: '0.4rem' }}>
+                    🎵 Música Ambiental del Sobre Nupcial &amp; Mini Reproductor
+                  </h3>
+                  <p className="text-xs" style={{ color: '#6B5B5E', marginBottom: '0.8rem' }}>
+                    Configura la pista que sonará automáticamente con fade-in al completar la apertura del sobre.
+                  </p>
+                  
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Título de la Canción</label>
+                      <input
+                        type="text"
+                        value={formData.music?.trackTitle || ''}
+                        onChange={(e) => {
+                          setFormData({
+                            ...formData,
+                            music: { ...formData.music, trackTitle: e.target.value }
+                          });
+                          setHasUnsavedChanges(true);
+                        }}
+                        placeholder="Ej. A Thousand Years (Instrumental Cello & Piano)"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Ruta o URL del Archivo de Audio (MP3)</label>
+                      <input
+                        type="text"
+                        value={formData.music?.songUrl || ''}
+                        onChange={(e) => {
+                          setFormData({
+                            ...formData,
+                            music: { ...formData.music, songUrl: e.target.value }
+                          });
+                          setHasUnsavedChanges(true);
+                        }}
+                        placeholder="Ej. /sounds/wedding-song.mp3"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

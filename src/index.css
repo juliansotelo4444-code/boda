@@ -7,50 +7,51 @@
    ========================================================================== */
 
 :root {
-  /* Borgoña Aterciopelado & Rosa Empolvado */
-  --bg-burgundy-950: #3A0A16;
-  --bg-burgundy-900: #4F1020;
-  --bg-burgundy-800: #611426;
-  --burgundy-900: #4F1020;
-  --burgundy-800: #611426;
-  --burgundy-700: #6E1428; /* Principal */
-  --burgundy-600: #8A1F38; /* Hover */
-  --burgundy-500: #A53852;
-  --burgundy-400: #C25971;
-  --burgundy-100: #F8ECEF; /* Blush Silk */
-  --burgundy-50: #FDF6F8;  /* Rosa Empolvado Muy Suave */
+  /* Bordó Profundo (#5B1322) & Derivados */
+  --bg-burgundy-950: #2C060E;
+  --bg-burgundy-900: #440C18;
+  --bg-burgundy-800: #52101E;
+  --burgundy-900: #440C18;
+  --burgundy-800: #52101E;
+  --burgundy-700: #5B1322; /* Principal Estricto */
+  --burgundy-600: #74192D; /* Hover */
+  --burgundy-500: #8E263D;
+  --burgundy-400: #AA3D55;
+  --burgundy-100: #F6ECEE;
+  --burgundy-50: #FAF3F5;
 
-  /* Champagne, Seda & Oro Fino */
-  --champagne-50: #FCFBF9;
-  --champagne-100: #F9F4EB;
-  --champagne-200: #EFE2CC;
-  --champagne-300: #E4CFA8;
-  --champagne-400: #D4B886;
-  --gold-400: #D4B886;
-  --gold-500: #C4A062;      /* Oro Champagne Fino */
-  --gold-600: #A98648;
-  --gold-700: #876933;
+  /* Terracota Suave (#B86B58) & Champagne Cálido (#F6EFE6 / #EFE5D8) - CERO DORADO */
+  --terracotta: #B86B58;
+  --champagne-50: #FCF9F5;
+  --champagne-100: #F6EFE6; /* Fondo Algodón Champagne */
+  --champagne-200: #EFE5D8; /* Champagne Acento */
+  --champagne-300: #E2D3BF;
+  --champagne-400: #C9B39B;
+  --gold-400: #C88574;      /* Terracota Suave */
+  --gold-500: #B86B58;      /* Terracota Principal Estricto */
+  --gold-600: #9E5645;
+  --gold-700: #7E3E30;
 
-  /* Neutros & Superficies Porcelana */
-  --surface-cream: #FCFBF9; /* Fondo Marfil Seda */
-  --surface-card: rgba(255, 255, 255, 0.92);
-  --surface-card-subtle: #FAF7F4;
-  --surface-dark: #2D2325;
-  --text-primary: #2D2325;   /* Espresso Suave */
-  --text-secondary: #6B5B5E; /* Topo Cálido */
-  --text-muted: #998A8D;     /* Piedra Cálida */
-  --text-light: #FCFBF9;
+  /* Neutros & Superficies de Papel Algodón */
+  --surface-cream: #F6EFE6; /* Fondo Papel Algodón Champagne */
+  --surface-card: rgba(255, 255, 255, 0.94);
+  --surface-card-subtle: #FAF5EE;
+  --surface-dark: #2A0910;
+  --text-primary: #2D1A1F;
+  --text-secondary: #5E464A;
+  --text-muted: #8E777B;
+  --text-light: #F6EFE6;
 
-  /* Bordes Hairline & Sombras Etéreas */
-  --border-gold: rgba(196, 160, 98, 0.35);
-  --border-gold-subtle: rgba(196, 160, 98, 0.22);
-  --border-gold-bright: rgba(196, 160, 98, 0.55);
-  --border-burgundy-subtle: rgba(110, 20, 40, 0.14);
-  --shadow-sm: 0 4px 16px rgba(110, 20, 40, 0.035);
-  --shadow-md: 0 12px 32px rgba(110, 20, 40, 0.05);
-  --shadow-lg: 0 20px 48px rgba(110, 20, 40, 0.08);
-  --shadow-gold: 0 10px 28px rgba(196, 160, 98, 0.18);
-  --shadow-burgundy: 0 10px 28px rgba(110, 20, 40, 0.18);
+  /* Bordes Hairline & Sombras Editoriales */
+  --border-gold: rgba(184, 107, 88, 0.35);
+  --border-gold-subtle: rgba(184, 107, 88, 0.20);
+  --border-gold-bright: rgba(184, 107, 88, 0.55);
+  --border-burgundy-subtle: rgba(91, 19, 34, 0.16);
+  --shadow-sm: 0 4px 16px rgba(91, 19, 34, 0.04);
+  --shadow-md: 0 12px 32px rgba(91, 19, 34, 0.06);
+  --shadow-lg: 0 20px 48px rgba(91, 19, 34, 0.10);
+  --shadow-gold: 0 10px 28px rgba(184, 107, 88, 0.18);
+  --shadow-burgundy: 0 10px 28px rgba(91, 19, 34, 0.22);
 
   /* Tipografías Editoriales */
   --font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
@@ -81,10 +82,12 @@ html {
 body {
   font-family: var(--font-sans);
   font-weight: 400;
-  background-color: var(--surface-cream);
+  background-color: #F6EFE6;
   background-image:
-    radial-gradient(ellipse at top right, #FAF1EB 0%, transparent 55%),
-    radial-gradient(ellipse at bottom left, #FDF6F8 0%, transparent 50%);
+    radial-gradient(ellipse at top right, #FBF6EF 0%, transparent 60%),
+    radial-gradient(ellipse at bottom left, #EFE5D8 0%, transparent 55%),
+    radial-gradient(#B86B58 0.4px, transparent 0.4px);
+  background-size: auto, auto, 24px 24px;
   background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.65;

@@ -1,1072 +1,693 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, ChevronDown, Mail, ArrowDown } from 'lucide-react';
+import React, { useRef, useEffect, useState } from 'react';
+import { motion, useScroll, useTransform, useMotionValueEvent } from 'framer-motion';
+import { Mail, ChevronDown } from 'lucide-react';
 
-export const WeddingEnvelopeIntro = ({ 
-  guestName = '', 
-  groom = 'Julián', 
+/**
+ * Botanical Olive & Eucalyptus Corner Branch (Minimalist Fine Line Art)
+ * Con trazo lineal fino en bordó (#5B1322) y terracota (#B86B58).
+ */
+const BotanicalBranch = ({ className = '', flip = false }) => (
+  <svg
+    viewBox="0 0 100 100"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`${className} ${flip ? 'scale-x-[-1] scale-y-[-1]' : ''}`}
+    aria-hidden="true"
+  >
+    {/* Tallo principal */}
+    <path
+      d="M10 90 C 25 72, 45 42, 88 14"
+      stroke="#5B1322"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+    {/* Hojas de olivo / eucalipto alternadas */}
+    <path
+      d="M26 74 C 18 66, 21 54, 31 63 C 35 67, 31 73, 26 74 Z"
+      stroke="#B86B58"
+      strokeWidth="1"
+      fill="#F6EFE6"
+    />
+    <path
+      d="M39 60 C 43 48, 54 50, 50 61 C 46 65, 41 64, 39 60 Z"
+      stroke="#5B1322"
+      strokeWidth="1"
+      fill="#F6EFE6"
+    />
+    <path
+      d="M52 46 C 46 36, 51 28, 60 36 C 64 40, 59 45, 52 46 Z"
+      stroke="#B86B58"
+      strokeWidth="1"
+      fill="#F6EFE6"
+    />
+    <path
+      d="M66 33 C 71 21, 82 25, 77 35 C 73 39, 68 37, 66 33 Z"
+      stroke="#5B1322"
+      strokeWidth="1"
+      fill="#F6EFE6"
+    />
+    <path
+      d="M78 21 C 77 11, 87 9, 91 17 C 89 23, 83 23, 78 21 Z"
+      stroke="#B86B58"
+      strokeWidth="1"
+      fill="#F6EFE6"
+    />
+    {/* Frutos / bayas sutiles */}
+    <circle cx="34" cy="56" r="1.5" fill="#B86B58" />
+    <circle cx="61" cy="30" r="1.5" fill="#5B1322" />
+  </svg>
+);
+
+/**
+ * WeddingEnvelopeIntro
+ * Experiencia cinematográfica de papelería fina, materiales tangibles y apertura física.
+ * - Paleta estricta: Bordó profundo (#5B1322), Champagne cálido (#F6EFE6 / #EFE5D8), Terracota suave (#B86B58).
+ * - Cero colores dorados ni amarillos metálicos.
+ * - Coreografía Framer Motion en 300vh (0-25% lacre/hilos, 25-55% solapa 3D, 55-85% extracción tarjeta, 85-100% transición).
+ */
+export const WeddingEnvelopeIntro = ({
+  guestName = '',
+  groom = 'Julián',
   bride = 'Yanet',
   civilInfo,
   partyInfo,
-  quote,
+  audio,
   onEnvelopeOpened
 }) => {
   const containerRef = useRef(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [isFullyOpened, setIsFullyOpened] = useState(false);
-  const [manualOpen, setManualOpen] = useState(false);
+  const [currentProgress, setCurrentProgress] = useState(0);
+  const [isOpenedTriggered, setIsOpenedTriggered] = useState(false);
 
-  // Formateador dinámico y elegante de fechas según los datos editables reales
-  const formatEventDate = (dateStr, fallback) => {
-    if (!dateStr) return fallback;
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return fallback;
-      const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-      const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-      return `${days[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]}`;
-    } catch {
-      return fallback;
+  // useScroll de Framer Motion sobre el contenedor de 300vh
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start start', 'end end']
+  });
+
+  // Trackear el progreso y vincular con el hook de audio unificado
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    setCurrentProgress(latest);
+    if (audio?.handleScrollProgress) {
+      audio.handleScrollProgress(latest);
     }
+    if (latest >= 0.88 && !isOpenedTriggered) {
+      setIsOpenedTriggered(true);
+      if (onEnvelopeOpened) onEnvelopeOpened();
+    }
+  });
+
+  // ==========================================
+  // TRANSFORMACIONES MATEMÁTICAS / COREOGRAFÍA
+  // ==========================================
+
+  // 1. Ruptura del lacre (0% a 25%)
+  const sealLeftX = useTransform(scrollYProgress, [0, 0.08, 0.24], [0, 0, -42]);
+  const sealLeftY = useTransform(scrollYProgress, [0, 0.08, 0.24], [0, 0, 14]);
+  const sealLeftRotate = useTransform(scrollYProgress, [0, 0.08, 0.24], [0, 0, -22]);
+  const sealLeftOpacity = useTransform(scrollYProgress, [0, 0.18, 0.25], [1, 0.95, 0]);
+
+  const sealRightX = useTransform(scrollYProgress, [0, 0.08, 0.24], [0, 0, 42]);
+  const sealRightY = useTransform(scrollYProgress, [0, 0.08, 0.24], [0, 0, 16]);
+  const sealRightRotate = useTransform(scrollYProgress, [0, 0.08, 0.24], [0, 0, 22]);
+  const sealRightOpacity = useTransform(scrollYProgress, [0, 0.18, 0.25], [1, 0.95, 0]);
+
+  // Hilos horizontales champagne y terracota que se tensan y caen por gravedad
+  const threadsTension = useTransform(scrollYProgress, [0, 0.08], [1, 1.03]);
+  const threadLeftY = useTransform(scrollYProgress, [0, 0.09, 0.24], [0, 0, 50]);
+  const threadLeftRotate = useTransform(scrollYProgress, [0, 0.09, 0.24], [0, 0, 18]);
+  const threadLeftOpacity = useTransform(scrollYProgress, [0, 0.16, 0.25], [1, 0.8, 0]);
+
+  const threadRightY = useTransform(scrollYProgress, [0, 0.09, 0.24], [0, 0, 54]);
+  const threadRightRotate = useTransform(scrollYProgress, [0, 0.09, 0.24], [0, 0, -18]);
+  const threadRightOpacity = useTransform(scrollYProgress, [0, 0.16, 0.25], [1, 0.8, 0]);
+
+  // 2. Apertura 3D de la solapa (25% a 55%) -> rotateX 0deg a 180deg
+  const flapRotateX = useTransform(scrollYProgress, [0.22, 0.55], [0, 180]);
+  const flapShadowOpacity = useTransform(scrollYProgress, [0.22, 0.40, 0.55], [0.35, 0.15, 0]);
+
+  // 3. Extracción de la tarjeta interna (55% a 85%)
+  const cardTranslateY = useTransform(scrollYProgress, [0.52, 0.85], [0, -290]);
+  const cardScale = useTransform(scrollYProgress, [0.52, 0.85], [0.96, 1.04]);
+  const cardZIndex = useTransform(scrollYProgress, (v) => (v > 0.68 ? 25 : 4));
+
+  // Sobre bordó deslizándose hacia abajo con sutil desenfoque cinematográfico
+  const envelopeY = useTransform(scrollYProgress, [0.55, 0.85], [0, 48]);
+  const envelopeBlur = useTransform(scrollYProgress, [0.55, 0.85], [0, 3]);
+  const envelopeFilter = useTransform(envelopeBlur, (v) => `blur(${v}px)`);
+
+  // 4. Transición (85% a 100%)
+  const continuePromptOpacity = useTransform(scrollYProgress, [0.82, 0.95], [0, 1]);
+
+  // Ejecutar apertura automática fluida al hacer clic en "Abrir con un Clic"
+  const handleOpenWithClick = () => {
+    if (audio?.unlockAudio) audio.unlockAudio();
+    if (audio?.playCrackSound) audio.playCrackSound();
+
+    if (!containerRef.current) return;
+    const container = containerRef.current;
+    const rect = container.getBoundingClientRect();
+    const scrollTop = window.scrollY || window.pageYOffset;
+    const totalDistance = rect.height - window.innerHeight;
+    const targetY = scrollTop + rect.top + totalDistance * 0.92;
+
+    // Disparar sonidos en tiempos sincronizados
+    setTimeout(() => {
+      if (audio?.playSlideSound) audio.playSlideSound();
+    }, 450);
+
+    setTimeout(() => {
+      if (audio?.startMusic) audio.startMusic();
+    }, 900);
+
+    window.scrollTo({
+      top: targetY,
+      behavior: 'smooth'
+    });
   };
 
-  const civilDayFormatted = formatEventDate(civilInfo?.date, 'Viernes 8 de Octubre');
-  const civilHour = civilInfo?.time || '11:30 hs';
-  const partyDayFormatted = formatEventDate(partyInfo?.date, 'Sábado 9 de Octubre');
-  const partyHour = partyInfo?.time || '18:00 hs';
-  const venueLocation = partyInfo?.venue 
-    ? `${partyInfo.venue}${partyInfo.address ? ` • ${partyInfo.address}` : ''}`
-    : 'Palacio San Souci • Victoria, Buenos Aires';
-  const romanticQuote = quote || "Hay momentos que soñamos toda la vida, y compartirlos con vos los hace inolvidables.";
-
-  // Escuchar el scroll dentro del track del sobre
-  useEffect(() => {
-    const handleScroll = () => {
-      if (!containerRef.current || manualOpen) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const windowHeight = window.innerHeight;
-      
-      const totalScrollable = rect.height - windowHeight;
-      if (totalScrollable <= 0) return;
-
-      const currentScroll = -rect.top;
-      const progress = Math.min(1, Math.max(0, currentScroll / totalScrollable));
-      setScrollProgress(progress);
-
-      if (progress >= 0.92 && !isFullyOpened) {
-        setIsFullyOpened(true);
-        if (onEnvelopeOpened) onEnvelopeOpened();
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [manualOpen, isFullyOpened, onEnvelopeOpened]);
-
-  // Apertura animada automática con 1 clic
-  const handleOpenManually = () => {
-    setManualOpen(true);
-    let p = scrollProgress;
-    const interval = setInterval(() => {
-      p += 0.04;
-      if (p >= 1) {
-        p = 1;
-        clearInterval(interval);
-        setScrollProgress(1);
-        setIsFullyOpened(true);
-        if (onEnvelopeOpened) onEnvelopeOpened();
-        setTimeout(() => {
-          const nextSec = document.getElementById('invitacion-contenido');
-          if (nextSec) {
-            nextSec.scrollIntoView({ behavior: 'smooth' });
-          }
-        }, 500);
-      } else {
-        setScrollProgress(p);
-      }
-    }, 24);
-  };
-
-  // FÍSICA Y CINEMÁTICA SEGÚN SCROLL (0.00 a 1.00)
-  // 1. Quiebre de lacre: 0.00 a 0.28
-  const sealOpacity = Math.max(0, 1 - (scrollProgress / 0.25));
-  const sealScale = 1 + (scrollProgress * 0.45);
-  const sealCrack = scrollProgress > 0.08;
-
-  // 2. Rotación de solapa (flap): 0.20 a 0.65 -> gira de 0deg a 180deg
-  const flapProgress = Math.min(1, Math.max(0, (scrollProgress - 0.20) / 0.42));
-  const flapAngle = flapProgress * 180; // 0deg (cerrado) a 180deg (totalmente abierto hacia arriba)
-
-  // 3. Extracción de la carta: 0.45 a 0.90 -> asciende suavemente saliendo del bolsillo
-  const letterProgress = Math.min(1, Math.max(0, (scrollProgress - 0.45) / 0.45));
-  // IMPORTANTE: letterTranslateY es estrictamente <= 0 (sube de 0px a -220px, JAMÁS baja ni asoma por abajo)
-  const letterTranslateY = -letterProgress * 215; 
-  const letterScale = 0.96 + (letterProgress * 0.08);
-  const isCardElevated = letterProgress > 0.65;
-
-  const recipientText = guestName ? `Para: ${guestName}` : 'Para nuestra querida familia y amigos';
+  const recipientLabel = guestName ? `Para: ${guestName}` : 'Para nuestra querida familia y amigos';
 
   return (
-    <div 
-      className="envelope-scroll-track" 
+    <div
       ref={containerRef}
       id="sobre-nupcial"
+      className="relative w-full"
+      style={{
+        height: '300vh',
+        backgroundColor: '#F6EFE6',
+        backgroundImage: `
+          radial-gradient(#B86B58 0.5px, transparent 0.5px),
+          radial-gradient(#5B1322 0.35px, #F6EFE6 0.35px)
+        `,
+        backgroundSize: '24px 24px',
+        backgroundPosition: '0 0, 12px 12px'
+      }}
     >
-      <div className="envelope-sticky-stage">
+      {/* CONTENEDOR STICKY DE PANTALLA COMPLETA */}
+      <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center overflow-hidden px-4">
         
-        {/* ATMÓSFERA Y PARTÍCULAS DORADAS CHAMPAGNE */}
-        <div className="envelope-ambient-bg">
-          <div className="stage-glow-champagne"></div>
-          <div className="ambient-particles">
-            <span className="particle p1">✦</span>
-            <span className="particle p2">✨</span>
-            <span className="particle p3">✦</span>
-            <span className="particle p4">💍</span>
-            <span className="particle p5">✦</span>
-            <span className="particle p6">✨</span>
-          </div>
-        </div>
+        {/* ENCABEZADO SUPERIOR: Micro-texto en versalitas + Título serif cursiva con letterpress */}
+        <header className="relative z-20 text-center mb-3 sm:mb-5 select-none">
+          <p 
+            className="text-[10px] sm:text-xs font-semibold tracking-[0.25em] uppercase mb-1"
+            style={{ color: '#B86B58' }}
+          >
+            CORREO NUPCIAL PRIVADO · CIVIL &amp; FIESTA 2027
+          </p>
+          <h1
+            className="text-3xl sm:text-4xl md:text-5xl font-serif italic tracking-wide"
+            style={{
+              color: '#5B1322',
+              textShadow: '0 1px 1px rgba(91, 19, 34, 0.15)'
+            }}
+          >
+            {bride} &amp; {groom}
+          </h1>
+        </header>
 
-        {/* ENCABEZADO SUPERIOR DEL ESCENARIO */}
-        <div className="envelope-top-header animate-fade-in">
-          <span className="envelope-kicker font-display">CORREO NUPCIAL PRIVADO • CIVIL &amp; FIESTA 2027</span>
-          <h2 className="envelope-couple-names font-serif">
-            <em>{bride} &amp; {groom}</em>
-          </h2>
-        </div>
+        {/* ESCENARIO 3D DEL SOBRE NUPCIAL */}
+        <div
+          className="relative flex items-center justify-center"
+          style={{ perspective: '1600px' }}
+        >
+          {/* CUERPO CENTRAL DEL SOBRE (BORDÓ PROFUNDO #5B1322 CON SOMBRA REALISTA DE ASENTAMIENTO) */}
+          <motion.div
+            style={{
+              y: envelopeY,
+              filter: envelopeFilter
+            }}
+            initial={{ opacity: 0, y: -25, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            className="relative w-[340px] h-[230px] sm:w-[500px] sm:h-[330px] rounded-lg select-none"
+          >
+            {/* Sombra de caída y asentamiento realista */}
+            <div
+              className="absolute -inset-2 rounded-xl pointer-events-none transition-all"
+              style={{
+                boxShadow: '0 28px 50px -10px rgba(91, 19, 34, 0.32), 0 12px 24px -6px rgba(0, 0, 0, 0.18)'
+              }}
+            />
 
-        {/* ESCENA 3D DEL SOBRE HIPERREALISTA */}
-        <div className="envelope-3d-scene">
-          <div className={`envelope-assembly ${scrollProgress > 0.2 ? 'opening' : ''}`}>
-            
-            {/* 1. PARED TRASERA DEL SOBRE (BORDO PROFUNDO CON FORRO INTERIOR DE SEDA CHAMPAGNE) */}
-            <div className="envelope-back-wall">
-              <div className="envelope-inner-lining">
-                <div className="lining-damask-pattern"></div>
-                <div className="lining-gold-monogram">{bride[0]} &amp; {groom[0]}</div>
+            {/* 1. PARED TRASERA DEL SOBRE: Bordó profundo + Forro interior en champagne suave (#EFE5D8) */}
+            <div
+              className="absolute inset-0 rounded-lg overflow-hidden border border-[#5B1322]"
+              style={{
+                backgroundColor: '#5B1322',
+                backgroundImage: 'linear-gradient(145deg, #6B1729 0%, #5B1322 55%, #440C18 100%)',
+                zIndex: 1
+              }}
+            >
+              {/* Forro interior en papel champagne */}
+              <div
+                className="absolute top-0 left-0 right-0 h-[65%] flex items-center justify-center opacity-85"
+                style={{
+                  backgroundColor: '#EFE5D8',
+                  clipPath: 'polygon(0 0, 100% 0, 50% 88%)',
+                  boxShadow: 'inset 0 -4px 12px rgba(91, 19, 34, 0.18)'
+                }}
+              >
+                <span
+                  className="font-serif italic text-sm sm:text-base font-bold tracking-widest pb-8"
+                  style={{ color: '#B86B58' }}
+                >
+                  Y &amp; J · 2027
+                </span>
               </div>
             </div>
 
-            {/* 2. SOLAPA SUPERIOR ABIERTA (SE OBSERVA EL INTERIOR CHAMPAGNE CUANDO GIRA > 90°) */}
-            <div 
-              className="envelope-flap-back-face"
+            {/* 2. TARJETA VERTICAL DE INVITACIÓN (PAPEL ALGODÓN CHAMPAGNE #F6EFE6 CON EFECTO LETTERPRESS) */}
+            <motion.div
               style={{
-                transform: `rotateX(${flapAngle - 180}deg)`,
-                opacity: flapProgress > 0.48 ? 1 : 0,
-                pointerEvents: flapProgress > 0.48 ? 'auto' : 'none'
+                y: cardTranslateY,
+                scale: cardScale,
+                zIndex: cardZIndex
               }}
+              className="absolute left-3 right-3 sm:left-6 sm:right-6 top-3 h-[210px] sm:h-[310px] rounded-md shadow-lg flex flex-col justify-between overflow-hidden"
             >
-              <div className="flap-back-champagne-silk">
-                <div className="flap-damask-crest">✦ &nbsp; 💍 &nbsp; ✦</div>
+              {/* Textura de papel de algodón cálido */}
+              <div
+                className="absolute inset-0 pointer-events-none rounded-md"
+                style={{
+                  backgroundColor: '#F6EFE6',
+                  boxShadow: '0 10px 25px rgba(91, 19, 34, 0.18), inset 0 0 15px rgba(184, 107, 88, 0.08)'
+                }}
+              />
+
+              {/* Doble filete fino: exterior bordó (#5B1322), interior terracota (#B86B58) */}
+              <div
+                className="relative z-10 m-2 sm:m-3 p-3 sm:p-5 h-full rounded border flex flex-col justify-between text-center"
+                style={{
+                  borderColor: '#5B1322',
+                  borderWidth: '1px'
+                }}
+              >
+                {/* Filete interior terracota */}
+                <div
+                  className="absolute inset-1 rounded pointer-events-none"
+                  style={{
+                    borderColor: '#B86B58',
+                    borderWidth: '0.8px',
+                    borderStyle: 'solid',
+                    opacity: 0.75
+                  }}
+                />
+
+                {/* Ramas botánicas minimalistas de olivo/eucalipto en esquinas opuestas */}
+                <BotanicalBranch className="absolute -top-1 -left-1 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none opacity-85" />
+                <BotanicalBranch className="absolute -bottom-1 -right-1 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none opacity-85" flip />
+
+                {/* Contenido Editorial con Efecto Letterpress */}
+                <div className="relative z-10 flex flex-col items-center justify-between h-full pt-1 pb-1">
+                  
+                  {/* Encabezado: "NOS CASAMOS" */}
+                  <div className="flex flex-col items-center">
+                    <span
+                      className="text-[9px] sm:text-[11px] font-semibold tracking-[0.28em] uppercase"
+                      style={{
+                        color: '#5B1322',
+                        textShadow: '0 1px 0 rgba(246, 239, 230, 0.8)'
+                      }}
+                    >
+                      NOS CASAMOS
+                    </span>
+                  </div>
+
+                  {/* Nombres Protagonistas: "Yanet & Julián" + "Love never fails" */}
+                  <div className="my-0.5 sm:my-1 text-center">
+                    <h2
+                      className="text-xl sm:text-3xl md:text-4xl font-serif italic tracking-wide"
+                      style={{
+                        color: '#5B1322',
+                        textShadow: '0 1px 1px rgba(91, 19, 34, 0.18)'
+                      }}
+                    >
+                      {bride} &amp; {groom}
+                    </h2>
+                    <p
+                      className="text-xs sm:text-sm font-serif italic mt-0.5"
+                      style={{ color: '#B86B58' }}
+                    >
+                      Love never fails
+                    </p>
+                  </div>
+
+                  {/* Línea divisoria horizontal fina en terracota */}
+                  <div
+                    className="w-16 sm:w-28 my-1 sm:my-1.5"
+                    style={{
+                      height: '1px',
+                      backgroundColor: '#B86B58',
+                      opacity: 0.65
+                    }}
+                  />
+
+                  {/* Información de Ceremonia Civil & Fiesta */}
+                  <div className="space-y-0.5 sm:space-y-1 text-center">
+                    <p
+                      className="text-[10px] sm:text-xs font-semibold tracking-wide"
+                      style={{ color: '#5B1322' }}
+                    >
+                      Viernes 8 de Octubre, 2027 — Ceremonia Civil
+                    </p>
+                    <p
+                      className="text-[10px] sm:text-xs font-semibold tracking-wide"
+                      style={{ color: '#5B1322' }}
+                    >
+                      Sábado 9 de Octubre, 2027 — Fiesta (21:00 hs)
+                    </p>
+                    <p
+                      className="text-[9px] sm:text-[11px] font-serif italic mt-0.5 tracking-wider"
+                      style={{ color: '#B86B58' }}
+                    >
+                      Ituzaingó · Buenos Aires
+                    </p>
+                  </div>
+
+                </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* 3. CARTA DE INVITACIÓN FORMAL (PAPEL ALGODÓN CHAMPAGNE & TIPOGRAFÍA BORDÓ EN RELIEVE) */}
-            <div 
-              className={`invitation-letter-card ${isCardElevated ? 'elevated' : ''}`}
-              style={{
-                transform: `translate3d(0, ${letterTranslateY}px, 0) scale(${letterScale})`,
-                zIndex: isCardElevated ? 16 : 3
-              }}
+            {/* 3. BOLSILLO DELANTERO DEL SOBRE (BORDÓ MATE DE ALTO GRAMAJE CON PLIEGUES 3D) */}
+            <div
+              className="absolute inset-0 rounded-lg pointer-events-none"
+              style={{ zIndex: 10 }}
             >
-              <div className="letter-cotton-texture"></div>
-              
-              <div className="letter-inner-frame">
-                {/* Filete de Oro Champagne */}
-                <div className="letter-gold-rim"></div>
+              {/* Pliegue lateral izquierdo */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: 'linear-gradient(135deg, #6B1729 0%, #520F1E 100%)',
+                  clipPath: 'polygon(0 0, 50% 52%, 0 100%)',
+                  boxShadow: 'inset 2px 0 6px rgba(0,0,0,0.25)'
+                }}
+              />
+              {/* Pliegue lateral derecho */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: 'linear-gradient(225deg, #6B1729 0%, #520F1E 100%)',
+                  clipPath: 'polygon(100% 0, 50% 52%, 100% 100%)',
+                  boxShadow: 'inset -2px 0 6px rgba(0,0,0,0.25)'
+                }}
+              />
+              {/* Pliegue inferior central */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: 'linear-gradient(180deg, #74192D 0%, #5B1322 50%, #440C18 100%)',
+                  clipPath: 'polygon(0 100%, 50% 48%, 100% 100%)',
+                  boxShadow: '0 -4px 12px rgba(0,0,0,0.28)'
+                }}
+              />
 
-                <div className="letter-header">
-                  <div className="letter-monogram-badge">
-                    <span className="monogram-text font-serif">{bride[0]} &amp; {groom[0]}</span>
-                  </div>
-                  <span className="letter-kicker-small">NUESTRA BODA</span>
-                </div>
+              {/* HILOS FINOS CRUZANDO HORIZONTALMENTE (CHAMPAGNE #EFE5D8 Y TERRACOTA #B86B58) */}
+              <motion.div
+                style={{
+                  scaleX: threadsTension
+                }}
+                className="absolute left-0 right-0 top-[49%] flex flex-col items-center pointer-events-none z-12"
+              >
+                {/* Mitad izquierda de los hilos */}
+                <motion.div
+                  style={{
+                    y: threadLeftY,
+                    rotate: threadLeftRotate,
+                    opacity: threadLeftOpacity
+                  }}
+                  className="absolute left-0 w-1/2 flex flex-col gap-0.5 origin-left"
+                >
+                  <div className="h-[1.2px] w-full bg-[#EFE5D8] shadow-sm" />
+                  <div className="h-[1px] w-full bg-[#B86B58] opacity-90 shadow-sm" />
+                </motion.div>
 
-                <div className="letter-body">
-                  <h3 className="letter-names font-serif">{bride} &amp; {groom}</h3>
-                  <div className="letter-ornament">✦ &nbsp; 💍 &nbsp; ✦</div>
-                  <p className="letter-quote font-display">
-                    "{romanticQuote}"
-                  </p>
+                {/* Mitad derecha de los hilos */}
+                <motion.div
+                  style={{
+                    y: threadRightY,
+                    rotate: threadRightRotate,
+                    opacity: threadRightOpacity
+                  }}
+                  className="absolute right-0 w-1/2 flex flex-col gap-0.5 origin-right"
+                >
+                  <div className="h-[1.2px] w-full bg-[#EFE5D8] shadow-sm" />
+                  <div className="h-[1px] w-full bg-[#B86B58] opacity-90 shadow-sm" />
+                </motion.div>
+              </motion.div>
 
-                  <div className="letter-dual-dates-card">
-                    <div className="date-item">
-                      <span className="date-type">CIVIL</span>
-                      <strong className="date-day">{civilDayFormatted}</strong>
-                      <span className="date-hour">{civilHour}</span>
-                    </div>
-                    <div className="date-divider-dot">💍</div>
-                    <div className="date-item">
-                      <span className="date-type">GRAN FIESTA</span>
-                      <strong className="date-day">{partyDayFormatted}</strong>
-                      <span className="date-hour">{partyHour}</span>
-                    </div>
-                  </div>
-
-                  <p className="letter-venue-location font-serif">
-                    {venueLocation}
-                  </p>
-                </div>
-
-                <div className="letter-footer">
-                  <span className="letter-tagline font-display">
-                    Te esperamos para celebrar el comienzo de nuestra nueva historia
+              {/* ESTAMPILLA POSTAL EN LA ESQUINA SUPERIOR DERECHA */}
+              <div className="absolute top-3 right-3 sm:top-5 sm:right-5 flex items-center gap-1.5 sm:gap-2.5 z-14">
+                {/* Estampilla con bordes dentados en papel champagne cálido */}
+                <div
+                  className="w-10 h-12 sm:w-14 sm:h-16 rounded-sm p-1 flex flex-col items-center justify-between text-center shadow-md rotate-2"
+                  style={{
+                    backgroundColor: '#F6EFE6',
+                    border: '1.5px dashed #B86B58',
+                    boxShadow: '0 3px 8px rgba(0,0,0,0.2)'
+                  }}
+                >
+                  <span className="text-[9px] sm:text-[11px]" role="img" aria-label="paloma">🕊️</span>
+                  <span
+                    className="text-[5px] sm:text-[6.5px] font-bold uppercase tracking-wider leading-none"
+                    style={{ color: '#5B1322' }}
+                  >
+                    CORREO NUPCIAL
+                  </span>
+                  <span
+                    className="text-[7px] sm:text-[8px] font-bold font-serif"
+                    style={{ color: '#B86B58' }}
+                  >
+                    2027
                   </span>
                 </div>
-              </div>
-            </div>
 
-            {/* 4. BOLSILLO DELANTERO DEL SOBRE (BORDO TERCIOPELO CON DOBLEZ TRIDIMENSIONAL) */}
-            <div className="envelope-pocket-front">
-              {/* Pliegues realistas triangulares con sombras de solapa */}
-              <div className="pocket-left-wing"></div>
-              <div className="pocket-right-wing"></div>
-              <div className="pocket-bottom-lip"></div>
-              <div className="pocket-gold-piping"></div>
-
-              {/* TIMBRE POSTAL & MATASELLOS CHAMPAGNE DORADO */}
-              <div className="envelope-postage-stamp">
-                <div className="stamp-perforated-border">
-                  <span className="stamp-symbol">🕊️</span>
-                  <span className="stamp-title">CORREO NUPCIAL</span>
-                  <span className="stamp-value">2027</span>
-                </div>
-                <div className="postmark-ink-stamp">
-                  <span>8 &amp; 9 OCT</span>
-                  <span>BUENOS AIRES</span>
+                {/* Timbre circular postal: "8 & 9 OCT · BUENOS AIRES · 2027" */}
+                <div
+                  className="w-10 h-10 sm:w-13 sm:h-13 rounded-full border flex flex-col items-center justify-center -rotate-12 text-center"
+                  style={{
+                    borderColor: 'rgba(184, 107, 88, 0.7)',
+                    borderWidth: '1.2px',
+                    color: '#B86B58',
+                    backgroundColor: 'rgba(246, 239, 230, 0.15)'
+                  }}
+                >
+                  <span className="text-[5px] sm:text-[6.5px] font-bold tracking-tight">8 &amp; 9 OCT</span>
+                  <span className="text-[4px] sm:text-[5.5px] uppercase tracking-wider font-semibold">BS. AS.</span>
+                  <span className="text-[5px] sm:text-[6.5px] font-bold">2027</span>
                 </div>
               </div>
 
-              {/* RÓTULO DEL DESTINATARIO (CALIGRAFÍA BORDÓ EN PERGAMINO CHAMPAGNE) */}
-              <div className="envelope-recipient-label">
-                <div className="label-border-gold">
-                  <span className="label-text font-display">{recipientText}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* 5. SOLAPA DELANTERA (FLAP BORDÓ QUE GIRA 180° EN PERSPECTIVA 3D) */}
-            <div 
-              className="envelope-flap-front-face"
-              style={{
-                transform: `rotateX(${flapAngle}deg)`,
-                zIndex: flapProgress > 0.5 ? 1 : 12,
-                pointerEvents: flapProgress > 0.5 ? 'none' : 'auto'
-              }}
-            >
-              <div className="flap-triangle-bordo">
-                <div className="flap-gold-accent-edge"></div>
-              </div>
-
-              {/* SELLO DE LACRE BORDÓ REALISTA CON RELIEVE DE ORO CHAMPAGNE */}
-              <div 
-                className={`wax-seal-bordo ${sealCrack ? 'cracked' : ''}`}
-                style={{
-                  opacity: sealOpacity,
-                  transform: `translateX(-50%) scale(${sealScale})`,
-                  pointerEvents: sealOpacity < 0.1 ? 'none' : 'auto'
-                }}
-                onClick={handleOpenManually}
-                title="Tocar o scrollear para romper el lacre y abrir la carta"
-              >
-                <div className="wax-outer-ring">
-                  <div className="wax-inner-stamp">
-                    <span className="wax-monogram font-serif">{bride[0]} &amp; {groom[0]}</span>
-                    <span className="wax-rings">💍</span>
+              {/* ETIQUETA CENTRAL RECTANGULAR CON EL DESTINATARIO */}
+              <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-15 whitespace-nowrap">
+                <div
+                  className="px-3 py-1 sm:px-5 sm:py-1.5 rounded shadow-md border flex items-center justify-center"
+                  style={{
+                    backgroundColor: '#F6EFE6',
+                    borderColor: '#5B1322',
+                    boxShadow: '0 3px 10px rgba(91, 19, 34, 0.2)'
+                  }}
+                >
+                  {/* Borde fino interior en terracota */}
+                  <div
+                    className="px-2 py-0.5 rounded-sm border"
+                    style={{ borderColor: '#B86B58' }}
+                  >
+                    <span
+                      className="text-xs sm:text-sm font-serif italic font-medium tracking-wide"
+                      style={{ color: '#5B1322' }}
+                    >
+                      {recipientLabel}
+                    </span>
                   </div>
                 </div>
-                <div className="wax-sheen-glare"></div>
               </div>
+
             </div>
 
-          </div>
-        </div>
-
-        {/* BARRA INFERIOR DE ACCIÓN / INDICADOR DE SCROLL */}
-        <div className="envelope-scroll-action-bar">
-          {scrollProgress < 0.88 ? (
-            <div className="action-scroll-prompt animate-fade-in">
-              <span className="prompt-text font-display">
-                {scrollProgress < 0.22 
-                  ? '✦ Desliza hacia abajo para abrir el sobre nupcial ✦' 
-                  : scrollProgress < 0.65
-                  ? '✦ El sobre se está abriendo... continúa deslizando ✦'
-                  : '✦ La invitación formal ha sido extraída ✦'}
-              </span>
-
-              <div className="scroll-progress-line-track">
-                <div 
-                  className="scroll-progress-line-fill" 
-                  style={{ width: `${Math.round(scrollProgress * 100)}%` }}
-                ></div>
+            {/* 4. SOLAPA SUPERIOR TRIANGULAR (APERTURA 3D ROTATEX 180° EN PERSPECTIVA) */}
+            <motion.div
+              style={{
+                rotateX: flapRotateX,
+                transformOrigin: 'top center',
+                transformStyle: 'preserve-3d',
+                zIndex: currentProgress > 0.45 ? 2 : 18
+              }}
+              className="absolute inset-x-0 top-0 h-[115px] sm:h-[165px]"
+            >
+              {/* Cara delantera de la solapa (Bordó profundo con relieve en bordes) */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: 'linear-gradient(180deg, #6B1729 0%, #5B1322 70%, #4D0E1C 100%)',
+                  clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
+                  backfaceVisibility: 'hidden'
+                }}
+              >
+                {/* Filete en relieve suave en el borde de la solapa */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                    borderBottom: '1px solid rgba(184, 107, 88, 0.35)'
+                  }}
+                />
               </div>
 
-              <button 
-                type="button" 
-                className="btn-champagne-fast-open"
-                onClick={handleOpenManually}
+              {/* Cara trasera de la solapa (Papel Champagne cálido visible al abrirse > 90°) */}
+              <div
+                className="absolute inset-0 flex items-start justify-center pt-2 sm:pt-4"
+                style={{
+                  backgroundColor: '#EFE5D8',
+                  clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                  transform: 'rotateX(180deg)',
+                  backfaceVisibility: 'hidden',
+                  boxShadow: 'inset 0 4px 12px rgba(91, 19, 34, 0.15)'
+                }}
               >
-                <Mail size={15} /> Abrir con un Clic
+                <span
+                  className="text-[9px] sm:text-xs font-serif italic tracking-widest"
+                  style={{ color: '#B86B58' }}
+                >
+                  ✦ &nbsp; {bride[0]} &amp; {groom[0]} &nbsp; ✦
+                </span>
+              </div>
+            </motion.div>
+
+            {/* 5. SELLO DE LACRE BORDÓ REALISTA QUE SE PARTE EN DOS MITADES (0% A 25%) */}
+            <div className="absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 z-22 pointer-events-none">
+              
+              {/* Mitad izquierda del lacre */}
+              <motion.div
+                style={{
+                  x: sealLeftX,
+                  y: sealLeftY,
+                  rotate: sealLeftRotate,
+                  opacity: sealLeftOpacity
+                }}
+                className="absolute -top-6 -left-6 w-6 h-12 overflow-hidden origin-right"
+              >
+                <div
+                  className="w-12 h-12 rounded-full relative"
+                  style={{
+                    backgroundColor: '#5B1322',
+                    boxShadow: 'inset 2px 2px 4px rgba(255,255,255,0.22), inset -2px -2px 6px rgba(0,0,0,0.5), 0 4px 10px rgba(0,0,0,0.4)',
+                    border: '1.5px solid #6E172B'
+                  }}
+                >
+                  {/* Monograma en bajo relieve champagne */}
+                  <div className="absolute inset-0 flex items-center justify-center pr-2">
+                    <span
+                      className="text-xs sm:text-sm font-serif font-bold"
+                      style={{
+                        color: '#EFE5D8',
+                        textShadow: '0 -1px 1px rgba(0,0,0,0.6)'
+                      }}
+                    >
+                      Y &amp;
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Mitad derecha del lacre */}
+              <motion.div
+                style={{
+                  x: sealRightX,
+                  y: sealRightY,
+                  rotate: sealRightRotate,
+                  opacity: sealRightOpacity
+                }}
+                className="absolute -top-6 left-0 w-6 h-12 overflow-hidden origin-left"
+              >
+                <div
+                  className="w-12 h-12 rounded-full relative -left-6"
+                  style={{
+                    backgroundColor: '#5B1322',
+                    boxShadow: 'inset 2px 2px 4px rgba(255,255,255,0.22), inset -2px -2px 6px rgba(0,0,0,0.5), 0 4px 10px rgba(0,0,0,0.4)',
+                    border: '1.5px solid #6E172B'
+                  }}
+                >
+                  {/* Monograma & Anillo en bajo relieve champagne */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pl-2 pt-0.5">
+                    <span
+                      className="text-xs sm:text-sm font-serif font-bold"
+                      style={{
+                        color: '#EFE5D8',
+                        textShadow: '0 -1px 1px rgba(0,0,0,0.6)'
+                      }}
+                    >
+                      J
+                    </span>
+                    <span className="text-[8px] -mt-0.5" style={{ color: '#EFE5D8' }}>💍</span>
+                  </div>
+                </div>
+              </motion.div>
+
+            </div>
+
+          </motion.div>
+        </div>
+
+        {/* CONTROLES INFERIORES: Indicador de scroll + Botón "Abrir con un Clic" */}
+        <footer className="relative z-20 mt-4 sm:mt-6 flex flex-col items-center gap-2 select-none">
+          {currentProgress < 0.85 ? (
+            <div className="flex flex-col items-center gap-2 text-center animate-fade-in">
+              <span
+                className="text-xs sm:text-sm font-serif italic tracking-wide"
+                style={{ color: '#5B1322' }}
+              >
+                {currentProgress < 0.22
+                  ? 'Desliza hacia abajo para abrir el sobre nupcial'
+                  : currentProgress < 0.55
+                  ? 'Abriendo el sobre nupcial...'
+                  : 'Extrayendo la invitación formal...'}
+              </span>
+
+              {/* Botón físico de presión "Abrir con un Clic" */}
+              <button
+                type="button"
+                onClick={handleOpenWithClick}
+                className="flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full border shadow-sm hover:shadow active:scale-95 transition-all text-xs sm:text-sm font-medium tracking-wide"
+                style={{
+                  backgroundColor: '#F6EFE6',
+                  borderColor: '#5B1322',
+                  color: '#5B1322',
+                  boxShadow: '0 4px 12px rgba(91, 19, 34, 0.12)'
+                }}
+              >
+                <Mail size={15} style={{ color: '#B86B58' }} />
+                <span>Abrir con un Clic</span>
               </button>
             </div>
           ) : (
-            <div className="action-ready-prompt animate-fade-in">
-              <span className="ready-tagline font-serif">¡Será un honor contar con tu presencia!</span>
-              <a href="#invitacion-contenido" className="btn-enter-celebration">
-                <span>Ingresar a la Web de la Boda</span>
-                <ChevronDown size={18} />
+            <motion.div
+              style={{ opacity: continuePromptOpacity }}
+              className="flex flex-col items-center gap-2 text-center"
+            >
+              <span
+                className="text-sm sm:text-base font-serif italic"
+                style={{ color: '#5B1322' }}
+              >
+                ¡Nos llena de alegría celebrar juntos!
+              </span>
+              <a
+                href="#nuestra-historia"
+                className="flex items-center gap-2 px-5 py-2 sm:px-6 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold tracking-wider uppercase transition-all shadow-md active:scale-95"
+                style={{
+                  backgroundColor: '#5B1322',
+                  color: '#F6EFE6',
+                  boxShadow: '0 6px 18px rgba(91, 19, 34, 0.25)'
+                }}
+              >
+                <span>Continuar leyendo</span>
+                <ChevronDown size={16} />
               </a>
-            </div>
+            </motion.div>
           )}
-        </div>
+        </footer>
 
       </div>
-
-      <style>{`
-        /* ========================================================
-           TRACK DE SCROLL Y CONTENEDOR PRINCIPAL
-           ======================================================== */
-        .envelope-scroll-track {
-          position: relative;
-          height: 240vh;
-          background: #FAF7F2;
-        }
-
-        .envelope-sticky-stage {
-          position: sticky;
-          top: 0;
-          height: 100vh;
-          width: 100%;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          background: radial-gradient(ellipse at 50% 35%, #FFFDF9 0%, #FAF3EA 45%, #EFE1D1 80%, #DFCEBC 100%);
-        }
-
-        /* ATMÓSFERA Y DESTELLOS CHAMPAGNE */
-        .envelope-ambient-bg {
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          z-index: 1;
-        }
-        .stage-glow-champagne {
-          position: absolute;
-          width: 600px;
-          height: 600px;
-          top: 40%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          background: radial-gradient(circle, rgba(230, 200, 130, 0.22) 0%, rgba(110, 20, 40, 0.04) 50%, transparent 75%);
-          filter: blur(50px);
-        }
-        .ambient-particles {
-          position: absolute;
-          inset: 0;
-        }
-        .particle {
-          position: absolute;
-          color: #C4A062;
-          opacity: 0.4;
-          animation: floatSparkle 5s infinite ease-in-out;
-        }
-        .p1 { top: 12%; left: 16%; font-size: 1.4rem; animation-delay: 0s; }
-        .p2 { top: 22%; right: 18%; font-size: 1.6rem; animation-delay: 1.2s; }
-        .p3 { bottom: 18%; left: 14%; font-size: 1.2rem; animation-delay: 2.4s; }
-        .p4 { bottom: 22%; right: 15%; font-size: 1.5rem; animation-delay: 1.8s; }
-        .p5 { top: 55%; left: 8%; font-size: 1.3rem; animation-delay: 3.2s; }
-        .p6 { top: 62%; right: 10%; font-size: 1.3rem; animation-delay: 2.1s; }
-
-        @keyframes floatSparkle {
-          0%, 100% { transform: translateY(0) scale(0.9); opacity: 0.25; }
-          50% { transform: translateY(-16px) scale(1.15); opacity: 0.7; }
-        }
-
-        /* ENCABEZADO SUPERIOR DEL ESCENARIO */
-        .envelope-top-header {
-          position: relative;
-          z-index: 5;
-          text-align: center;
-          margin-bottom: 1.2rem;
-          margin-top: -1rem;
-        }
-        .envelope-kicker {
-          display: block;
-          font-size: 0.72rem;
-          letter-spacing: 0.28em;
-          color: #C4A062;
-          font-weight: 700;
-          text-transform: uppercase;
-          margin-bottom: 0.25rem;
-        }
-        .envelope-couple-names {
-          font-size: 1.9rem;
-          color: #5E0F20; /* BORDÓ PROFUNDO */
-          margin: 0;
-          line-height: 1.15;
-          letter-spacing: 0.02em;
-          text-shadow: 0 1px 2px rgba(94, 15, 32, 0.08);
-        }
-
-        /* ========================================================
-           ESCENA 3D DEL SOBRE HIPERREALISTA
-           ======================================================== */
-        .envelope-3d-scene {
-          perspective: 1500px;
-          position: relative;
-          z-index: 10;
-        }
-
-        .envelope-assembly {
-          position: relative;
-          width: 480px;
-          height: 310px;
-          border-radius: 8px;
-          /* Sombra hiperrealista de objeto físico sobre la mesa */
-          box-shadow: 
-            0 30px 60px -12px rgba(60, 6, 18, 0.38),
-            0 12px 25px -4px rgba(0, 0, 0, 0.2),
-            0 0 0 1px rgba(196, 160, 98, 0.25);
-          transition: transform 0.3s ease;
-        }
-
-        /* 1. PARED TRASERA DEL SOBRE (BORDO TERCIOPELO + FORRO SEDA CHAMPAGNE) */
-        .envelope-back-wall {
-          position: absolute;
-          inset: 0;
-          border-radius: 8px;
-          background: linear-gradient(145deg, #580D1D 0%, #440815 60%, #350510 100%);
-          z-index: 1;
-          overflow: hidden;
-          box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
-        }
-
-        .envelope-inner-lining {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 180px;
-          background: linear-gradient(135deg, #FAF2E0 0%, #E8D1A0 50%, #D4AF67 100%);
-          clip-path: polygon(0 0, 100% 0, 50% 85%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: inset 0 -3px 10px rgba(0,0,0,0.15);
-        }
-
-        .lining-damask-pattern {
-          position: absolute;
-          inset: 0;
-          opacity: 0.15;
-          background-image: radial-gradient(#C4A062 1px, transparent 1px);
-          background-size: 8px 8px;
-        }
-
-        .lining-gold-monogram {
-          font-family: var(--font-serif, serif);
-          font-size: 1.8rem;
-          font-weight: 700;
-          color: rgba(140, 100, 30, 0.45);
-          letter-spacing: 0.1em;
-          margin-bottom: 2rem;
-        }
-
-        /* 2. SOLAPA SUPERIOR VISTA TRASERA (Seda Champagne al rotar > 90°) */
-        .envelope-flap-back-face {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 160px;
-          transform-origin: top center;
-          transform-style: preserve-3d;
-          z-index: 2;
-        }
-
-        .flap-back-champagne-silk {
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(135deg, #FCF5E5 0%, #EED7A6 45%, #D4B06A 100%);
-          clip-path: polygon(0 0, 100% 0, 50% 100%);
-          display: flex;
-          align-items: flex-start;
-          justify-content: center;
-          padding-top: 1.2rem;
-          box-shadow: 0 -4px 15px rgba(0,0,0,0.12);
-          border-bottom: 1.5px solid rgba(196, 160, 98, 0.6);
-        }
-
-        .flap-damask-crest {
-          color: #9E7A32;
-          font-size: 0.85rem;
-          letter-spacing: 0.2em;
-        }
-
-        /* 3. CARTA DE INVITACIÓN FORMAL (ALGODÓN CHAMPAGNE & BORDÓ EN RELIEVE) */
-        .invitation-letter-card {
-          position: absolute;
-          top: 20px;
-          left: 18px;
-          right: 18px;
-          height: 270px; /* ENCAJA PERFECTAMENTE DENTRO DE LOS 310px; NUNCA ASOMA POR DEBAJO */
-          background: #FFFDF9;
-          border-radius: 6px;
-          box-shadow: 0 12px 32px rgba(30, 3, 8, 0.22);
-          padding: 0.85rem;
-          display: flex;
-          flex-direction: column;
-          transition: transform 0.08s ease-out;
-          will-change: transform;
-        }
-
-        .invitation-letter-card.elevated {
-          box-shadow: 0 25px 50px rgba(45, 5, 12, 0.35);
-        }
-
-        .letter-cotton-texture {
-          position: absolute;
-          inset: 0;
-          border-radius: 6px;
-          background: 
-            linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 246, 238, 0.95) 100%),
-            radial-gradient(circle at 50% 50%, rgba(196, 160, 98, 0.04) 0%, transparent 80%);
-          pointer-events: none;
-        }
-
-        .letter-inner-frame {
-          position: relative;
-          z-index: 2;
-          height: 100%;
-          border: 1px solid rgba(196, 160, 98, 0.45);
-          border-radius: 4px;
-          padding: 0.8rem 1rem;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          text-align: center;
-        }
-
-        /* Filete de Oro Champagne */
-        .letter-gold-rim {
-          position: absolute;
-          inset: 3px;
-          border: 1px dashed rgba(212, 175, 55, 0.35);
-          pointer-events: none;
-        }
-
-        .letter-header {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-        }
-
-        .letter-monogram-badge {
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
-          border: 1.5px solid #C4A062;
-          background: linear-gradient(135deg, #FFFDF8 0%, #FAF1DF 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 2px 6px rgba(196, 160, 98, 0.2);
-        }
-
-        .monogram-text {
-          font-size: 0.95rem;
-          font-weight: 700;
-          color: #5E0F20; /* BORDÓ */
-        }
-
-        .letter-kicker-small {
-          font-size: 0.58rem;
-          letter-spacing: 0.25em;
-          color: #8C6A28; /* ORO CHAMPAGNE OSCURO */
-          font-weight: 700;
-          margin-top: 0.25rem;
-        }
-
-        .letter-names {
-          font-size: 1.65rem;
-          color: #5E0F20; /* BORDÓ EN RELIEVE */
-          margin: 0.15rem 0 0.1rem 0;
-          line-height: 1.15;
-          letter-spacing: 0.02em;
-        }
-
-        .letter-ornament {
-          color: #C4A062;
-          font-size: 0.72rem;
-          margin: 0.15rem 0;
-        }
-
-        .letter-quote {
-          font-size: 0.84rem;
-          color: #554447;
-          font-style: italic;
-          line-height: 1.35;
-          margin: 0.15rem auto 0.45rem auto;
-          max-width: 380px;
-        }
-
-        /* TARJETA DUAL CIVIL Y FIESTA */
-        .letter-dual-dates-card {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 0.8rem;
-          background: #FAF2E6; /* CHAMPAGNE CÁLIDO */
-          border: 1px solid rgba(196, 160, 98, 0.35);
-          padding: 0.35rem 0.8rem;
-          border-radius: 6px;
-          margin: 0.2rem auto;
-          max-width: 390px;
-        }
-
-        .date-item {
-          display: flex;
-          flex-direction: column;
-        }
-        .date-type {
-          font-size: 0.58rem;
-          font-weight: 800;
-          color: #5E0F20; /* BORDÓ */
-          letter-spacing: 0.15em;
-        }
-        .date-day {
-          font-size: 0.78rem;
-          color: #2D1A1F;
-          font-weight: 700;
-        }
-        .date-hour {
-          font-size: 0.68rem;
-          color: #8C6A28;
-          font-weight: 600;
-        }
-        .date-divider-dot {
-          color: #C4A062;
-          font-size: 0.85rem;
-        }
-
-        .letter-venue-location {
-          font-size: 0.76rem;
-          color: #5E0F20;
-          font-weight: 600;
-          margin-top: 0.25rem;
-          letter-spacing: 0.04em;
-        }
-
-        .letter-tagline {
-          font-size: 0.78rem;
-          color: #8C6A28;
-          font-style: italic;
-        }
-
-        /* 4. BOLSILLO DELANTERO DEL SOBRE (BORDO TERCIOPELO 3D) */
-        .envelope-pocket-front {
-          position: absolute;
-          inset: 0;
-          z-index: 5;
-          pointer-events: none;
-          border-radius: 8px;
-          overflow: hidden;
-        }
-
-        /* Pliegue izquierdo */
-        .pocket-left-wing {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(135deg, #641023 0%, #4D0917 100%);
-          clip-path: polygon(0 0, 50% 55%, 0 100%);
-          filter: drop-shadow(4px 0 8px rgba(0,0,0,0.35));
-        }
-
-        /* Pliegue derecho */
-        .pocket-right-wing {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(225deg, #641023 0%, #4D0917 100%);
-          clip-path: polygon(100% 0, 50% 55%, 100% 100%);
-          filter: drop-shadow(-4px 0 8px rgba(0,0,0,0.35));
-        }
-
-        /* Pliegue inferior central */
-        .pocket-bottom-lip {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(180deg, #6F1328 0%, #520B19 60%, #3D0511 100%);
-          clip-path: polygon(0 100%, 50% 48%, 100% 100%);
-          box-shadow: 0 -4px 14px rgba(0,0,0,0.4);
-        }
-
-        /* Borde dorado de alta costura a lo largo de las costuras */
-        .pocket-gold-piping {
-          position: absolute;
-          inset: 0;
-          clip-path: polygon(0 100%, 50% 48%, 100% 100%);
-          border-bottom: 1.5px solid rgba(212, 175, 55, 0.45);
-        }
-
-        /* TIMBRE POSTAL & MATASELLOS CHAMPAGNE DORADO */
-        .envelope-postage-stamp {
-          position: absolute;
-          top: 18px;
-          right: 20px;
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-          z-index: 8;
-        }
-
-        .stamp-perforated-border {
-          width: 48px;
-          height: 58px;
-          background: #FAF3E5; /* CHAMPAGNE CÁLIDO */
-          border: 1.5px dashed #C4A062;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 4px 10px rgba(0,0,0,0.25);
-          transform: rotate(2deg);
-        }
-        .stamp-symbol { font-size: 1.05rem; }
-        .stamp-title { 
-          font-size: 0.44rem; 
-          font-weight: 800; 
-          color: #5E0F20; /* BORDÓ */
-          letter-spacing: 0.08em; 
-        }
-        .stamp-value { 
-          font-size: 0.58rem; 
-          font-weight: 800; 
-          color: #8C6A28; /* ORO */
-        }
-
-        .postmark-ink-stamp {
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          border: 1.5px solid rgba(212, 175, 55, 0.6);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          color: rgba(235, 205, 145, 0.85);
-          font-size: 0.42rem;
-          font-weight: 700;
-          letter-spacing: 0.05em;
-          transform: rotate(-12deg);
-          text-shadow: 0 0 2px rgba(0,0,0,0.3);
-        }
-
-        /* RÓTULO DEL DESTINATARIO (PERGAMINO CHAMPAGNE & BORDÓ) */
-        .envelope-recipient-label {
-          position: absolute;
-          bottom: 24px;
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 9;
-          white-space: nowrap;
-        }
-
-        .label-border-gold {
-          background: linear-gradient(135deg, #FFFDF8 0%, #F8EFE2 100%);
-          border: 1.5px solid #C4A062;
-          padding: 0.45rem 1.6rem;
-          border-radius: 4px;
-          box-shadow: 0 6px 16px rgba(0,0,0,0.28);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .label-text {
-          font-size: 1.15rem;
-          color: #5E0F20; /* BORDÓ */
-          font-style: italic;
-          letter-spacing: 0.02em;
-        }
-
-        /* 5. SOLAPA DELANTERA (FLAP BORDÓ IMPERIAL 3D) */
-        .envelope-flap-front-face {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 160px;
-          transform-origin: top center;
-          transform-style: preserve-3d;
-          transition: transform 0.05s linear;
-        }
-
-        .flap-triangle-bordo {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(180deg, #6E1428 0%, #580D1D 70%, #450815 100%);
-          clip-path: polygon(0 0, 100% 0, 50% 100%);
-          box-shadow: 0 8px 24px rgba(30, 3, 8, 0.4);
-        }
-
-        .flap-gold-accent-edge {
-          position: absolute;
-          inset: 0;
-          clip-path: polygon(0 0, 100% 0, 50% 100%);
-          border-top: 1.5px solid rgba(212, 175, 55, 0.5);
-        }
-
-        /* ========================================================
-           SELLO DE LACRE BORDÓ REALISTA CON ORO CHAMPAGNE
-           ======================================================== */
-        .wax-seal-bordo {
-          position: absolute;
-          top: 138px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 72px;
-          height: 72px;
-          border-radius: 48% 52% 49% 51% / 52% 48% 52% 48%; /* Borde orgánico de cera fundida */
-          background: radial-gradient(circle at 35% 30%, #9B203C 0%, #75142B 45%, #4C0817 85%, #35040E 100%);
-          box-shadow: 
-            0 10px 25px rgba(35, 4, 10, 0.65), 
-            inset 0 3px 5px rgba(255, 215, 150, 0.4),
-            inset 0 -4px 8px rgba(20, 2, 6, 0.7);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          border: 1.5px solid rgba(212, 175, 55, 0.45);
-          transition: transform 0.2s ease, opacity 0.25s ease;
-          z-index: 25;
-        }
-
-        .wax-seal-bordo:hover {
-          transform: translateX(-50%) scale(1.08);
-          box-shadow: 0 12px 30px rgba(35, 4, 10, 0.8), inset 0 3px 6px rgba(255, 215, 150, 0.55);
-        }
-
-        .wax-outer-ring {
-          width: 54px;
-          height: 54px;
-          border-radius: 50%;
-          border: 1.5px dashed rgba(245, 220, 160, 0.6);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: radial-gradient(circle at 40% 40%, rgba(135, 20, 45, 0.7) 0%, rgba(65, 8, 20, 0.9) 100%);
-          box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
-        }
-
-        .wax-inner-stamp {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          color: #FFF2D1; /* CHAMPAGNE DORADO EN RELIEVE */
-          text-shadow: 0 1px 3px rgba(0,0,0,0.7), 0 0 4px rgba(212, 175, 55, 0.4);
-        }
-
-        .wax-monogram {
-          font-size: 1.05rem;
-          font-weight: 700;
-          letter-spacing: 0.05em;
-          line-height: 1;
-        }
-
-        .wax-rings {
-          font-size: 0.75rem;
-          margin-top: 1px;
-        }
-
-        .wax-sheen-glare {
-          position: absolute;
-          top: 6px;
-          left: 12px;
-          width: 22px;
-          height: 12px;
-          background: rgba(255, 255, 255, 0.28);
-          border-radius: 50%;
-          transform: rotate(-30deg);
-          filter: blur(1px);
-          pointer-events: none;
-        }
-
-        /* ========================================================
-           BARRA INFERIOR DE ACCIÓN / INDICADOR DE SCROLL
-           ======================================================== */
-        .envelope-scroll-action-bar {
-          position: absolute;
-          bottom: 24px;
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 40;
-          text-align: center;
-          width: 100%;
-          max-width: 460px;
-          padding: 0 1rem;
-        }
-
-        .action-scroll-prompt {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0.6rem;
-        }
-
-        .prompt-text {
-          font-size: 0.92rem;
-          color: #5E0F20; /* BORDÓ */
-          font-weight: 700;
-          letter-spacing: 0.04em;
-        }
-
-        .scroll-progress-line-track {
-          width: 180px;
-          height: 4px;
-          background: rgba(196, 160, 98, 0.25);
-          border-radius: 999px;
-          overflow: hidden;
-        }
-
-        .scroll-progress-line-fill {
-          height: 100%;
-          background: linear-gradient(90deg, #C4A062 0%, #6E1428 100%);
-          border-radius: 999px;
-          transition: width 0.1s linear;
-        }
-
-        /* BOTÓN DE APERTURA RÁPIDA BORDÓ & CHAMPAGNE */
-        .btn-champagne-fast-open {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.45rem;
-          background: linear-gradient(135deg, #FFFDF8 0%, #F5ECDD 100%);
-          border: 1.5px solid #C4A062;
-          color: #5E0F20; /* BORDÓ */
-          padding: 0.5rem 1.3rem;
-          border-radius: 999px;
-          font-size: 0.82rem;
-          font-weight: 700;
-          cursor: pointer;
-          box-shadow: 0 6px 16px rgba(94, 15, 32, 0.12);
-          transition: all 0.25s ease;
-        }
-        .btn-champagne-fast-open:hover {
-          background: #5E0F20;
-          color: #FFF2D1;
-          border-color: #5E0F20;
-          transform: translateY(-2px);
-          box-shadow: 0 8px 22px rgba(94, 15, 32, 0.28);
-        }
-
-        /* BOTÓN DE INGRESO A LA WEB UNA VEZ ABIERTO */
-        .action-ready-prompt {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0.6rem;
-        }
-
-        .ready-tagline {
-          font-size: 1.05rem;
-          font-weight: 700;
-          color: #5E0F20;
-        }
-
-        .btn-enter-celebration {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.6rem;
-          background: linear-gradient(135deg, #6E1428 0%, #520B19 100%);
-          color: #FFF2D1; /* CHAMPAGNE DORADO */
-          border: 1.5px solid #C4A062;
-          padding: 0.75rem 2rem;
-          border-radius: 999px;
-          font-size: 0.95rem;
-          font-weight: 700;
-          text-decoration: none;
-          box-shadow: 0 10px 25px rgba(94, 15, 32, 0.35);
-          transition: all 0.25s ease;
-        }
-        .btn-enter-celebration:hover {
-          transform: translateY(-2px) scale(1.02);
-          background: linear-gradient(135deg, #851933 0%, #5E0F20 100%);
-          box-shadow: 0 14px 32px rgba(94, 15, 32, 0.45);
-        }
-
-        /* ========================================================
-           RESPONSIVE MOBILE
-           ======================================================== */
-        @media (max-width: 520px) {
-          .envelope-assembly {
-            width: 330px;
-            height: 235px;
-          }
-          .envelope-top-header {
-            margin-bottom: 0.8rem;
-          }
-          .envelope-couple-names {
-            font-size: 1.55rem;
-          }
-          .envelope-inner-lining {
-            height: 135px;
-          }
-          .envelope-flap-front-face, .envelope-flap-back-face {
-            height: 120px;
-          }
-          .invitation-letter-card {
-            top: 14px;
-            left: 12px;
-            right: 12px;
-            height: 205px;
-            padding: 0.5rem;
-          }
-          .letter-inner-frame {
-            padding: 0.5rem 0.6rem;
-          }
-          .letter-monogram-badge {
-            width: 26px;
-            height: 26px;
-          }
-          .monogram-text { font-size: 0.78rem; }
-          .letter-names { font-size: 1.25rem; }
-          .letter-quote { font-size: 0.72rem; max-width: 280px; }
-          .letter-dual-dates-card {
-            padding: 0.25rem 0.5rem;
-            gap: 0.4rem;
-          }
-          .date-day { font-size: 0.68rem; }
-          .date-hour { font-size: 0.6rem; }
-          .letter-venue-location { font-size: 0.68rem; }
-          .letter-tagline { display: none; }
-          .wax-seal-bordo {
-            top: 100px;
-            width: 58px;
-            height: 58px;
-          }
-          .wax-outer-ring {
-            width: 44px;
-            height: 44px;
-          }
-          .wax-monogram { font-size: 0.88rem; }
-          .envelope-recipient-label {
-            bottom: 16px;
-          }
-          .label-border-gold {
-            padding: 0.35rem 1rem;
-          }
-          .label-text { font-size: 0.95rem; }
-          .envelope-postage-stamp {
-            transform: scale(0.82);
-            top: 10px;
-            right: 10px;
-          }
-        }
-      `}</style>
     </div>
   );
 };

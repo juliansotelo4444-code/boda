@@ -1,45 +1,52 @@
 export const initialWeddingData = {
   couple: {
-    groom: "Julián",
     bride: "Yanet",
-    date: "2027-10-09T18:00:00",
-    venue: "Palacio San Souci / Jardines de la Reina",
-    address: "Av. Libertador 2450, San Fernando, Buenos Aires",
+    groom: "Julián",
+    date: "2027-10-09T21:00:00",
+    venue: "Ituzaingó · Buenos Aires",
+    address: "Ituzaingó, Buenos Aires",
     totalBudget: 25000000,
     currency: "ARS",
     avatarUrl: "/assets/couple.jpg",
     heroImageUrl: "/assets/hero-bg.jpg",
     rsvpDeadline: "1 de Septiembre de 2027",
     invitationMessage:
-      "Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos. Entre risas, abrazos y brindis, queremos celebrar este amor rodeados de quienes más amamos.",
-    storyHeadline: "Dos almas, un mismo camino",
+      "Love never fails. Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos.",
+    storyHeadline: "Nuestra Historia",
     storyNarrative:
-      "Lo que comenzó como una charla interminable se transformó en nuestro hogar. Después de años compartiendo sueños, viajes y mates al atardecer, decidimos dar el 'Sí' rodeados de nuestra familia y amigos del alma.",
+      "Todo empezó como empiezan las mejores historias: compartiendo los momentos simples. Entre charlas infinitas, cafés con tostadas de palta, caminatas al aire libre y escapadas a la naturaleza, descubrimos que juntos cualquier plan se vuelve nuestro lugar favorito. Con el tiempo fuimos construyendo nuestro propio equipo, acompañándonos en cada proyecto, cada meta y cada sueño que nos propusimos. En noviembre de 2026, dimos el paso de comprometernos con la certeza de querer caminar toda la vida a la par. Hoy estamos listos para celebrar este amor rodeados de las personas que más queremos. El 8 de octubre de 2027 daremos el 'sí' en el civil, y el 9 de octubre los esperamos para brindar, bailar y festejar el comienzo de nuestra próxima gran aventura: nuestra vida de casados y nuestra luna de miel en Bariloche.",
+    music: {
+      enabled: true,
+      trackTitle: "A Thousand Years (Instrumental Cello & Piano)",
+      songUrl: "/sounds/wedding-song.mp3",
+      foleyCrackUrl: "/sounds/wax-crack.mp3",
+      foleySlideUrl: "/sounds/paper-slide.mp3"
+    },
     moderatePhotosBeforePublish: false,
     moderateWishesBeforePublish: false,
     civil: {
       enabled: true,
       title: "Ceremonia Civil",
       date: "2027-10-08T11:30:00",
-      venue: "Registro Civil Central",
-      address: "Constitución 980, San Fernando, Buenos Aires",
-      mapsUrl: "https://maps.google.com/?q=Constitucion+980+San+Fernando+Buenos+Aires",
-      wazeUrl: "https://waze.com/ul?q=Constitucion+980+San+Fernando+Buenos+Aires",
+      venue: "Registro Civil de Ituzaingó",
+      address: "Ituzaingó, Buenos Aires",
+      mapsUrl: "https://maps.google.com/?q=Ituzaingo+Buenos+Aires",
+      wazeUrl: "https://waze.com/ul?q=Ituzaingo+Buenos+Aires",
       directions:
         "Les pedimos puntualidad (15 minutos antes). Al salir celebraremos la lluvia de pétalos y brindis íntimo.",
-      parking: "Estacionamiento medido en calles aledañas y playa cubierta a 100 metros sobre Constitución."
+      parking: "Estacionamiento disponible en calles aledañas."
     },
     party: {
       enabled: true,
-      title: "La Gran Fiesta",
-      date: "2027-10-09T18:00:00",
-      venue: "Palacio San Souci / Jardines de la Reina",
-      address: "Av. Libertador 2450, San Fernando, Buenos Aires",
-      mapsUrl: "https://maps.google.com/?q=Palacio+San+Souci+San+Fernando+Buenos+Aires",
-      wazeUrl: "https://waze.com/ul?q=Palacio+San+Souci+San+Fernando+Buenos+Aires",
+      title: "La Gran Fiesta (21:00 hs)",
+      date: "2027-10-09T21:00:00",
+      venue: "Ituzaingó · Buenos Aires",
+      address: "Ituzaingó, Buenos Aires",
+      mapsUrl: "https://maps.google.com/?q=Ituzaingo+Buenos+Aires",
+      wazeUrl: "https://waze.com/ul?q=Ituzaingo+Buenos+Aires",
       directions:
-        "Ingreso por el portón principal sobre Av. Libertador. Recepción al atardecer en los jardines.",
-      parking: "Estacionamiento privado gratuito dentro del predio con servicio de valet parking."
+        "Recepción 21:00 hs. Brindis, banquete y fiesta para celebrar hasta el amanecer.",
+      parking: "Estacionamiento privado gratuito con seguridad."
     },
     dressCode: {
       title: "Elegante / Formal de Noche",

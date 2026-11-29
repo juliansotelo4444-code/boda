@@ -175,10 +175,16 @@ const normalizeWeddingData = (raw) => {
     couple: {
       ...baseCouple,
       ...rawCouple,
+      bride: rawCouple.bride || baseCouple.bride,
+      groom: rawCouple.groom || baseCouple.groom,
       currency: 'ARS',
       totalBudget: (rawCouple.totalBudget && Number(rawCouple.totalBudget) > 100000)
         ? Number(rawCouple.totalBudget)
         : 25000000,
+      storyHeadline: rawCouple.storyHeadline || baseCouple.storyHeadline,
+      storyNarrative: rawCouple.storyNarrative && !rawCouple.storyNarrative.includes('Lo que comenzó')
+        ? rawCouple.storyNarrative
+        : baseCouple.storyNarrative,
       date: mergedParty.date,
       venue: mergedParty.venue,
       address: mergedParty.address,
@@ -190,6 +196,10 @@ const normalizeWeddingData = (raw) => {
       giftCbu: mergedGifts.cbu,
       giftBank: mergedGifts.bank,
       giftAccountHolder: mergedGifts.holder,
+      music: {
+        ...baseCouple.music,
+        ...(rawCouple.music || {})
+      },
     },
     guests: normalizedGuests,
     photos: normalizedPhotos,

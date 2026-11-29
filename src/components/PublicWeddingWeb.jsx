@@ -12,6 +12,8 @@ import { PublicHoneymoonBariloche } from './PublicHoneymoonBariloche';
 import { PublicLiveGallery } from './PublicLiveGallery';
 import { GuestbookSection } from './GuestbookSection';
 import { WeddingEnvelopeIntro } from './WeddingEnvelopeIntro';
+import { FloatingMusicPlayer } from './FloatingMusicPlayer';
+import { useInvitationAudio } from '../hooks/useInvitationAudio';
 
 export const PublicWeddingWeb = ({ 
   initialGuestName = '', 
@@ -28,10 +30,18 @@ export const PublicWeddingWeb = ({
   const [pinError, setPinError] = useState(false);
 
   // Nombres y datos de los novios
-  const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
+  const groom = data.couple?.groom || 'Julián';
   const heroImage = data.couple?.heroImageUrl || '/assets/hero-bg.jpg';
   const coupleAvatar = data.couple?.avatarUrl || heroImage;
+
+  // Sistema de audio unificado con Foley y música ambiental
+  const audio = useInvitationAudio({
+    songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3',
+    trackTitle: data.couple?.music?.trackTitle || `${bride} & ${groom} — Vals Nupcial en Ituzaingó`,
+    crackUrl: data.couple?.music?.foleyCrackUrl || '/sounds/wax-crack.mp3',
+    slideUrl: data.couple?.music?.foleySlideUrl || '/sounds/paper-slide.mp3'
+  });
 
   // Fechas y logística Civil y Fiesta
   const civilInfo = data.couple?.civil || {
@@ -225,6 +235,15 @@ export const PublicWeddingWeb = ({
 
   return (
     <div className="public-wedding-page animate-fade-in">
+      {/* MINI REPRODUCTOR FLOTANTE EDITORIAL */}
+      <FloatingMusicPlayer
+        isPlaying={audio.isPlaying}
+        isMuted={audio.isMuted}
+        trackTitle={audio.currentTrackTitle}
+        onTogglePlay={audio.togglePlay}
+        onToggleMute={audio.toggleMute}
+      />
+
       {/* 1. GRAN ANIMACIÓN INTERACTIVA DEL SOBRE NUPCIAL ACTIVADA POR SCROLL */}
       <WeddingEnvelopeIntro
         guestName={initialGuestName}
@@ -233,6 +252,7 @@ export const PublicWeddingWeb = ({
         civilInfo={civilInfo}
         partyInfo={partyInfo}
         quote={data.couple?.invitationMessage || data.couple?.storyHeadline}
+        audio={audio}
       />
 
       {/* 2. PORTAL EXCLUSIVO DE INVITADOS & DETALLES DEL EVENTO */}
@@ -244,6 +264,7 @@ export const PublicWeddingWeb = ({
               ✉️ Ver Sobre
             </a>
             <a href="#inicio" className="subnav-pill">Inicio</a>
+            <a href="#nuestra-historia" className="subnav-pill">Nuestra Historia</a>
             <a href="#donde-cuando" className="subnav-pill">Civil &amp; Fiesta</a>
             <a href="#itinerario" className="subnav-pill">Itinerario</a>
             <a href="#dresscode" className="subnav-pill">Dress Code</a>
@@ -347,7 +368,7 @@ export const PublicWeddingWeb = ({
       <div className="public-content-container">
 
         {/* NUESTRA HISTORIA */}
-        <section className="our-story-section card-luxury">
+        <section className="our-story-section card-luxury" id="nuestra-historia">
           <div className="story-grid">
             <div className="story-image-wrap">
               <img 
@@ -359,9 +380,9 @@ export const PublicWeddingWeb = ({
             </div>
             <div className="story-text-wrap">
               <span className="section-kicker">NUESTRA HISTORIA</span>
-              <h2 className="story-heading font-serif">Unidos para siempre</h2>
-              <p className="story-paragraph font-display">
-                "{data.story?.description || data.couple?.storyText || 'Hay momentos en la vida que son inolvidables, pero compartirlos con quienes más amamos los hace eternos. Los esperamos con el corazón abierto para brindar y bailar hasta el amanecer.'}"
+              <h2 className="story-heading font-serif">Todo empezó como empiezan las mejores historias</h2>
+              <p className="story-paragraph font-display" style={{ lineHeight: 1.85, color: '#3A282B', textAlign: 'justify' }}>
+                "{data.couple?.storyNarrative || "Todo empezó como empiezan las mejores historias: compartiendo los momentos simples. Entre charlas infinitas, cafés con tostadas de palta, caminatas al aire libre y escapadas a la naturaleza, descubrimos que juntos cualquier plan se vuelve nuestro lugar favorito. Con el tiempo fuimos construyendo nuestro propio equipo, acompañándonos en cada proyecto, cada meta y cada sueño que nos propusimos. En noviembre de 2026, dimos el paso de comprometernos con la certeza de querer caminar toda la vida a la par. Hoy estamos listos para celebrar este amor rodeados de las personas que más queremos. El 8 de octubre de 2027 daremos el 'sí' en el civil, y el 9 de octubre los esperamos para brindar, bailar y festejar el comienzo de nuestra próxima gran aventura: nuestra vida de casados y nuestra luna de miel en Bariloche."}"
               </p>
               
               <div className="wedding-details-mini">
