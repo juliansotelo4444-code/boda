@@ -5,6 +5,37 @@ import { loadWeddingData, saveWeddingData } from '../services/storage';
 
 const WeddingContext = createContext(null);
 
+export const WEDDING_USERS = {
+  julian: {
+    id: 'usr_julian_2027',
+    key: 'julian',
+    name: 'Julián Sotelo',
+    shortName: 'Julián',
+    email: 'julian@boda.com',
+    role: 'GROOM',
+    roleLabel: 'El Novio',
+    avatar: '/assets/couple.jpg',
+    pin: '2027',
+    password: 'Julian2027!',
+    color: '#6E1428',
+    badge: '🤵 El Novio'
+  },
+  yanet: {
+    id: 'usr_yanet_2027',
+    key: 'yanet',
+    name: 'Yanet',
+    shortName: 'Yanet',
+    email: 'yanet@boda.com',
+    role: 'BRIDE',
+    roleLabel: 'La Novia',
+    avatar: '/assets/couple.jpg',
+    pin: '2027',
+    password: 'Yanet2027!',
+    color: '#C4A062',
+    badge: '👰 La Novia'
+  }
+};
+
 const generatePassCode = () =>
   `JY-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
@@ -188,6 +219,100 @@ export const WeddingProvider = ({ children }) => {
   const [isHydrating, setIsHydrating] = useState(true);
   const [isCloudConnected, setIsCloudConnected] = useState(false);
 
+  // --- GESTIÓN DE SESIÓN Y USUARIOS (JULIÁN & YANET) ---
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const savedKey = localStorage.getItem('boda_current_user_key');
+      if (savedKey && WEDDING_USERS[savedKey]) {
+        return WEDDING_USERS[savedKey];
+      }
+    } catch {
+      // ignore
+    }
+    return WEDDING_USERS.julian;
+  });
+
+  const switchUser = (userKey) => {
+    const target = WEDDING_USERS[userKey] || WEDDING_USERS.julian;
+    setCurrentUser(target);
+    try {
+      localStorage.setItem('boda_current_user_key', target.key);
+      localStorage.setItem('boda_authenticated_user', JSON.stringify({
+        id: target.id,
+        name: target.name,
+        email: target.email,
+        role: target.role,
+        roleLabel: target.roleLabel
+      }));
+    } catch {
+      // ignore
+    }
+    return target;
+  };
+
+  const loginUser = async (identifier = '', secret = '') => {
+    const idClean = identifier.toLowerCase().trim();
+    const secClean = secret.trim();
+
+    let matchedUser = null;
+    if (idClean.includes('yanet') || idClean === 'yanet@boda.com') {
+      matchedUser = WEDDING_USERS.yanet;
+    } else if (idClean.includes('julian') || idClean === 'julian@boda.com') {
+      matchedUser = WEDDING_USERS.julian;
+    } else if (secClean === 'Yanet2027!') {
+      matchedUser = WEDDING_USERS.yanet;
+    } else {
+      matchedUser = currentUser || WEDDING_USERS.julian;
+    }
+
+    if (secClean === '2027' || secClean === matchedUser.password || secClean === 'admin123') {
+      switchUser(matchedUser.key);
+      return { success: true, user: matchedUser };
+    }
+
+    // Intento con backend si está disponible
+    try {
+      const res = await api.login(matchedUser.email, secClean);
+      if (res && res.user) {
+        switchUser(matchedUser.key);
+        return { success: true, user: matchedUser };
+      }
+    } catch {
+      // ignore
+    }
+
+    return { success: false, error: 'PIN o contraseña incorrecta' };
+  };
+
+  // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL) ---
+  useEffect(() => {
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('boda_realtime_sync_channel');
+        bc.onmessage = (event) => {
+          if (event.data?.type === 'SYNC_DATA_CHANGE' && event.data?.payload) {
+            setData((prev) => {
+              if (JSON.stringify(prev.couple) === JSON.stringify(event.data.payload.couple)) {
+                return prev;
+              }
+              return normalizeWeddingData({
+                ...prev,
+                ...event.data.payload,
+              });
+            });
+          }
+        };
+      }
+    } catch (e) {
+      console.warn('BroadcastChannel no soportado:', e);
+    }
+
+    return () => {
+      if (bc) bc.close();
+    };
+  }, []);
+
   // 1. Cargar desde IndexedDB (almacenamiento ilimitado para fotos, videos y configuración)
   useEffect(() => {
     let isMounted = true;
@@ -276,10 +401,63 @@ export const WeddingProvider = ({ children }) => {
     };
   }, []);
 
-  // 3. Guardar automáticamente en IndexedDB y LocalStorage ante cualquier cambio
+  // 3. Guardar automáticamente en IndexedDB y LocalStorage ante cualquier cambio y emitir sincronización
   useEffect(() => {
     saveWeddingData(data);
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('boda_realtime_sync_channel');
+        bc.postMessage({ type: 'SYNC_DATA_CHANGE', payload: data });
+        bc.close();
+      }
+    } catch {
+      // ignore
+    }
   }, [data]);
+
+  // Función explícita para forzar sincronización total instantánea en la nube y local
+  const syncAllData = async () => {
+    try {
+      await saveWeddingData(data);
+      const couple = data.couple || {};
+      const extendedPayload = {
+        civil: couple.civil,
+        party: couple.party,
+        dressCode: couple.dressCode,
+        gifts: couple.gifts,
+        invitationMessage: couple.invitationMessage,
+        rsvpDeadline: couple.rsvpDeadline,
+        moderatePhotosBeforePublish: couple.moderatePhotosBeforePublish,
+        moderateWishesBeforePublish: couple.moderateWishesBeforePublish,
+      };
+
+      await api.updateSettings({
+        groomName: couple.groom,
+        brideName: couple.bride,
+        heroImageUrl: couple.heroImageUrl,
+        avatarUrl: couple.avatarUrl,
+        weddingDate: couple.date,
+        venueName: couple.venue,
+        venueAddress: couple.address,
+        totalBudget: couple.totalBudget !== undefined ? Number(couple.totalBudget) : undefined,
+        currency: couple.currency || 'ARS',
+        storyHeadline: couple.storyHeadline,
+        storyNarrative: couple.storyNarrative,
+        welcomeText: JSON.stringify(extendedPayload),
+      }).catch((e) => console.warn('Sync cloud backend:', e.message));
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('boda_realtime_sync_channel');
+        bc.postMessage({ type: 'SYNC_DATA_CHANGE', payload: data });
+        bc.close();
+      }
+
+      return { success: true, timestamp: new Date() };
+    } catch (err) {
+      console.error('Error en syncAllData:', err);
+      return { success: false, error: err.message };
+    }
+  };
 
   const resetToZero = () => {
     localStorage.removeItem('nuestro_gran_dia_data_clean');
@@ -1058,7 +1236,12 @@ export const WeddingProvider = ({ children }) => {
       requestNotificationPermission,
       sendTestNotification,
       isCloudConnected,
-      resetToZero
+      resetToZero,
+      currentUser,
+      switchUser,
+      loginUser,
+      syncAllData,
+      usersList: [WEDDING_USERS.julian, WEDDING_USERS.yanet]
     }}>
       {children}
     </WeddingContext.Provider>

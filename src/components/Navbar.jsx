@@ -29,11 +29,15 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
     requestNotificationPermission,
     notificationPermission,
     sendTestNotification,
-    resetToZero
+    resetToZero,
+    currentUser,
+    switchUser,
+    syncAllData
   } = useWedding();
   const { toast } = useToast();
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const pendingPhotosCount = (data.photos || []).filter((p) => p.status === 'pending').length;
   const pendingWishesCount = (data.guestbook || []).filter((w) => w.status === 'pending').length;
@@ -295,6 +299,78 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
               {notificationPermission === 'granted' ? 'Alertas ON' : 'Alertas'}
             </span>
           </button>
+
+          {/* WIDGET PERFIL DE USUARIO NOVIOS */}
+          <div className="user-profile-widget" style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="action-chip-btn user-chip-btn"
+              onClick={() => setUserMenuOpen(prev => !prev)}
+              title="Cambiar usuario activo (Julián o Yanet)"
+              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'var(--burgundy-50)', borderColor: 'rgba(110, 20, 40, 0.2)' }}
+            >
+              <span>{currentUser?.key === 'yanet' ? '👰' : '🤵'}</span>
+              <strong style={{ fontSize: '0.78rem', color: 'var(--burgundy-800)' }}>{currentUser?.shortName || 'Julián'}</strong>
+            </button>
+
+            {userMenuOpen && (
+              <div className="user-dropdown-luxury animate-fade-in" style={{
+                position: 'absolute',
+                top: '110%',
+                right: 0,
+                background: '#FFFDF9',
+                border: '1px solid rgba(196, 160, 98, 0.4)',
+                boxShadow: '0 10px 28px rgba(110, 20, 40, 0.18)',
+                borderRadius: '8px',
+                padding: '0.8rem',
+                width: '240px',
+                zIndex: 1100
+              }}>
+                <div style={{ borderBottom: '1px solid rgba(196, 160, 98, 0.25)', paddingBottom: '0.6rem', marginBottom: '0.6rem' }}>
+                  <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>
+                    Sesión Activa
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem' }}>
+                    <span style={{ fontSize: '1.4rem' }}>{currentUser?.key === 'yanet' ? '👰' : '🤵'}</span>
+                    <div>
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--burgundy-900)', display: 'block' }}>{currentUser?.name}</strong>
+                      <small style={{ fontSize: '0.72rem', color: 'var(--gold-600)' }}>{currentUser?.email}</small>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <button
+                    type="button"
+                    className="btn-outline-subtle"
+                    style={{ width: '100%', justifyContent: 'flex-start', fontSize: '0.76rem', padding: '0.4rem 0.6rem', background: '#FFF' }}
+                    onClick={() => {
+                      const nextKey = currentUser?.key === 'yanet' ? 'julian' : 'yanet';
+                      switchUser(nextKey);
+                      setUserMenuOpen(false);
+                      toast.success(`Cambiado a sesión de ${nextKey === 'yanet' ? 'Yanet' : 'Julián'}`);
+                    }}
+                  >
+                    <span>{currentUser?.key === 'yanet' ? '🤵 Cambiar a Julián' : '👰 Cambiar a Yanet'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.76rem', padding: '0.4rem 0.6rem' }}
+                    onClick={async () => {
+                      setUserMenuOpen(false);
+                      const res = await syncAllData();
+                      if (res.success) toast.success('¡Sincronización total completada en vivo!');
+                      else toast.error('Error al sincronizar');
+                    }}
+                  >
+                    <span>🔄 Sincronizar Todo</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div
             className="avatar-trigger-delicate"

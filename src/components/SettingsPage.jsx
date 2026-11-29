@@ -32,10 +32,20 @@ import { useToast } from '../context/ToastContext';
 import { compressAvatar, compressHero } from '../utils/imageCompressor';
 
 export const SettingsPage = ({ onNavigateToPublic }) => {
-  const { data, updateCouple, updateHoneymoon, sendTestNotification, resetToZero } = useWedding();
+  const { 
+    data, 
+    updateCouple, 
+    updateHoneymoon, 
+    sendTestNotification, 
+    resetToZero,
+    currentUser,
+    switchUser,
+    syncAllData,
+    usersList
+  } = useWedding();
   const toast = useToast();
 
-  // Subsección activa: 'general' | 'civil' | 'party' | 'dresscode' | 'gifts' | 'honeymoon' | 'moderation' | 'backup'
+  // Subsección activa: 'general' | 'civil' | 'party' | 'dresscode' | 'gifts' | 'honeymoon' | 'moderation' | 'users' | 'backup'
   const [activeSubTab, setActiveSubTab] = useState('general');
 
   // Estado del formulario completo
@@ -117,6 +127,32 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     moderatePhotosBeforePublish: Boolean(data.couple?.moderatePhotosBeforePublish),
     moderateWishesBeforePublish: Boolean(data.couple?.moderateWishesBeforePublish)
   }));
+
+  // Sincronizar reactivamente el formulario cuando data cambia en el store
+  useEffect(() => {
+    if (data && data.couple) {
+      setFormData(prev => ({
+        ...prev,
+        groom: data.couple.groom || prev.groom,
+        bride: data.couple.bride || prev.bride,
+        heroImageUrl: data.couple.heroImageUrl || prev.heroImageUrl,
+        avatarUrl: data.couple.avatarUrl || prev.avatarUrl,
+        storyHeadline: data.couple.storyHeadline || prev.storyHeadline,
+        storyNarrative: data.couple.storyNarrative || prev.storyNarrative,
+        invitationMessage: data.couple.invitationMessage || prev.invitationMessage,
+        totalBudget: data.couple.totalBudget ?? prev.totalBudget,
+        currency: data.couple.currency || prev.currency,
+        rsvpDeadline: data.couple.rsvpDeadline || prev.rsvpDeadline,
+        civil: data.couple.civil || prev.civil,
+        party: data.couple.party || prev.party,
+        dressCode: data.couple.dressCode || prev.dressCode,
+        gifts: data.couple.gifts || prev.gifts,
+        honeymoon: data.honeymoon || prev.honeymoon,
+        moderatePhotosBeforePublish: Boolean(data.couple.moderatePhotosBeforePublish),
+        moderateWishesBeforePublish: Boolean(data.couple.moderateWishesBeforePublish)
+      }));
+    }
+  }, [data]);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -292,6 +328,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     { id: 'gifts', label: 'Regalos & Bancos', icon: Gift, desc: 'Alias, CBU, banco y titular' },
     { id: 'honeymoon', label: 'Luna de Miel', icon: Compass, desc: 'Bariloche, fechas y presupuesto' },
     { id: 'moderation', label: 'Moderación & RSVP', icon: ShieldCheck, desc: 'Privacidad y fecha límite' },
+    { id: 'users', label: 'Usuarios & Accesos', icon: User, desc: 'Perfiles de Julián y Yanet, sincronización en vivo' },
     { id: 'backup', label: 'Respaldos & Datos', icon: Database, desc: 'Copias de seguridad y estado' }
   ];
 
@@ -1248,6 +1285,173 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       />
                       <span className="slider"></span>
                     </label>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================== */}
+            {/* SECCIÓN: USUARIOS NOVIOS & SINCRONIZACIÓN TOTAL */}
+            {/* ============================================================== */}
+            {activeSubTab === 'users' && (
+              <div className="settings-card card-luxury animate-fade-in">
+                <div className="card-section-header">
+                  <div className="icon-badge-round"><User size={20} color="var(--burgundy-700)" /></div>
+                  <div>
+                    <h2 className="font-serif section-title">Usuarios Oficiales de los Novios (Julián &amp; Yanet)</h2>
+                    <p className="section-desc">Cuentas individuales de acceso con roles independientes y sincronización continua en la nube y local.</p>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+                  
+                  {/* USUARIO JULIÁN */}
+                  <div className="card-luxury" style={{
+                    padding: '1.5rem',
+                    border: currentUser?.key === 'julian' ? '2px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
+                    background: currentUser?.key === 'julian' ? 'var(--burgundy-50)' : '#FFFDF9',
+                    position: 'relative'
+                  }}>
+                    {currentUser?.key === 'julian' && (
+                      <span style={{
+                        position: 'absolute',
+                        top: '12px',
+                        right: '12px',
+                        background: 'var(--burgundy-700)',
+                        color: '#FFF',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.2rem 0.6rem',
+                        borderRadius: '999px'
+                      }}>
+                        Sesión Activa 🟢
+                      </span>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
+                      <span style={{ fontSize: '2.5rem' }}>🤵</span>
+                      <div>
+                        <h3 className="font-serif" style={{ margin: 0, color: 'var(--burgundy-900)' }}>Julián Sotelo</h3>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--gold-600)', fontWeight: 600 }}>El Novio • Administrador General</span>
+                      </div>
+                    </div>
+
+                    <div style={{ background: '#FFF', padding: '0.85rem', borderRadius: '6px', border: '1px solid rgba(196, 160, 98, 0.25)', marginBottom: '1.2rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
+                        <strong style={{ color: 'var(--burgundy-800)' }}>julian@boda.com</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Contraseña:</span>
+                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Julian2027!</code>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>PIN Rápido:</span>
+                        <strong style={{ color: 'var(--gold-600)' }}>2027</strong>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      style={{ width: '100%', justifyContent: 'center' }}
+                      onClick={() => {
+                        switchUser && switchUser('julian');
+                        toast.success('Sesión activa establecida para Julián');
+                      }}
+                    >
+                      {currentUser?.key === 'julian' ? '✓ Estás conectado como Julián' : 'Iniciar Sesión como Julián'}
+                    </button>
+                  </div>
+
+                  {/* USUARIO YANET */}
+                  <div className="card-luxury" style={{
+                    padding: '1.5rem',
+                    border: currentUser?.key === 'yanet' ? '2px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
+                    background: currentUser?.key === 'yanet' ? 'var(--burgundy-50)' : '#FFFDF9',
+                    position: 'relative'
+                  }}>
+                    {currentUser?.key === 'yanet' && (
+                      <span style={{
+                        position: 'absolute',
+                        top: '12px',
+                        right: '12px',
+                        background: 'var(--burgundy-700)',
+                        color: '#FFF',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.2rem 0.6rem',
+                        borderRadius: '999px'
+                      }}>
+                        Sesión Activa 🟢
+                      </span>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
+                      <span style={{ fontSize: '2.5rem' }}>👰</span>
+                      <div>
+                        <h3 className="font-serif" style={{ margin: 0, color: 'var(--burgundy-900)' }}>Yanet</h3>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--gold-600)', fontWeight: 600 }}>La Novia • Administradora General</span>
+                      </div>
+                    </div>
+
+                    <div style={{ background: '#FFF', padding: '0.85rem', borderRadius: '6px', border: '1px solid rgba(196, 160, 98, 0.25)', marginBottom: '1.2rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
+                        <strong style={{ color: 'var(--burgundy-800)' }}>yanet@boda.com</strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Contraseña:</span>
+                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Yanet2027!</code>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>PIN Rápido:</span>
+                        <strong style={{ color: 'var(--gold-600)' }}>2027</strong>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      style={{ width: '100%', justifyContent: 'center' }}
+                      onClick={() => {
+                        switchUser && switchUser('yanet');
+                        toast.success('Sesión activa establecida para Yanet');
+                      }}
+                    >
+                      {currentUser?.key === 'yanet' ? '✓ Estás conectada como Yanet' : 'Iniciar Sesión como Yanet'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* MOTOR DE SINCRONIZACIÓN EN TIEMPO REAL */}
+                <div className="card-luxury" style={{ padding: '1.5rem', background: 'linear-gradient(135deg, #FFFDF9 0%, #FBF6EE 100%)', border: '1px solid var(--border-gold-subtle)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.2rem' }}>
+                    <div>
+                      <h4 className="font-serif" style={{ margin: 0, color: 'var(--burgundy-900)', fontSize: '1.15rem' }}>
+                        Sincronización Total en Vivo
+                      </h4>
+                      <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)', maxWidth: '650px', lineHeight: 1.5 }}>
+                        Cualquier edición guardada se transmite al instante a la base de datos IndexedDB, LocalStorage, la nube Neon y a la invitación pública de los invitados en tiempo real.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={async () => {
+                        setIsSaving(true);
+                        const res = await syncAllData();
+                        setIsSaving(false);
+                        if (res.success) {
+                          toast.success('¡Toda la información fue sincronizada y publicada en vivo!');
+                        } else {
+                          toast.error('Error al sincronizar');
+                        }
+                      }}
+                    >
+                      <RotateCcw size={16} /> Forzar Sincronización Total Ahora
+                    </button>
                   </div>
                 </div>
               </div>

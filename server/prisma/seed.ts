@@ -6,14 +6,38 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Iniciando carga de datos iniciales (Seed) para Julián & Yanet...');
 
-  // 1. Admin User
-  const passwordHash = await bcrypt.hash('admin123', 10);
+  // 1. Usuarios Administradores (Julián & Yanet)
+  const julianPasswordHash = await bcrypt.hash('Julian2027!', 10);
+  await prisma.adminUser.upsert({
+    where: { email: 'julian@boda.com' },
+    update: { passwordHash: julianPasswordHash, name: 'Julián Sotelo', role: 'ADMIN' },
+    create: {
+      email: 'julian@boda.com',
+      passwordHash: julianPasswordHash,
+      name: 'Julián Sotelo',
+      role: 'ADMIN',
+    },
+  });
+
+  const yanetPasswordHash = await bcrypt.hash('Yanet2027!', 10);
+  await prisma.adminUser.upsert({
+    where: { email: 'yanet@boda.com' },
+    update: { passwordHash: yanetPasswordHash, name: 'Yanet', role: 'ADMIN' },
+    create: {
+      email: 'yanet@boda.com',
+      passwordHash: yanetPasswordHash,
+      name: 'Yanet',
+      role: 'ADMIN',
+    },
+  });
+
+  const adminPasswordHash = await bcrypt.hash('admin123', 10);
   await prisma.adminUser.upsert({
     where: { email: 'admin@boda.com' },
     update: {},
     create: {
       email: 'admin@boda.com',
-      passwordHash,
+      passwordHash: adminPasswordHash,
       name: 'Julián & Yanet',
       role: 'ADMIN',
     },

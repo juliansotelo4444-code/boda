@@ -5,12 +5,38 @@ export const WeddingEnvelopeIntro = ({
   guestName = '', 
   groom = 'Julián', 
   bride = 'Yanet',
+  civilInfo,
+  partyInfo,
+  quote,
   onEnvelopeOpened
 }) => {
   const containerRef = useRef(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isFullyOpened, setIsFullyOpened] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+
+  // Formateador dinámico y elegante de fechas según los datos editables reales
+  const formatEventDate = (dateStr, fallback) => {
+    if (!dateStr) return fallback;
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return fallback;
+      const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      return `${days[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]}`;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const civilDayFormatted = formatEventDate(civilInfo?.date, 'Viernes 8 de Octubre');
+  const civilHour = civilInfo?.time || '11:30 hs';
+  const partyDayFormatted = formatEventDate(partyInfo?.date, 'Sábado 9 de Octubre');
+  const partyHour = partyInfo?.time || '18:00 hs';
+  const venueLocation = partyInfo?.venue 
+    ? `${partyInfo.venue}${partyInfo.address ? ` • ${partyInfo.address}` : ''}`
+    : 'Palacio San Souci • Victoria, Buenos Aires';
+  const romanticQuote = quote || "Hay momentos que soñamos toda la vida, y compartirlos con vos los hace inolvidables.";
 
   // Escuchar el scroll dentro del track del sobre
   useEffect(() => {
@@ -160,25 +186,25 @@ export const WeddingEnvelopeIntro = ({
                   <h3 className="letter-names font-serif">{groom} &amp; {bride}</h3>
                   <div className="letter-ornament">✦ &nbsp; 💍 &nbsp; ✦</div>
                   <p className="letter-quote font-display">
-                    "Hay momentos que soñamos toda la vida, y compartirlos con vos los hace inolvidables."
+                    "{romanticQuote}"
                   </p>
 
                   <div className="letter-dual-dates-card">
                     <div className="date-item">
                       <span className="date-type">CIVIL</span>
-                      <strong className="date-day">Viernes 8 de Octubre</strong>
-                      <span className="date-hour">11:30 hs</span>
+                      <strong className="date-day">{civilDayFormatted}</strong>
+                      <span className="date-hour">{civilHour}</span>
                     </div>
                     <div className="date-divider-dot">💍</div>
                     <div className="date-item">
                       <span className="date-type">GRAN FIESTA</span>
-                      <strong className="date-day">Sábado 9 de Octubre</strong>
-                      <span className="date-hour">18:00 hs</span>
+                      <strong className="date-day">{partyDayFormatted}</strong>
+                      <span className="date-hour">{partyHour}</span>
                     </div>
                   </div>
 
                   <p className="letter-venue-location font-serif">
-                    Palacio San Souci &bull; Victoria, Buenos Aires
+                    {venueLocation}
                   </p>
                 </div>
 

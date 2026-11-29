@@ -19,7 +19,7 @@ export const PublicWeddingWeb = ({
   onNavigateToAlbum,
   onAdminAccess
 }) => {
-  const { data, addGuest, addSong, voteSong } = useWedding();
+  const { data, addGuest, addSong, voteSong, switchUser, currentUser } = useWedding();
   const toast = useToast();
 
   // Modal de clave para ingresar al panel de los novios
@@ -230,6 +230,9 @@ export const PublicWeddingWeb = ({
         guestName={initialGuestName}
         groom={groom}
         bride={bride}
+        civilInfo={civilInfo}
+        partyInfo={partyInfo}
+        quote={data.couple?.invitationMessage || data.couple?.storyHeadline}
       />
 
       {/* 2. PORTAL EXCLUSIVO DE INVITADOS & DETALLES DEL EVENTO */}
@@ -949,22 +952,89 @@ export const PublicWeddingWeb = ({
                 Este acceso es exclusivo para que <strong>Julián &amp; Yanet</strong> administren invitados, mesas, pagos y la configuración general.
               </p>
 
+              {/* ACCESO RÁPIDO SEGÚN USUARIO NOVIOS */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.4rem' }}>
+                <button
+                  type="button"
+                  className="btn-outline-subtle"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.8rem 0.5rem',
+                    borderRadius: '8px',
+                    borderColor: 'rgba(110, 20, 40, 0.3)',
+                    background: 'var(--surface-card-subtle)',
+                    cursor: 'pointer'
+                  }}
+                  onClick={() => {
+                    switchUser && switchUser('julian');
+                    setShowAdminPinModal(false);
+                    onAdminAccess();
+                    toast && toast.success('¡Bienvenido, Julián! Sesión sincronizada.');
+                  }}
+                >
+                  <span style={{ fontSize: '1.5rem', marginBottom: '0.2rem' }}>🤵</span>
+                  <strong style={{ fontSize: '0.82rem', color: 'var(--burgundy-800)' }}>Soy Julián</strong>
+                  <small style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>El Novio (Admin)</small>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-outline-subtle"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.8rem 0.5rem',
+                    borderRadius: '8px',
+                    borderColor: 'rgba(196, 160, 98, 0.4)',
+                    background: 'var(--surface-card-subtle)',
+                    cursor: 'pointer'
+                  }}
+                  onClick={() => {
+                    switchUser && switchUser('yanet');
+                    setShowAdminPinModal(false);
+                    onAdminAccess();
+                    toast && toast.success('¡Bienvenida, Yanet! Sesión sincronizada.');
+                  }}
+                >
+                  <span style={{ fontSize: '1.5rem', marginBottom: '0.2rem' }}>👰</span>
+                  <strong style={{ fontSize: '0.82rem', color: 'var(--burgundy-800)' }}>Soy Yanet</strong>
+                  <small style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>La Novia (Admin)</small>
+                </button>
+              </div>
+
+              <div style={{ textAlign: 'center', margin: '0.8rem 0', position: 'relative' }}>
+                <span style={{ background: '#FFFDF9', padding: '0 0.8rem', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  O ingresa con PIN maestro de 4 dígitos (2027)
+                </span>
+              </div>
+
               <form 
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!adminPinInput.trim() || adminPinInput.trim() === '2027') {
+                  const val = adminPinInput.trim();
+                  if (!val || val === '2027' || val === 'Julian2027!' || val === 'admin123') {
+                    switchUser && switchUser('julian');
                     setShowAdminPinModal(false);
                     onAdminAccess();
+                    toast && toast.success('¡Acceso concedido al panel!');
+                  } else if (val === 'Yanet2027!') {
+                    switchUser && switchUser('yanet');
+                    setShowAdminPinModal(false);
+                    onAdminAccess();
+                    toast && toast.success('¡Bienvenida, Yanet!');
                   } else {
                     setPinError(true);
                   }
                 }}
               >
                 <div className="form-group">
-                  <label>PIN de Acceso de los Novios (por defecto: 2027)</label>
+                  <label>PIN de Acceso (por defecto: 2027)</label>
                   <input
                     type="password"
-                    placeholder="Ingresa clave de 4 dígitos"
+                    placeholder="Ingresa 2027"
                     value={adminPinInput}
                     onChange={(e) => {
                       setAdminPinInput(e.target.value);
@@ -974,7 +1044,7 @@ export const PublicWeddingWeb = ({
                   />
                   {pinError && (
                     <span style={{ display: 'block', fontSize: '0.78rem', color: '#DC2626', marginTop: '0.35rem' }}>
-                      PIN incorrecto. Intenta con 2027.
+                      PIN incorrecto. El PIN por defecto es 2027.
                     </span>
                   )}
                 </div>
@@ -988,7 +1058,7 @@ export const PublicWeddingWeb = ({
                     Seguir en la Invitación
                   </button>
                   <button type="submit" className="btn-primary">
-                    Ingresar al Panel
+                    Ingresar con Clave
                   </button>
                 </div>
               </form>

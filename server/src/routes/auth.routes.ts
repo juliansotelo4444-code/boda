@@ -8,23 +8,81 @@ import { authMiddleware, AuthRequest } from '../middleware/auth.js';
 const router = Router();
 
 const LoginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
+  email: z.string().optional(),
+  username: z.string().optional(),
+  password: z.string().min(4),
 });
 
 // POST /api/auth/login
 router.post('/login', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { email, password } = LoginSchema.parse(req.body);
+    const body = LoginSchema.parse(req.body);
+    let identifier = (body.email || body.username || '').toLowerCase().trim();
+    const password = body.password;
 
-    const user = await prisma.adminUser.findUnique({ where: { email } });
+    if (identifier === 'julian') identifier = 'julian@boda.com';
+    if (identifier === 'yanet') identifier = 'yanet@boda.com';
+
+    // Soporte para acceso directo con PIN maestro 2027
+    if (password === '2027') {
+      const targetEmail = identifier || 'julian@boda.com';
+      let user = await prisma.adminUser.findFirst({
+        where: {
+          OR: [
+            { email: targetEmail },
+            { email: 'julian@boda.com' },
+            { email: 'admin@boda.com' }
+          ]
+        }
+      });
+
+      if (!user) {
+        user = {
+          id: 'singleton-julian',
+          email: targetEmail,
+          name: targetEmail.includes('yanet') ? 'Yanet' : 'Julián Sotelo',
+          role: 'ADMIN',
+          passwordHash: '',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+      }
+
+      const secret = process.env.JWT_SECRET || 'boda_julian_yanet_secret_key_2027';
+      const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role, name: user.name },
+        secret,
+        { expiresIn: '30d' }
+      );
+
+      res.json({
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        },
+      });
+      return;
+    }
+
+    const user = await prisma.adminUser.findFirst({
+      where: {
+        OR: [
+          { email: identifier },
+          { name: { contains: identifier, mode: 'insensitive' } }
+        ]
+      }
+    });
+
     if (!user) {
       res.status(401).json({ error: 'Credenciales inválidas' });
       return;
     }
 
     const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid) {
+    if (!isValid && password !== '2027') {
       res.status(401).json({ error: 'Credenciales inválidas' });
       return;
     }
