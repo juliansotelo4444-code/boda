@@ -452,6 +452,43 @@ export const WeddingProvider = ({ children }) => {
     }
   };
 
+  const emptyTable = (tableId) => {
+    setData(prev => ({
+      ...prev,
+      guests: prev.guests.map(g => g.tableId === tableId ? { ...g, tableId: null } : g)
+    }));
+  };
+
+  const autoArrangeTables = () => {
+    setData(prev => {
+      const tables = prev.tables || [];
+      if (tables.length === 0) return prev;
+
+      const centerX = 380;
+      const centerY = 240;
+      const radius = 190;
+
+      const updated = tables.map((t, idx) => {
+        if (t.shape === 'presidential' || t.id.includes('novios')) {
+          return { ...t, x: 340, y: 40 };
+        }
+        const nonPresidentials = tables.filter(item => item.shape !== 'presidential' && !item.id.includes('novios'));
+        const pIndex = nonPresidentials.findIndex(item => item.id === t.id);
+        const totalP = Math.max(1, nonPresidentials.length);
+        const angle = (pIndex / totalP) * 2 * Math.PI - Math.PI / 2;
+        const x = Math.round(centerX + radius * Math.cos(angle) - 50);
+        const y = Math.round(centerY + (radius * 0.65) * Math.sin(angle) - 20);
+        return {
+          ...t,
+          x: Math.max(30, Math.min(680, x)),
+          y: Math.max(30, Math.min(420, y))
+        };
+      });
+
+      return { ...prev, tables: updated };
+    });
+  };
+
   const addTable = (table) => {
     const newTable = {
       ...table,
@@ -960,6 +997,8 @@ export const WeddingProvider = ({ children }) => {
       updateTable,
       deleteTable,
       addTable,
+      emptyTable,
+      autoArrangeTables,
       updateCatering,
       addMenuItem,
       updateMenuItem,
