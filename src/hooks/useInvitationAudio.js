@@ -3,15 +3,16 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 /**
  * useInvitationAudio
  * Sistema de audio unificado para la experiencia nupcial de Yanet & Julián.
- * - Desbloqueo seguro de AudioContext según políticas de autoplay en navegadores móviles y desktop.
- * - Efectos Foley realistas (quiebre de lacre y deslizamiento de papel) con síntesis Web Audio de respaldo
- *   en caso de ausencia o fallo de archivos MP3.
- * - Música ambiental con fade-in suave de 2 segundos hasta 0.35 de volumen en bucle.
- * - Mini reproductor flotante sincronizado (play/pause, mute, giro de vinilo).
+ * - Cumple políticas de autoplay: se desbloquea en el primer pointerdown/touchstart/keydown
+ *   o al pulsar "Abrir con un Clic", sin errores en consola.
+ * - Efectos Foley de disparo único por scroll (useRef):
+ *   * 15%: quiebre de lacre (/sounds/wax-crack.mp3, vol 0.25) + fallback Web Audio.
+ *   * 55%: deslizamiento de papel (/sounds/paper-slide.mp3, vol 0.22) + fallback Web Audio.
+ * - Música ambiental (85% del scroll o fin de clic): fade-in de 2s hasta 0.35 en bucle.
  */
 export const useInvitationAudio = ({
   songUrl = '/sounds/wedding-song.mp3',
-  trackTitle = 'Yanet & Julián — Vals Nupcial en Ituzaingó',
+  trackTitle = 'Die With A Smile — Lady Gaga & Bruno Mars',
   crackUrl = '/sounds/wax-crack.mp3',
   slideUrl = '/sounds/paper-slide.mp3',
   autoPlayThreshold = 0.85
@@ -27,14 +28,21 @@ export const useInvitationAudio = ({
   const synthPadGainRef = useRef(null);
   const synthIntervalRef = useRef(null);
 
-  // Guards para que el foley se dispare exactamente 1 vez durante el scroll
+  // Refs estables para evitar re-ejecutar efectos y romper reproducción al desbloquear
+  const isMutedRef = useRef(false);
+  const isUnlockedRef = useRef(false);
+  const pendingMusicOnUnlockRef = useRef(false);
   const hasPlayedCrackRef = useRef(false);
   const hasPlayedSlideRef = useRef(false);
   const hasStartedMusicRef = useRef(false);
   const fadeInTimerRef = useRef(null);
 
-  // Inicializar o reanudar el AudioContext nativo
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
   const getAudioContext = useCallback(() => {
+    if (typeof window === 'undefined') return null;
     if (!audioCtxRef.current) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
@@ -47,89 +55,76 @@ export const useInvitationAudio = ({
     return audioCtxRef.current;
   }, []);
 
-  // Desbloqueo de audio en el primer gesto de usuario
-  const unlockAudio = useCallback(() => {
-    if (isUnlocked) return;
-    try {
-      const ctx = getAudioContext();
-      if (ctx && ctx.state === 'suspended') {
-        ctx.resume();
-      }
-      setIsUnlocked(true);
-    } catch {
-      // Ignorar restricciones si el navegador aún no permite interacción
-    }
-  }, [getAudioContext, isUnlocked]);
-
-  // SÍNTESIS WEB AUDIO: Quiebre de lacre orgánico (Snap & Crack de cera dura)
+  // Síntesis Web Audio de respaldo: quiebre orgánico de lacre
   const synthWaxCrack = useCallback(() => {
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
-      if (!ctx) return;
+      if (!ctx || ctx.state === 'suspended') return;
       const t = ctx.currentTime;
 
-      // 1. Ruido blanco filtrado de ruptura súbita
-      const bufferSize = ctx.sampleRate * 0.12; // 120ms
+      const bufferSize = Math.floor(ctx.sampleRate * 0.14);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
         data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
       }
+
       const noise = ctx.createBufferSource();
       noise.buffer = buffer;
 
       const bandpass = ctx.createBiquadFilter();
       bandpass.type = 'bandpass';
-      bandpass.frequency.setValueAtTime(2200, t);
-      bandpass.Q.setValueAtTime(3.5, t);
+      bandpass.frequency.setValueAtTime(2100, t);
+      bandpass.Q.setValueAtTime(3.2, t);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(isMuted ? 0 : 0.28, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      gain.gain.setValueAtTime(0.25, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
 
       noise.connect(bandpass);
       bandpass.connect(gain);
       gain.connect(ctx.destination);
       noise.start(t);
 
-      // 2. Pop tonal resonante de la cera quebrándose
       const osc = ctx.createOscillator();
       const oscGain = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(320, t);
-      osc.frequency.exponentialRampToValueAtTime(60, t + 0.08);
-
-      oscGain.gain.setValueAtTime(isMuted ? 0 : 0.22, t);
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(65, t + 0.08);
+      oscGain.gain.setValueAtTime(0.18, t);
       oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
 
       osc.connect(oscGain);
       oscGain.connect(ctx.destination);
       osc.start(t);
       osc.stop(t + 0.08);
-    } catch (e) {
-      // Fallback silencioso sin advertencias
+    } catch {
+      // Fallback silencioso
     }
-  }, [getAudioContext, isMuted]);
+  }, [getAudioContext]);
 
-  // SÍNTESIS WEB AUDIO: Fricción y deslizamiento de papel de algodón (Paper Slide)
+  // Síntesis Web Audio de respaldo: deslizamiento de papel
   const synthPaperSlide = useCallback(() => {
+    if (isMutedRef.current) return;
     try {
       const ctx = getAudioContext();
-      if (!ctx) return;
+      if (!ctx || ctx.state === 'suspended') return;
       const t = ctx.currentTime;
-      const duration = 0.35; // 350ms de deslizamiento sedoso
-      const bufferSize = ctx.sampleRate * duration;
+      const duration = 0.38;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
 
-      // Ruido rosa/suave con envolvente sedosa
-      let b0 = 0, b1 = 0, b2 = 0;
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
       for (let i = 0; i < bufferSize; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99 * b0 + white * 0.05;
         b1 = 0.95 * b1 + white * 0.1;
         b2 = 0.85 * b2 + white * 0.2;
-        data[i] = (b0 + b1 + b2) * 0.4;
+        data[i] = (b0 + b1 + b2) * 0.36;
       }
 
       const noise = ctx.createBufferSource();
@@ -137,82 +132,22 @@ export const useInvitationAudio = ({
 
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1400, t);
-      filter.frequency.linearRampToValueAtTime(900, t + duration);
+      filter.frequency.setValueAtTime(1350, t);
+      filter.frequency.linearRampToValueAtTime(850, t + duration);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(isMuted ? 0 : 0.22, t + 0.1);
+      gain.gain.linearRampToValueAtTime(0.22, t + 0.1);
       gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
 
       noise.connect(filter);
       filter.connect(gain);
       gain.connect(ctx.destination);
       noise.start(t);
-    } catch (e) {
+    } catch {
       // Fallback silencioso
     }
-  }, [getAudioContext, isMuted]);
-
-  // SÍNTESIS WEB AUDIO: Música ambiental romántica (Pad etéreo de cuerdas) en caso de no contar con archivo MP3
-  const startSynthAmbient = useCallback(() => {
-    try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      if (synthIntervalRef.current) return;
-
-      const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
-      masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : 0.18, ctx.currentTime + 2.0);
-      masterGain.connect(ctx.destination);
-      synthPadGainRef.current = masterGain;
-
-      // Acordes cálidos en F Mayor / D menor (F3, A3, C4, E4)
-      const chordNotes = [
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [146.83, 220.00, 261.63, 349.23], // Dm7
-        [130.81, 196.00, 246.94, 329.63], // Cmaj / G
-        [174.61, 261.63, 329.63, 392.00]  // Fmaj9
-      ];
-      let chordIndex = 0;
-
-      const playChord = () => {
-        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') return;
-        const currentChord = chordNotes[chordIndex % chordNotes.length];
-        chordIndex++;
-        const now = audioCtxRef.current.currentTime;
-
-        currentChord.forEach((freq, idx) => {
-          const osc = audioCtxRef.current.createOscillator();
-          const noteGain = audioCtxRef.current.createGain();
-          const filter = audioCtxRef.current.createBiquadFilter();
-
-          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-
-          // Filtro cálido de terciopelo
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(650, now);
-
-          noteGain.gain.setValueAtTime(0.001, now);
-          noteGain.gain.linearRampToValueAtTime(0.08 / (idx + 1), now + 1.2);
-          noteGain.gain.exponentialRampToValueAtTime(0.001, now + 4.8);
-
-          osc.connect(filter);
-          filter.connect(noteGain);
-          noteGain.connect(masterGain);
-
-          osc.start(now);
-          osc.stop(now + 5.0);
-        });
-      };
-
-      playChord();
-      synthIntervalRef.current = setInterval(playChord, 4200);
-    } catch {
-      // ignore
-    }
-  }, [getAudioContext, isMuted]);
+  }, [getAudioContext]);
 
   const stopSynthAmbient = useCallback(() => {
     if (synthIntervalRef.current) {
@@ -222,47 +157,69 @@ export const useInvitationAudio = ({
     if (synthPadGainRef.current && audioCtxRef.current) {
       try {
         const t = audioCtxRef.current.currentTime;
-        synthPadGainRef.current.gain.linearRampToValueAtTime(0.001, t + 0.8);
+        synthPadGainRef.current.gain.cancelScheduledValues(t);
+        synthPadGainRef.current.gain.linearRampToValueAtTime(0.0001, t + 0.45);
       } catch {
         // ignore
       }
     }
   }, []);
 
-  // DISPARADORES FOLEY ÚNICOS (Ref-guarded)
-  const playCrackSound = useCallback(() => {
-    if (hasPlayedCrackRef.current || isMuted) return;
-    hasPlayedCrackRef.current = true;
-    unlockAudio();
+  // Arpegio cálido Web Audio de respaldo por si el archivo remoto falla
+  const startSynthAmbient = useCallback(() => {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx || synthIntervalRef.current) return;
 
-    if (crackAudioRef.current) {
-      crackAudioRef.current.currentTime = 0;
-      crackAudioRef.current.volume = 0.25;
-      crackAudioRef.current.play().catch(() => synthWaxCrack());
-    } else {
-      synthWaxCrack();
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      masterGain.gain.linearRampToValueAtTime(isMutedRef.current ? 0 : 0.16, ctx.currentTime + 2.0);
+      masterGain.connect(ctx.destination);
+      synthPadGainRef.current = masterGain;
+
+      const chords = [
+        [174.61, 261.63, 329.63, 440.0],
+        [146.83, 220.0, 329.63, 349.23],
+        [233.08, 349.23, 440.0, 587.33],
+        [130.81, 196.0, 293.66, 392.0]
+      ];
+      let stepIdx = 0;
+
+      const playArpeggio = () => {
+        if (!audioCtxRef.current || audioCtxRef.current.state !== 'running') return;
+        const chord = chords[stepIdx % chords.length];
+        stepIdx++;
+        const now = audioCtxRef.current.currentTime;
+
+        chord.forEach((freq, idx) => {
+          const start = now + idx * 0.48;
+          const osc = audioCtxRef.current.createOscillator();
+          const noteGain = audioCtxRef.current.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          noteGain.gain.setValueAtTime(0.0001, start);
+          noteGain.gain.linearRampToValueAtTime(0.09, start + 0.04);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, start + 2.8);
+
+          osc.connect(noteGain);
+          noteGain.connect(masterGain);
+          osc.start(start);
+          osc.stop(start + 2.9);
+        });
+      };
+
+      playArpeggio();
+      synthIntervalRef.current = setInterval(playArpeggio, 3600);
+    } catch {
+      // ignore
     }
-  }, [isMuted, synthWaxCrack, unlockAudio]);
+  }, [getAudioContext]);
 
-  const playSlideSound = useCallback(() => {
-    if (hasPlayedSlideRef.current || isMuted) return;
-    hasPlayedSlideRef.current = true;
-    unlockAudio();
-
-    if (slideAudioRef.current) {
-      slideAudioRef.current.currentTime = 0;
-      slideAudioRef.current.volume = 0.22;
-      slideAudioRef.current.play().catch(() => synthPaperSlide());
-    } else {
-      synthPaperSlide();
-    }
-  }, [isMuted, synthPaperSlide, unlockAudio]);
-
-  // INICIO DE MÚSICA AMBIENTAL CON FADE-IN DE 2 SEGUNDOS
   const startMusic = useCallback(() => {
     if (hasStartedMusicRef.current) return;
     hasStartedMusicRef.current = true;
-    unlockAudio();
+    pendingMusicOnUnlockRef.current = false;
 
     const music = musicAudioRef.current;
     if (music) {
@@ -273,36 +230,113 @@ export const useInvitationAudio = ({
         playPromise
           .then(() => {
             setIsPlaying(true);
-            // Fade-in suave de 2 segundos hasta 0.35 de volumen
-            let vol = 0;
-            const targetVol = isMuted ? 0 : 0.35;
-            const step = targetVol / 20; // 20 pasos de 100ms = 2000ms
             if (fadeInTimerRef.current) clearInterval(fadeInTimerRef.current);
+
+            const targetMax = 0.35;
+            const steps = 20; // 20 x 100ms = 2 segundos de fade-in
+            let stepCount = 0;
+
             fadeInTimerRef.current = setInterval(() => {
-              vol += step;
-              if (vol >= targetVol) {
-                music.volume = targetVol;
+              stepCount += 1;
+              if (!musicAudioRef.current || musicAudioRef.current.paused) {
                 clearInterval(fadeInTimerRef.current);
-              } else {
-                music.volume = vol;
+                fadeInTimerRef.current = null;
+                return;
+              }
+              const nextVol = isMutedRef.current
+                ? 0
+                : Math.min(targetMax, (targetMax * stepCount) / steps);
+              musicAudioRef.current.volume = nextVol;
+
+              if (stepCount >= steps) {
+                clearInterval(fadeInTimerRef.current);
+                fadeInTimerRef.current = null;
               }
             }, 100);
           })
-          .catch(() => {
-            // Si el archivo mp3 no existe o es bloqueado, activar el ambient sintetizado
-            setIsPlaying(true);
-            startSynthAmbient();
+          .catch((err) => {
+            if (err && err.name === 'NotAllowedError') {
+              // Autoplay bloqueado antes de interacción: programar para el primer gesto sin error en consola
+              hasStartedMusicRef.current = false;
+              pendingMusicOnUnlockRef.current = true;
+              return;
+            }
+            // Error de carga de archivo: fallback suave a síntesis Web Audio si ya está desbloqueado
+            if (isUnlockedRef.current) {
+              setIsPlaying(true);
+              startSynthAmbient();
+            } else {
+              hasStartedMusicRef.current = false;
+              pendingMusicOnUnlockRef.current = true;
+            }
           });
       }
-    } else {
+    } else if (isUnlockedRef.current) {
       setIsPlaying(true);
       startSynthAmbient();
+    } else {
+      hasStartedMusicRef.current = false;
+      pendingMusicOnUnlockRef.current = true;
     }
-  }, [isMuted, startSynthAmbient, unlockAudio]);
+  }, [startSynthAmbient]);
+
+  const unlockAudio = useCallback(() => {
+    if (!isUnlockedRef.current) {
+      try {
+        getAudioContext();
+        isUnlockedRef.current = true;
+        setIsUnlocked(true);
+      } catch {
+        // ignore
+      }
+    }
+    if (pendingMusicOnUnlockRef.current && !hasStartedMusicRef.current) {
+      pendingMusicOnUnlockRef.current = false;
+      startMusic();
+    }
+  }, [getAudioContext, startMusic]);
+
+  // Efecto Foley 1: Ruptura de lacre (15% del scroll, disparo único)
+  const playCrackSound = useCallback(() => {
+    if (hasPlayedCrackRef.current || isMutedRef.current) return;
+    hasPlayedCrackRef.current = true;
+
+    const crack = crackAudioRef.current;
+    if (crack) {
+      crack.currentTime = 0;
+      crack.volume = 0.25;
+      crack.play().catch(() => {
+        synthWaxCrack();
+      });
+    } else {
+      synthWaxCrack();
+    }
+  }, [synthWaxCrack]);
+
+  // Efecto Foley 2: Deslizamiento de papel (55% del scroll, disparo único)
+  const playSlideSound = useCallback(() => {
+    if (hasPlayedSlideRef.current || isMutedRef.current) return;
+    hasPlayedSlideRef.current = true;
+
+    const slide = slideAudioRef.current;
+    if (slide) {
+      slide.currentTime = 0;
+      slide.volume = 0.22;
+      slide.play().catch(() => {
+        synthPaperSlide();
+      });
+    } else {
+      synthPaperSlide();
+    }
+  }, [synthPaperSlide]);
 
   const stopMusic = useCallback(() => {
     setIsPlaying(false);
-    if (fadeInTimerRef.current) clearInterval(fadeInTimerRef.current);
+    pendingMusicOnUnlockRef.current = false;
+    if (fadeInTimerRef.current) {
+      clearInterval(fadeInTimerRef.current);
+      fadeInTimerRef.current = null;
+    }
     if (musicAudioRef.current) {
       musicAudioRef.current.pause();
     }
@@ -322,12 +356,17 @@ export const useInvitationAudio = ({
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
       const next = !prev;
+      isMutedRef.current = next;
       if (musicAudioRef.current) {
         musicAudioRef.current.volume = next ? 0 : 0.35;
       }
       if (synthPadGainRef.current && audioCtxRef.current) {
         try {
-          synthPadGainRef.current.gain.setValueAtTime(next ? 0 : 0.18, audioCtxRef.current.currentTime);
+          synthPadGainRef.current.gain.setTargetAtTime(
+            next ? 0 : 0.16,
+            audioCtxRef.current.currentTime,
+            0.05
+          );
         } catch {
           // ignore
         }
@@ -336,23 +375,22 @@ export const useInvitationAudio = ({
     });
   }, []);
 
-  // Monitor de scroll para disparar foley y música
-  const handleScrollProgress = useCallback((progress) => {
-    // Al 15% del scroll: ruptura de lacre
-    if (progress >= 0.15 && !hasPlayedCrackRef.current) {
-      playCrackSound();
-    }
-    // Al 55% del scroll: deslizamiento de papel
-    if (progress >= 0.55 && !hasPlayedSlideRef.current) {
-      playSlideSound();
-    }
-    // Al 85% del scroll: música de bodas
-    if (progress >= autoPlayThreshold && !hasStartedMusicRef.current) {
-      startMusic();
-    }
-  }, [autoPlayThreshold, playCrackSound, playSlideSound, startMusic]);
+  const handleScrollProgress = useCallback(
+    (progress) => {
+      if (progress >= 0.15 && !hasPlayedCrackRef.current) {
+        playCrackSound();
+      }
+      if (progress >= 0.55 && !hasPlayedSlideRef.current) {
+        playSlideSound();
+      }
+      if (progress >= autoPlayThreshold && !hasStartedMusicRef.current) {
+        startMusic();
+      }
+    },
+    [autoPlayThreshold, playCrackSound, playSlideSound, startMusic]
+  );
 
-  // Instanciar elementos de audio HTML de fondo
+  // Instanciar los elementos HTMLAudio solo cuando cambian las URLs de audio
   useEffect(() => {
     try {
       const music = new Audio(songUrl);
@@ -368,10 +406,24 @@ export const useInvitationAudio = ({
       slide.preload = 'auto';
       slideAudioRef.current = slide;
     } catch {
-      // Entornos sin soporte de Audio nativo
+      // Navegador sin soporte Audio nativo
     }
 
-    // Escuchar el primer gesto global para desbloquear audio
+    return () => {
+      if (fadeInTimerRef.current) {
+        clearInterval(fadeInTimerRef.current);
+        fadeInTimerRef.current = null;
+      }
+      stopSynthAmbient();
+      if (musicAudioRef.current) {
+        musicAudioRef.current.pause();
+        musicAudioRef.current = null;
+      }
+    };
+  }, [crackUrl, slideUrl, songUrl, stopSynthAmbient]);
+
+  // Listeners globales de primer gesto para desbloqueo de audio
+  useEffect(() => {
     const handleFirstGesture = () => {
       unlockAudio();
       window.removeEventListener('pointerdown', handleFirstGesture);
@@ -387,14 +439,8 @@ export const useInvitationAudio = ({
       window.removeEventListener('pointerdown', handleFirstGesture);
       window.removeEventListener('touchstart', handleFirstGesture);
       window.removeEventListener('keydown', handleFirstGesture);
-      if (fadeInTimerRef.current) clearInterval(fadeInTimerRef.current);
-      if (synthIntervalRef.current) clearInterval(synthIntervalRef.current);
-      if (musicAudioRef.current) {
-        musicAudioRef.current.pause();
-        musicAudioRef.current = null;
-      }
     };
-  }, [crackUrl, slideUrl, songUrl, unlockAudio]);
+  }, [unlockAudio]);
 
   return {
     isPlaying,

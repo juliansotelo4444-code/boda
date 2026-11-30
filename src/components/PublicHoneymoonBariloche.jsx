@@ -40,10 +40,10 @@ export const PublicHoneymoonBariloche = () => {
   const honeymoon = data.honeymoon || {};
   const experiences = honeymoon.experiences || [];
   const gifts = data.couple?.gifts || {};
-  const alias = gifts.alias || data.couple?.giftAlias || 'BODA.JULIAN.YANET';
+  const alias = gifts.alias || data.couple?.giftAlias || 'BODA.YANET.JULIAN';
   const cbu = gifts.cbu || data.couple?.giftCbu || '0000003100012345678901';
   const bank = gifts.bank || data.couple?.giftBank || 'Banco Santander';
-  const holder = gifts.holder || data.couple?.giftAccountHolder || 'Julián Sotelo & Yanet';
+  const holder = gifts.holder || data.couple?.giftAccountHolder || 'Yanet & Julián Sotelo';
 
   const copyValue = (text, fieldKey, label) => {
     navigator.clipboard.writeText(text);

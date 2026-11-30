@@ -1,0 +1,843 @@
+/* ==========================================================================
+   SOBRE NUPCIAL EDITORIAL & TARJETA ALGODÓN - YANET & JULIÁN
+   Paleta estricta: Champagne (#F6EFE6 / #EFE5D8), Bordó (#5B1322), Terracota (#B86B58)
+   Cero colores dorados ni amarillos metálicos.
+   ========================================================================== */
+
+.envelope-scroll-track {
+  position: relative;
+  width: 100%;
+  height: 300vh;
+  background-color: #F6EFE6;
+}
+
+.envelope-sticky-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background-color: #F6EFE6;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, #FCF9F5 0%, #F6EFE6 55%, #EAE0D2 100%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Textura real de papel algodón (#F6EFE6) con ruido orgánico feTurbulence */
+.cotton-fiber-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cotton-grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cotton-grain)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Encabezado superior editorial */
+.envelope-top-header {
+  position: relative;
+  z-index: 25;
+  text-align: center;
+  margin-bottom: 20px;
+  will-change: transform, opacity;
+  padding-top: 8px;
+}
+
+.envelope-kicker {
+  display: block;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #B86B58;
+  margin: 0 0 6px 0;
+}
+
+.envelope-couple-title {
+  margin: 0;
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(2.1rem, 4.4vw, 3.05rem);
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: #5B1322;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.72),
+    0 -0.5px 0 rgba(45, 8, 16, 0.22);
+}
+
+/* Escenario central que aloja los 5 planos hermanos independientes */
+.envelope-3d-stage {
+  position: relative;
+  width: 500px;
+  height: 325px;
+  flex-shrink: 0;
+  perspective: 1800px;
+  z-index: 10;
+}
+
+.envelope-drop-settle {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform, opacity;
+}
+
+/* Capas sincronizadas del cuerpo bordó */
+.envelope-sync-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity, filter;
+  pointer-events: none;
+}
+
+.envelope-layer-back {
+  z-index: 2;
+}
+
+.envelope-layer-flap {
+  perspective: 1800px;
+}
+
+.envelope-layer-pocket {
+  z-index: 12;
+}
+
+/* Sombra proyectada realista ajustada a los bordes exactos del sobre (sin franja blanca inferior) */
+.envelope-cast-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  box-shadow:
+    0 28px 50px -10px rgba(62, 10, 22, 0.38),
+    0 12px 24px -6px rgba(45, 10, 18, 0.26),
+    0 3px 8px rgba(45, 10, 18, 0.16);
+  pointer-events: none;
+}
+
+/* Pared trasera bordó profundo + textura papel mate de alto gramaje y relieves internos */
+.envelope-back-wall {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  background: linear-gradient(155deg, #651627 0%, #5B1322 54%, #430A16 100%);
+  border: 1px solid #430A16;
+  box-shadow: 
+    inset 0 1px 1px rgba(255, 255, 255, 0.18), 
+    inset 0 -2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.cardstock-tooth {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='bordeaux-grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23bordeaux-grain)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Forro interior en papel champagne visible al bajar la solapa */
+.envelope-inner-lining-wall {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #EFE5D8 0%, #E7D9C6 100%);
+  clip-path: polygon(10px 4px, calc(100% - 10px) 4px, 50% 62%);
+  box-shadow: inset 0 6px 14px rgba(91, 19, 34, 0.18);
+}
+
+/* Solapa superior 3D puntiaguda con vértice redondeado baronial */
+.flap-pivot-3d {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 196px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.flap-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flap-front-face {
+  filter: drop-shadow(0 6px 12px rgba(26, 3, 8, 0.36));
+}
+
+.flap-back-face {
+  transform: rotateX(180deg);
+  filter: drop-shadow(0 -4px 12px rgba(45, 8, 16, 0.18));
+}
+
+.flap-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Estampilla postal y timbre circular en la esquina superior derecha de la solapa */
+.flap-postage-cluster {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.stamp-perforated-svg-wrap {
+  width: 52px;
+  height: 62px;
+  transform: rotate(2.5deg);
+  filter: drop-shadow(0 3px 6px rgba(20, 3, 8, 0.32));
+}
+
+.postmark-ink-wrap {
+  position: relative;
+  right: -11px;
+  margin-left: -18px;
+  width: 56px;
+  height: 56px;
+  transform: rotate(-11deg);
+  opacity: 0.92;
+  z-index: 2;
+}
+
+/* Sombra proyectada dinámica de la solapa sobre el cuerpo bordó */
+.flap-cast-shadow-on-pocket {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 204px;
+  background: radial-gradient(ellipse at 50% 25%, rgba(25, 2, 7, 0.44) 0%, transparent 72%);
+  clip-path: polygon(0 0, 100% 0, 100% 14%, 50% 98%, 0 14%);
+  pointer-events: none;
+}
+
+/* Bolsillo delantero en V abierta estilo editorial de lujo */
+.pocket-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+/* Hilos finos cruzándose suavemente en X poco pronunciada detrás del lacre */
+.envelope-threads-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+  height: 92px;
+  margin-top: -46px;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.thread-half {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  will-change: transform, opacity;
+}
+
+.thread-half.left {
+  left: 0;
+  transform-origin: left center;
+}
+
+.thread-half.right {
+  right: 0;
+  transform-origin: right center;
+}
+
+.thread-half-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Etiqueta central rectangular en papel champagne con doble borde fino */
+.envelope-recipient-plate {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  max-width: calc(100% - 48px);
+  background-color: #F6EFE6;
+  border: 1px solid #5B1322;
+  padding: 3.5px;
+  border-radius: 3px;
+  box-shadow:
+    0 6px 14px rgba(24, 3, 7, 0.36),
+    0 2px 4px rgba(24, 3, 7, 0.24);
+}
+
+.recipient-plate-inner {
+  border: 0.9px solid #B86B58;
+  padding: 6px 24px;
+  border-radius: 2px;
+  background-color: #F6EFE6;
+  text-align: center;
+}
+
+.recipient-plate-text {
+  display: block;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 15.5px;
+  letter-spacing: 0.02em;
+  color: #5B1322;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+
+/* Sello de lacre bordó escultural en el vértice inferior de la V */
+.wax-seal-anchor {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 78px;
+  height: 78px;
+  margin-left: -39px;
+  margin-top: -39px;
+  z-index: 22;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+.wax-seal-anchor.is-broken {
+  cursor: default;
+  pointer-events: none;
+}
+
+.wax-seal-half {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 7px 12px rgba(20, 2, 6, 0.52));
+  will-change: transform, opacity;
+}
+
+.wax-seal-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* ==========================================================================
+   TARJETA VERTICAL INTERNA (ALGODÓN CHAMPAGNE + RAMAS EN LAS 4 ESQUINAS)
+   ========================================================================== */
+
+.invitation-card-layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 400px;
+  height: 485px;
+  margin-left: -200px;
+  margin-top: -242px;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.invitation-card-layer.is-front {
+  pointer-events: auto;
+}
+
+.invitation-paper-sheet {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: #F6EFE6;
+  border-radius: 3px;
+  padding: 10px;
+  box-sizing: border-box;
+  box-shadow:
+    0 24px 54px -10px rgba(62, 10, 22, 0.28),
+    0 10px 24px -4px rgba(45, 8, 16, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.card-cotton-grain {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='card-paper-grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23card-paper-grain)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Doble filete fino exterior bordó (#5B1322) + interior terracota (#B86B58) */
+.card-outer-border {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1.3px solid #5B1322;
+  padding: 4px;
+  box-sizing: border-box;
+  display: flex;
+}
+
+.card-inner-border {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0.9px solid #B86B58;
+  padding: 30px 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* Ramas botánicas en las 4 esquinas alternando bordó y terracota */
+.card-botanical {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.card-botanical.top-left {
+  top: 2px;
+  left: 2px;
+}
+
+.card-botanical.top-right {
+  top: 2px;
+  right: 2px;
+}
+
+.card-botanical.bottom-left {
+  bottom: 2px;
+  left: 2px;
+}
+
+.card-botanical.bottom-right {
+  bottom: 2px;
+  right: 2px;
+}
+
+.card-editorial-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.card-letterpress-kicker {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #5B1322;
+  margin-bottom: 14px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.card-letterpress-names {
+  margin: 0;
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 36px;
+  line-height: 1.15;
+  color: #5B1322;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85),
+    0 -0.6px 0 rgba(45, 8, 16, 0.22);
+}
+
+.card-letterpress-motto {
+  margin: 7px 0 0 0;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: #5B1322;
+  opacity: 0.88;
+}
+
+.card-terracotta-rule {
+  width: 104px;
+  height: 1px;
+  background-color: #B86B58;
+  opacity: 0.72;
+  margin: 20px auto;
+}
+
+.card-events-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.card-event-line {
+  margin: 0;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(12.8px, 1.1vw, 15px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #5B1322;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.card-location-line {
+  margin: 10px 0 0 0;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #5B1322;
+  opacity: 0.86;
+}
+
+/* ==========================================================================
+   CONTROLES INFERIORES (Con espacio amplio debajo de la tarjeta abierta)
+   ========================================================================== */
+
+.envelope-bottom-controls {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.envelope-prompt-group,
+.envelope-ready-cta {
+  pointer-events: auto;
+}
+
+.envelope-prompt-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.envelope-scroll-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-size: 16px;
+  font-weight: 600;
+  color: #5B1322;
+  letter-spacing: 0.02em;
+}
+
+.scroll-dot-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #B86B58;
+  animation: gentleBounce 1.8s ease-in-out infinite;
+}
+
+@keyframes gentleBounce {
+  0%, 100% {
+    transform: translateY(-2px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+.btn-envelope-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 22px;
+  border-radius: 9999px;
+  background-color: #F6EFE6;
+  color: #5B1322;
+  border: 1px solid #5B1322;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow:
+    0 6px 16px rgba(91, 19, 34, 0.14),
+    0 2px 4px rgba(91, 19, 34, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-envelope-open:hover {
+  background-color: #EFE5D8;
+  transform: translateY(-1px);
+  box-shadow:
+    0 9px 22px rgba(91, 19, 34, 0.2),
+    0 3px 6px rgba(91, 19, 34, 0.1);
+}
+
+.btn-envelope-open:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 2px 6px rgba(91, 19, 34, 0.18);
+}
+
+.btn-envelope-open svg {
+  color: #B86B58;
+}
+
+.envelope-ready-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-continue-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 9999px;
+  background-color: #5B1322;
+  color: #F6EFE6;
+  border: 1px solid #5B1322;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(91, 19, 34, 0.28);
+  transition: transform 0.18s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-continue-story:hover {
+  background-color: #480E1B;
+  transform: translateY(-1.5px);
+  box-shadow: 0 14px 28px rgba(91, 19, 34, 0.34);
+}
+
+/* ==========================================================================
+   RESPONSIVE: LAPTOPS COMPACTOS Y MOBILE
+   ========================================================================== */
+
+@media (max-height: 740px) and (min-width: 641px) {
+  .envelope-top-header {
+    margin-bottom: 12px;
+  }
+  .envelope-3d-stage {
+    width: 440px;
+    height: 286px;
+  }
+  .flap-pivot-3d {
+    height: 172px;
+  }
+  .flap-cast-shadow-on-pocket {
+    height: 178px;
+  }
+  .invitation-card-layer {
+    width: 342px;
+    height: 410px;
+    margin-left: -171px;
+    margin-top: -205px;
+  }
+  .card-inner-border {
+    padding: 26px 20px;
+  }
+  .card-letterpress-names {
+    font-size: 32px;
+  }
+  .envelope-bottom-controls {
+    margin-top: 38px;
+  }
+}
+
+@media (max-width: 640px) {
+  .envelope-sticky-stage {
+    padding: 12px;
+  }
+
+  .envelope-top-header {
+    margin-bottom: 14px;
+    padding-top: 32px;
+  }
+
+  .envelope-kicker {
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+  }
+
+  .envelope-couple-title {
+    font-size: 2.1rem;
+  }
+
+  .envelope-3d-stage {
+    width: 332px;
+    height: 216px;
+  }
+
+  .flap-pivot-3d {
+    height: 130px;
+  }
+
+  .flap-cast-shadow-on-pocket {
+    height: 136px;
+  }
+
+  .flap-postage-cluster {
+    top: 7px;
+    right: 9px;
+  }
+
+  .stamp-perforated-svg-wrap {
+    width: 38px;
+    height: 46px;
+  }
+
+  .postmark-ink-wrap {
+    width: 42px;
+    height: 42px;
+    right: -7px;
+    margin-left: -13px;
+  }
+
+  .envelope-threads-row {
+    height: 64px;
+    margin-top: -32px;
+  }
+
+  .wax-seal-anchor {
+    width: 58px;
+    height: 58px;
+    margin-left: -29px;
+    margin-top: -29px;
+  }
+
+  .envelope-recipient-plate {
+    bottom: 12px;
+    padding: 2.5px;
+  }
+
+  .recipient-plate-inner {
+    padding: 4px 14px;
+  }
+
+  .recipient-plate-text {
+    font-size: 13px;
+    max-width: 220px;
+  }
+
+  .invitation-card-layer {
+    width: 304px;
+    height: 392px;
+    margin-left: -152px;
+    margin-top: -196px;
+  }
+
+  .invitation-paper-sheet {
+    padding: 9px;
+  }
+
+  .card-inner-border {
+    padding: 22px 14px;
+  }
+
+  .card-botanical {
+    width: 72px;
+    height: 72px;
+  }
+
+  .card-letterpress-kicker {
+    font-size: 9.5px;
+    letter-spacing: 0.26em;
+    margin-bottom: 10px;
+  }
+
+  .card-letterpress-names {
+    font-size: 28px;
+  }
+
+  .card-letterpress-motto {
+    font-size: 15px;
+    margin-top: 5px;
+  }
+
+  .card-terracotta-rule {
+    width: 82px;
+    margin: 14px auto;
+  }
+
+  .card-event-line {
+    font-size: 12.2px;
+    white-space: nowrap;
+  }
+
+  .card-location-line {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    margin-top: 8px;
+  }
+
+  .envelope-bottom-controls {
+    margin-top: 40px;
+  }
+
+  .envelope-scroll-hint {
+    font-size: 14px;
+  }
+}

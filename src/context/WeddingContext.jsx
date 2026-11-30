@@ -73,17 +73,46 @@ const normalizeWeddingData = (raw) => {
               : baseCouple.dressCode.avoidedColors,
         };
 
+  const isLegacyPartyVenue =
+    !rawCouple.party?.venue ||
+    rawCouple.party.venue === 'Palacio San Souci / Jardines de la Reina' ||
+    rawCouple.party.venue === 'Palacio San Souci';
+
+  const isLegacyPartyDate =
+    !rawCouple.party?.date ||
+    rawCouple.party.date === '2027-10-09T18:00:00';
+
+  const isLegacyCivilVenue =
+    !rawCouple.civil?.venue ||
+    rawCouple.civil.venue === 'Registro Civil Central';
+
   const mergedParty = {
     ...baseCouple.party,
     ...(rawCouple.party || {}),
-    date: rawCouple.party?.date || rawCouple.date || baseCouple.party.date,
-    venue: rawCouple.party?.venue || rawCouple.venue || baseCouple.party.venue,
-    address: rawCouple.party?.address || rawCouple.address || baseCouple.party.address,
+    title:
+      !rawCouple.party?.title || rawCouple.party.title === 'La Gran Fiesta'
+        ? baseCouple.party.title
+        : rawCouple.party.title,
+    date: isLegacyPartyDate
+      ? baseCouple.party.date
+      : (rawCouple.party?.date || rawCouple.date || baseCouple.party.date),
+    venue: isLegacyPartyVenue
+      ? baseCouple.party.venue
+      : (rawCouple.party?.venue || rawCouple.venue || baseCouple.party.venue),
+    address: isLegacyPartyVenue
+      ? baseCouple.party.address
+      : (rawCouple.party?.address || rawCouple.address || baseCouple.party.address),
   };
 
   const mergedCivil = {
     ...baseCouple.civil,
     ...(rawCouple.civil || {}),
+    venue: isLegacyCivilVenue
+      ? baseCouple.civil.venue
+      : rawCouple.civil.venue,
+    address: isLegacyCivilVenue
+      ? baseCouple.civil.address
+      : (rawCouple.civil?.address || baseCouple.civil.address),
   };
 
   // Migrar luna de miel previa (si era Neuquén por defecto sin editar experiencias) a Bariloche cuando no haya experiencias
@@ -169,14 +198,26 @@ const normalizeWeddingData = (raw) => {
         }))
       : initialWeddingData.timeline;
 
+  // Garantizar orden Yanet (Novia) & Julián (Novio) aunque venga invertido o sin tilde en caché previa
+  let resolvedBride = rawCouple.bride || baseCouple.bride;
+  let resolvedGroom = rawCouple.groom || baseCouple.groom;
+  if (/^juli[aá]n/i.test(resolvedBride) && /^yanet/i.test(resolvedGroom)) {
+    const tmp = resolvedBride;
+    resolvedBride = resolvedGroom;
+    resolvedGroom = tmp;
+  }
+  if (/^julian$/i.test(resolvedGroom)) {
+    resolvedGroom = 'Julián';
+  }
+
   return {
     ...initialWeddingData,
     ...raw,
     couple: {
       ...baseCouple,
       ...rawCouple,
-      bride: rawCouple.bride || baseCouple.bride,
-      groom: rawCouple.groom || baseCouple.groom,
+      bride: resolvedBride,
+      groom: resolvedGroom,
       currency: 'ARS',
       totalBudget: (rawCouple.totalBudget && Number(rawCouple.totalBudget) > 100000)
         ? Number(rawCouple.totalBudget)
@@ -198,7 +239,13 @@ const normalizeWeddingData = (raw) => {
       giftAccountHolder: mergedGifts.holder,
       music: {
         ...baseCouple.music,
-        ...(rawCouple.music || {})
+        ...(rawCouple.music || {}),
+        trackTitle:
+          !rawCouple.music?.trackTitle ||
+          rawCouple.music.trackTitle === 'A Thousand Years (Instrumental Cello & Piano)'
+            ? baseCouple.music.trackTitle
+            : rawCouple.music.trackTitle,
+        songUrl: rawCouple.music?.songUrl || baseCouple.music.songUrl,
       },
     },
     guests: normalizedGuests,

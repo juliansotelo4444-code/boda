@@ -7,8 +7,8 @@ export const initialWeddingData = {
     address: "Ituzaingó, Buenos Aires",
     totalBudget: 25000000,
     currency: "ARS",
-    avatarUrl: "/assets/couple.jpg",
-    heroImageUrl: "/assets/hero-bg.jpg",
+    avatarUrl: "",
+    heroImageUrl: "",
     rsvpDeadline: "1 de Septiembre de 2027",
     invitationMessage:
       "Love never fails. Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos.",
@@ -17,7 +17,7 @@ export const initialWeddingData = {
       "Todo empezó como empiezan las mejores historias: compartiendo los momentos simples. Entre charlas infinitas, cafés con tostadas de palta, caminatas al aire libre y escapadas a la naturaleza, descubrimos que juntos cualquier plan se vuelve nuestro lugar favorito. Con el tiempo fuimos construyendo nuestro propio equipo, acompañándonos en cada proyecto, cada meta y cada sueño que nos propusimos. En noviembre de 2026, dimos el paso de comprometernos con la certeza de querer caminar toda la vida a la par. Hoy estamos listos para celebrar este amor rodeados de las personas que más queremos. El 8 de octubre de 2027 daremos el 'sí' en el civil, y el 9 de octubre los esperamos para brindar, bailar y festejar el comienzo de nuestra próxima gran aventura: nuestra vida de casados y nuestra luna de miel en Bariloche.",
     music: {
       enabled: true,
-      trackTitle: "A Thousand Years (Instrumental Cello & Piano)",
+      trackTitle: "Die With A Smile — Lady Gaga & Bruno Mars",
       songUrl: "/sounds/wedding-song.mp3",
       foleyCrackUrl: "/sounds/wax-crack.mp3",
       foleySlideUrl: "/sounds/paper-slide.mp3"

@@ -21,7 +21,7 @@ export const PublicWeddingWeb = ({
   onNavigateToAlbum,
   onAdminAccess
 }) => {
-  const { data, addGuest, addSong, voteSong, switchUser, currentUser } = useWedding();
+  const { data, addGuest, addSong, voteSong, switchUser, currentUser, updateCouple } = useWedding();
   const toast = useToast();
 
   // Modal de clave para ingresar al panel de los novios
@@ -29,16 +29,26 @@ export const PublicWeddingWeb = ({
   const [adminPinInput, setAdminPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  // Nombres y datos de los novios
+  // Nombres y datos de los novios (evitando fotos stock de personas desconocidas)
   const bride = data.couple?.bride || 'Yanet';
   const groom = data.couple?.groom || 'Julián';
-  const heroImage = data.couple?.heroImageUrl || '/assets/hero-bg.jpg';
-  const coupleAvatar = data.couple?.avatarUrl || heroImage;
+  const hasCustomHero = Boolean(
+    data.couple?.heroImageUrl && 
+    !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg') && 
+    !data.couple.heroImageUrl.includes('/assets/couple.jpg')
+  );
+  const hasCustomAvatar = Boolean(
+    data.couple?.avatarUrl && 
+    !data.couple.avatarUrl.includes('/assets/couple.jpg') && 
+    !data.couple.avatarUrl.includes('/assets/hero-bg.jpg')
+  );
+  const heroImage = hasCustomHero ? data.couple.heroImageUrl : null;
+  const coupleAvatar = hasCustomAvatar ? data.couple.avatarUrl : null;
 
   // Sistema de audio unificado con Foley y música ambiental
   const audio = useInvitationAudio({
     songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3',
-    trackTitle: data.couple?.music?.trackTitle || `${bride} & ${groom} — Vals Nupcial en Ituzaingó`,
+    trackTitle: data.couple?.music?.trackTitle || 'Die With A Smile — Lady Gaga & Bruno Mars',
     crackUrl: data.couple?.music?.foleyCrackUrl || '/sounds/wax-crack.mp3',
     slideUrl: data.couple?.music?.foleySlideUrl || '/sounds/paper-slide.mp3'
   });
@@ -46,22 +56,22 @@ export const PublicWeddingWeb = ({
   // Fechas y logística Civil y Fiesta
   const civilInfo = data.couple?.civil || {
     date: '2027-10-08T11:30:00',
-    venue: 'Registro Civil Central',
-    address: 'Uruguay 753, CABA',
+    venue: 'Registro Civil de Ituzaingó',
+    address: 'Ituzaingó, Buenos Aires',
     time: '11:30 hs',
-    mapUrl: 'https://maps.google.com/?q=Uruguay+753+CABA',
-    wazeUrl: 'https://waze.com/ul?q=Uruguay+753+CABA',
+    mapUrl: 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
+    wazeUrl: 'https://waze.com/ul?q=Ituzaingo+Buenos+Aires',
     notes: 'Presentarse 15 minutos antes para ubicarse en el salón de ceremonias.'
   };
 
   const partyInfo = data.couple?.party || {
-    date: data.couple?.date || '2027-10-09T18:00:00',
-    venue: data.couple?.venue || 'Palacio San Souci',
-    address: 'Victoria, San Fernando, Buenos Aires',
-    time: '18:00 hs',
-    mapUrl: 'https://maps.google.com/?q=Palacio+San+Souci+Victoria',
-    wazeUrl: 'https://waze.com/ul?q=Palacio+San+Souci+Victoria',
-    notes: 'Acceso por portón principal. Estacionamiento privado con seguridad.'
+    date: data.couple?.date || '2027-10-09T21:00:00',
+    venue: data.couple?.venue || 'Ituzaingó · Buenos Aires',
+    address: 'Ituzaingó, Buenos Aires',
+    time: '21:00 hs',
+    mapUrl: 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
+    wazeUrl: 'https://waze.com/ul?q=Ituzaingo+Buenos+Aires',
+    notes: 'Recepción 21:00 hs. Brindis, banquete y fiesta para celebrar hasta el amanecer.'
   };
 
   // Selector de Cuenta Regresiva (Fiesta o Civil)
@@ -71,7 +81,7 @@ export const PublicWeddingWeb = ({
   useEffect(() => {
     const calc = () => {
       const targetStr = countdownTarget === 'party' 
-        ? (partyInfo.date || '2027-10-09T18:00:00') 
+        ? (partyInfo.date || '2027-10-09T21:00:00') 
         : (civilInfo.date || '2027-10-08T11:30:00');
       
       const target = new Date(targetStr);
@@ -234,7 +244,7 @@ export const PublicWeddingWeb = ({
   };
 
   return (
-    <div className="public-wedding-page animate-fade-in">
+    <div className="public-wedding-page">
       {/* MINI REPRODUCTOR FLOTANTE EDITORIAL */}
       <FloatingMusicPlayer
         isPlaying={audio.isPlaying}
@@ -261,10 +271,10 @@ export const PublicWeddingWeb = ({
         <nav className="public-subnav" aria-label="Navegación de secciones">
           <div className="public-subnav-inner">
             <a href="#sobre-nupcial" className="subnav-pill envelope-shortcut" title="Volver a ver el sobre">
-              ✉️ Ver Sobre
+              Sobre Nupcial
             </a>
-            <a href="#inicio" className="subnav-pill">Inicio</a>
             <a href="#nuestra-historia" className="subnav-pill">Nuestra Historia</a>
+            <a href="#inicio" className="subnav-pill">Cuenta Regresiva</a>
             <a href="#donde-cuando" className="subnav-pill">Civil &amp; Fiesta</a>
             <a href="#itinerario" className="subnav-pill">Itinerario</a>
             <a href="#dresscode" className="subnav-pill">Dress Code</a>
@@ -276,15 +286,119 @@ export const PublicWeddingWeb = ({
           </div>
         </nav>
 
-      {/* HERO ROMÁNTICO PRINCIPAL */}
+      {/* NUESTRA HISTORIA — ENLAZADA DIRECTAMENTE DEBAJO DE LA TARJETA PRINCIPAL */}
+      <div className="story-editorial-wrapper">
+        <section className="our-story-section card-luxury" id="nuestra-historia">
+          <div className="story-grid">
+            <div className="story-image-wrap">
+              {coupleAvatar ? (
+                <>
+                  <img 
+                    src={coupleAvatar} 
+                    alt={`${bride} & ${groom}`} 
+                    className="story-couple-photo" 
+                  />
+                  <div className="photo-corner-badge">{bride[0]} &amp; {groom[0]} • 2027</div>
+                </>
+              ) : (
+                <div className="story-monogram-crest-card">
+                  <div className="crest-card-inner">
+                    <svg viewBox="0 0 100 100" className="crest-wreath-svg" aria-hidden="true">
+                      {/* Corona de laurel botánica fina */}
+                      <path d="M 50,15 C 32,15 20,32 20,52 C 20,70 32,84 50,88" fill="none" stroke="#5B1322" strokeWidth="1.2" strokeLinecap="round" />
+                      <path d="M 50,15 C 68,15 80,32 80,52 C 80,70 68,84 50,88" fill="none" stroke="#B86B58" strokeWidth="1.2" strokeLinecap="round" />
+                      {/* Hojas izquierda */}
+                      <path d="M 23,40 C 16,36 17,28 24,31 C 28,34 26,38 23,40 Z" fill="#5B1322" opacity="0.85" />
+                      <path d="M 19,52 C 12,50 11,42 19,43 C 23,45 22,50 19,52 Z" fill="#5B1322" opacity="0.85" />
+                      <path d="M 23,64 C 17,66 16,74 24,71 C 28,68 26,64 23,64 Z" fill="#5B1322" opacity="0.85" />
+                      {/* Hojas derecha */}
+                      <path d="M 77,40 C 84,36 83,28 76,31 C 72,34 74,38 77,40 Z" fill="#B86B58" opacity="0.85" />
+                      <path d="M 81,52 C 88,50 89,42 81,43 C 77,45 78,50 81,52 Z" fill="#B86B58" opacity="0.85" />
+                      <path d="M 77,64 C 83,66 84,74 76,71 C 72,68 74,64 77,64 Z" fill="#B86B58" opacity="0.85" />
+                    </svg>
+                    <span className="crest-eyebrow">RETRATO NUPCIAL</span>
+                    <h3 className="crest-monogram">{bride[0]} &amp; {groom[0]}</h3>
+                    <p className="crest-couple-names">{bride} &amp; {groom}</p>
+                    <span className="crest-motto">Love never fails</span>
+                    <div className="crest-date-line">8 &amp; 9 de Octubre, 2027</div>
+
+                    <label className="btn-upload-real-photo" title="Subir foto real de los novios">
+                      <Camera size={14} />
+                      <span>Subir foto de los novios</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        style={{ display: 'none' }} 
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                              const result = event.target?.result;
+                              if (result && updateCouple) {
+                                updateCouple({ avatarUrl: result, heroImageUrl: result });
+                                toast.success('¡Foto de Yanet & Julián actualizada con éxito!');
+                              }
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="story-text-wrap">
+              <span className="section-kicker">NUESTRA HISTORIA</span>
+              <h2 className="story-heading font-serif">Todo empezó como empiezan las mejores historias</h2>
+              <p className="story-paragraph font-display" style={{ lineHeight: 1.85, color: '#3A282B', textAlign: 'justify' }}>
+                {data.couple?.storyNarrative || "Todo empezó como empiezan las mejores historias: compartiendo los momentos simples. Entre charlas infinitas, cafés con tostadas de palta, caminatas al aire libre y escapadas a la naturaleza, descubrimos que juntos cualquier plan se vuelve nuestro lugar favorito. Con el tiempo fuimos construyendo nuestro propio equipo, acompañándonos en cada proyecto, cada meta y cada sueño que nos propusimos. En noviembre de 2026, dimos el paso de comprometernos con la certeza de querer caminar toda la vida a la par. Hoy estamos listos para celebrar este amor rodeados de las personas que más queremos. El 8 de octubre de 2027 daremos el 'sí' en el civil, y el 9 de octubre los esperamos para brindar, bailar y festejar el comienzo de nuestra próxima gran aventura: nuestra vida de casados y nuestra luna de miel en Bariloche."}
+              </p>
+              
+              <div className="wedding-details-mini">
+                <div className="detail-item">
+                  <div className="detail-icon-box">
+                    <Calendar size={18} color="var(--burgundy-700)" />
+                  </div>
+                  <div>
+                    <strong>Civil &amp; Fiesta</strong>
+                    <span>8 y 9 de Octubre, 2027</span>
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="detail-icon-box">
+                    <MapPin size={18} color="var(--burgundy-700)" />
+                  </div>
+                  <div>
+                    <strong>Recepción</strong>
+                    <span>{partyInfo.venue || 'Ituzaingó · Buenos Aires'}</span>
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="detail-icon-box">
+                    <HeartHandshake size={18} color="var(--burgundy-700)" />
+                  </div>
+                  <div>
+                    <strong>Luna de Miel</strong>
+                    <span>Bariloche, Patagonia</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* HERO ROMÁNTICO & CUENTA REGRESIVA */}
       <section 
         id="inicio" 
         className="public-hero" 
-        style={{ backgroundImage: `url('${heroImage}')` }}
+        style={heroImage ? { backgroundImage: `url('${heroImage}')` } : undefined}
       >
         <div className="public-hero-backdrop"></div>
         <div className="public-hero-content">
-          <div className="hero-monogram animate-fade-in">💍</div>
+          <div className="hero-monogram">💍</div>
           <span className="hero-eyebrow">NUESTRA BODA</span>
           <h1 className="hero-names font-serif">
             {bride} <span className="hero-amp">&amp;</span> {groom}
@@ -301,13 +415,13 @@ export const PublicWeddingWeb = ({
             <div className="dual-date-pill highlight">
               <span className="date-tag">Gran Fiesta</span>
               <strong>Sábado 9 de Octubre, 2027</strong>
-              <small>{partyInfo.time || '18:00 hs'}</small>
+              <small>{partyInfo.time || '21:00 hs'}</small>
             </div>
           </div>
 
           <p className="hero-venue-tag">
             <MapPin size={15} style={{ verticalAlign: 'text-bottom', marginRight: '4px' }} />
-            {partyInfo.venue || 'Palacio San Souci, Buenos Aires'}
+            {partyInfo.venue || 'Ituzaingó · Buenos Aires'}
           </p>
 
           {/* CUENTA REGRESIVA CONMUTABLE */}
@@ -366,57 +480,6 @@ export const PublicWeddingWeb = ({
 
       {/* CONTENIDO PRINCIPAL */}
       <div className="public-content-container">
-
-        {/* NUESTRA HISTORIA */}
-        <section className="our-story-section card-luxury" id="nuestra-historia">
-          <div className="story-grid">
-            <div className="story-image-wrap">
-              <img 
-                src={coupleAvatar} 
-                alt={`${bride} & ${groom}`} 
-                className="story-couple-photo" 
-              />
-              <div className="photo-corner-badge">{bride[0]} &amp; {groom[0]} • 2027</div>
-            </div>
-            <div className="story-text-wrap">
-              <span className="section-kicker">NUESTRA HISTORIA</span>
-              <h2 className="story-heading font-serif">Todo empezó como empiezan las mejores historias</h2>
-              <p className="story-paragraph font-display" style={{ lineHeight: 1.85, color: '#3A282B', textAlign: 'justify' }}>
-                "{data.couple?.storyNarrative || "Todo empezó como empiezan las mejores historias: compartiendo los momentos simples. Entre charlas infinitas, cafés con tostadas de palta, caminatas al aire libre y escapadas a la naturaleza, descubrimos que juntos cualquier plan se vuelve nuestro lugar favorito. Con el tiempo fuimos construyendo nuestro propio equipo, acompañándonos en cada proyecto, cada meta y cada sueño que nos propusimos. En noviembre de 2026, dimos el paso de comprometernos con la certeza de querer caminar toda la vida a la par. Hoy estamos listos para celebrar este amor rodeados de las personas que más queremos. El 8 de octubre de 2027 daremos el 'sí' en el civil, y el 9 de octubre los esperamos para brindar, bailar y festejar el comienzo de nuestra próxima gran aventura: nuestra vida de casados y nuestra luna de miel en Bariloche."}"
-              </p>
-              
-              <div className="wedding-details-mini">
-                <div className="detail-item">
-                  <div className="detail-icon-box">
-                    <Calendar size={18} color="var(--burgundy-700)" />
-                  </div>
-                  <div>
-                    <strong>Civil &amp; Fiesta</strong>
-                    <span>8 y 9 de Octubre, 2027</span>
-                  </div>
-                </div>
-                <div className="detail-item">
-                  <div className="detail-icon-box">
-                    <MapPin size={18} color="var(--burgundy-700)" />
-                  </div>
-                  <div>
-                    <strong>Recepción</strong>
-                    <span>{partyInfo.venue || 'Palacio San Souci'}</span>
-                  </div>
-                </div>
-                <div className="detail-item">
-                  <div className="detail-icon-box">
-                    <HeartHandshake size={18} color="var(--burgundy-700)" />
-                  </div>
-                  <div>
-                    <strong>Luna de Miel</strong>
-                    <span>Bariloche, Patagonia</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* DÓNDE & CUÁNDO (CIVIL & FIESTA) */}
         <section id="donde-cuando" className="dual-locations-section">
@@ -486,7 +549,7 @@ export const PublicWeddingWeb = ({
               </p>
               <p className="location-time">
                 <Clock size={15} color="var(--burgundy-700)" />
-                Horario: <strong>{partyInfo.time || '18:00 hs'}</strong>
+                Horario: <strong>{partyInfo.time || '21:00 hs'}</strong>
               </p>
               {partyInfo.notes && (
                 <div className="location-notes">
@@ -748,7 +811,7 @@ export const PublicWeddingWeb = ({
                       />
                       <div>
                         <strong>Asistiré a la Gran Fiesta</strong>
-                        <small>Sábado 9 de Octubre, 18:00 hs</small>
+                        <small>Sábado 9 de Octubre, {partyInfo.time || '21:00 hs'}</small>
                       </div>
                     </label>
                   </div>
@@ -984,7 +1047,7 @@ export const PublicWeddingWeb = ({
                     alignItems: 'center',
                     padding: '0.8rem 0.5rem',
                     borderRadius: '8px',
-                    borderColor: 'rgba(196, 160, 98, 0.4)',
+                    borderColor: 'rgba(184, 107, 88, 0.4)',
                     background: 'var(--surface-card-subtle)',
                     cursor: 'pointer'
                   }}
@@ -1161,31 +1224,39 @@ export const PublicWeddingWeb = ({
           position: sticky;
           top: 0;
           z-index: 90;
-          background: rgba(252, 251, 249, 0.94);
+          background: rgba(246, 239, 230, 0.94);
           backdrop-filter: blur(12px);
           -webkit-backdrop-filter: blur(12px);
           border-bottom: 1px solid var(--border-gold-subtle);
-          padding: 0.5rem 1rem;
+          padding: 0.5rem clamp(1rem, 23vw, 315px) 0.5rem 1rem;
           overflow-x: auto;
           white-space: nowrap;
         }
         .public-subnav-inner {
-          max-width: 1100px;
+          max-width: none;
+          width: fit-content;
+          min-width: 100%;
           margin: 0 auto;
           display: flex;
           align-items: center;
-          gap: 0.5rem;
-          justify-content: center;
+          gap: 0.35rem;
+          justify-content: safe center;
+        }
+        .story-editorial-wrapper {
+          max-width: 1080px;
+          margin: 2.2rem auto 2.8rem auto;
+          padding: 0 1.2rem;
         }
         .subnav-pill {
-          font-size: 0.78rem;
-          padding: 0.35rem 0.8rem;
+          font-size: 0.74rem;
+          padding: 0.3rem 0.62rem;
           border-radius: var(--radius-pill);
           color: var(--text-secondary);
           text-decoration: none;
           font-weight: 500;
           transition: all 0.2s ease;
           border: 1px solid transparent;
+          flex-shrink: 0;
         }
         .subnav-pill:hover {
           color: var(--burgundy-800);
@@ -1302,7 +1373,7 @@ export const PublicWeddingWeb = ({
           background: rgba(20, 3, 7, 0.6);
           padding: 3px;
           border-radius: var(--radius-pill);
-          border: 1px solid rgba(212, 175, 55, 0.3);
+          border: 1px solid rgba(184, 107, 88, 0.35);
           margin-bottom: 1rem;
         }
         .countdown-tab-btn {
@@ -1417,6 +1488,99 @@ export const PublicWeddingWeb = ({
           border-radius: var(--radius-md);
           border: 2px solid var(--border-gold-bright);
           box-shadow: var(--shadow-md);
+        }
+        .story-monogram-crest-card {
+          width: 100%;
+          min-height: 390px;
+          background: #F6EFE6;
+          border-radius: var(--radius-md);
+          border: 1.5px solid #5B1322;
+          box-shadow: 0 12px 32px -6px rgba(91, 19, 34, 0.22);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 10px;
+          box-sizing: border-box;
+          position: relative;
+        }
+        .crest-card-inner {
+          width: 100%;
+          height: 100%;
+          border: 1px solid #B86B58;
+          border-radius: 4px;
+          padding: 24px 18px;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          background: #FDFBF8;
+        }
+        .crest-wreath-svg {
+          width: 82px;
+          height: 82px;
+          margin-bottom: 8px;
+        }
+        .crest-eyebrow {
+          font-family: var(--font-sans);
+          font-size: 0.65rem;
+          font-weight: 700;
+          letter-spacing: 0.28em;
+          text-transform: uppercase;
+          color: #B86B58;
+          margin-bottom: 4px;
+        }
+        .crest-monogram {
+          margin: 0;
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: 2.4rem;
+          font-weight: 600;
+          color: #5B1322;
+          line-height: 1.1;
+        }
+        .crest-couple-names {
+          margin: 4px 0 0 0;
+          font-family: var(--font-sans);
+          font-size: 0.82rem;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          color: #5B1322;
+        }
+        .crest-motto {
+          font-family: var(--font-display);
+          font-style: italic;
+          font-size: 0.95rem;
+          color: #B86B58;
+          margin: 6px 0 10px 0;
+        }
+        .crest-date-line {
+          font-family: var(--font-sans);
+          font-size: 0.72rem;
+          letter-spacing: 0.12em;
+          color: #7A3340;
+          margin-bottom: 16px;
+        }
+        .btn-upload-real-photo {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #5B1322;
+          color: #F6EFE6;
+          border: 1px solid #5B1322;
+          padding: 7px 14px;
+          border-radius: var(--radius-pill);
+          font-family: var(--font-sans);
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          box-shadow: 0 4px 12px rgba(91, 19, 34, 0.25);
+        }
+        .btn-upload-real-photo:hover {
+          background: #781A2F;
+          transform: translateY(-1px);
         }
         .photo-corner-badge {
           position: absolute;

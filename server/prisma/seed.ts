@@ -49,11 +49,11 @@ async function main() {
     update: {
       groomName: 'Julián',
       brideName: 'Yanet',
-      weddingDate: new Date('2027-10-09T18:00:00.000Z'),
-      venueName: 'Palacio San Souci / Jardines de la Reina',
-      venueAddress: 'Av. Libertador 2450, San Fernando, Buenos Aires',
-      primaryColor: '#67001A', // Burgundy
-      secondaryColor: '#D4AF37', // Champagne Gold
+      weddingDate: new Date('2027-10-09T21:00:00.000Z'),
+      venueName: 'Ituzaingó · Buenos Aires',
+      venueAddress: 'Ituzaingó, Buenos Aires',
+      primaryColor: '#5B1322', // Deep Bordó
+      secondaryColor: '#B86B58', // Soft Terracotta
       totalBudget: 25000000.0,
       currency: 'ARS',
     },
@@ -61,11 +61,11 @@ async function main() {
       id: 'singleton',
       groomName: 'Julián',
       brideName: 'Yanet',
-      weddingDate: new Date('2027-10-09T18:00:00.000Z'),
-      venueName: 'Palacio San Souci / Jardines de la Reina',
-      venueAddress: 'Av. Libertador 2450, San Fernando, Buenos Aires',
-      primaryColor: '#67001A',
-      secondaryColor: '#D4AF37',
+      weddingDate: new Date('2027-10-09T21:00:00.000Z'),
+      venueName: 'Ituzaingó · Buenos Aires',
+      venueAddress: 'Ituzaingó, Buenos Aires',
+      primaryColor: '#5B1322',
+      secondaryColor: '#B86B58',
       totalBudget: 25000000.0,
       currency: 'ARS',
       heroTitle: 'Yanet & Julián',

@@ -1,0 +1,212 @@
+.floating-vinyl-player {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px; /* px-4 py-2.5 margen interno comodo */
+  background-color: #F6EFE6;
+  border: 1px solid #5B1322;
+  border-radius: 9999px;
+  color: #5B1322;
+  box-shadow:
+    0 8px 24px -4px rgba(91, 19, 34, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  max-width: calc(100vw - 32px);
+}
+
+.floating-vinyl-player:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 28px -4px rgba(91, 19, 34, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.vinyl-disc-wrapper {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #3A0D17 0%, #1F060C 68%, #120206 100%);
+  border: 1px solid #5B1322;
+  box-shadow: 0 2px 7px rgba(91, 19, 34, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: vinylSpin 6s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.vinyl-disc-wrapper.is-spinning {
+  animation-play-state: running;
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-grooves {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at center,
+    rgba(239, 229, 216, 0.14) 0px,
+    rgba(239, 229, 216, 0.14) 0.6px,
+    transparent 1.2px,
+    transparent 2.4px
+  );
+  pointer-events: none;
+}
+
+.vinyl-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    130deg,
+    rgba(246, 239, 230, 0.22) 0%,
+    transparent 38%,
+    transparent 62%,
+    rgba(246, 239, 230, 0.14) 100%
+  );
+  pointer-events: none;
+}
+
+.vinyl-center-label {
+  position: relative;
+  z-index: 2;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background-color: #B86B58;
+  border: 1px solid rgba(246, 239, 230, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vinyl-spindle-hole {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #F6EFE6;
+}
+
+.vinyl-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-width: 0;
+  max-width: 165px;
+  line-height: 1.2;
+}
+
+.vinyl-status {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #B86B58;
+  white-space: nowrap;
+}
+
+.vinyl-track-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-style: italic;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5B1322;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vinyl-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(184, 107, 88, 0.35);
+}
+
+.vinyl-ctrl-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #5B1322;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease, color 0.2s ease;
+  padding: 0;
+}
+
+.vinyl-ctrl-btn.mute-btn {
+  color: #B86B58;
+}
+
+.vinyl-ctrl-btn:hover {
+  background-color: #EFE5D8;
+  color: #5B1322;
+}
+
+.vinyl-ctrl-btn:active {
+  transform: scale(0.92);
+}
+
+.vinyl-ctrl-btn.play-btn svg.play-offset {
+  transform: translateX(1px);
+}
+
+@media (max-width: 640px) {
+  .floating-vinyl-player {
+    top: 12px;
+    right: 14px;
+    gap: 9px;
+    padding: 8px 14px;
+  }
+
+  .vinyl-disc-wrapper {
+    width: 30px;
+    height: 30px;
+  }
+
+  .vinyl-meta {
+    max-width: 108px;
+  }
+
+  .vinyl-status {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .vinyl-track-title {
+    font-size: 11px;
+  }
+
+  .vinyl-controls {
+    padding-left: 6px;
+    gap: 2px;
+  }
+
+  .vinyl-ctrl-btn {
+    width: 26px;
+    height: 26px;
+  }
+}

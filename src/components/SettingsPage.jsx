@@ -63,7 +63,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     rsvpDeadline: data.couple?.rsvpDeadline || '1 de Agosto de 2027',
     music: {
       enabled: data.couple?.music?.enabled ?? true,
-      trackTitle: data.couple?.music?.trackTitle || 'A Thousand Years (Instrumental Cello & Piano)',
+      trackTitle: data.couple?.music?.trackTitle || 'Die With A Smile — Lady Gaga & Bruno Mars',
       songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3'
     },
 
@@ -418,19 +418,6 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                 {/* NOMBRES DE LOS NOVIOS */}
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Nombre del Novio *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.groom}
-                      onChange={(e) => {
-                        setFormData({ ...formData, groom: e.target.value });
-                        setHasUnsavedChanges(true);
-                      }}
-                      placeholder="Ej. Julián"
-                    />
-                  </div>
-                  <div className="form-group">
                     <label>Nombre de la Novia *</label>
                     <input
                       type="text"
@@ -441,6 +428,19 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         setHasUnsavedChanges(true);
                       }}
                       placeholder="Ej. Yanet"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Nombre del Novio *</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.groom}
+                      onChange={(e) => {
+                        setFormData({ ...formData, groom: e.target.value });
+                        setHasUnsavedChanges(true);
+                      }}
+                      placeholder="Ej. Julián"
                     />
                   </div>
                 </div>
@@ -592,7 +592,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                           });
                           setHasUnsavedChanges(true);
                         }}
-                        placeholder="Ej. A Thousand Years (Instrumental Cello & Piano)"
+                        placeholder="Ej. Die With A Smile — Lady Gaga & Bruno Mars"
                       />
                     </div>
                     <div className="form-group">
