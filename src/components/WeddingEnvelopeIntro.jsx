@@ -460,31 +460,31 @@ export const WeddingEnvelopeIntro = ({
     viewportMode === 'mobile'
       ? {
           cardClosedScale: 0.48,
-          cardEmergeY: -130,
+          cardEmergeY: -155,
           cardEmergeScale: 0.76,
-          cardFinalY: -96,
+          cardFinalY: -130,
           cardFinalScale: 0.90,
-          envEmergeY: 58,
-          envFinalY: 50
+          envEmergeY: 68,
+          envFinalY: 62
         }
       : viewportMode === 'compact'
       ? {
           cardClosedScale: 0.54,
-          cardEmergeY: -150,
+          cardEmergeY: -175,
           cardEmergeScale: 0.82,
-          cardFinalY: -115,
+          cardFinalY: -148,
           cardFinalScale: 0.92,
-          envEmergeY: 65,
-          envFinalY: 55
+          envEmergeY: 78,
+          envFinalY: 70
         }
       : {
           cardClosedScale: 0.6,
-          cardEmergeY: -170,
+          cardEmergeY: -195,
           cardEmergeScale: 0.86,
-          cardFinalY: -130,
+          cardFinalY: -164,
           cardFinalScale: 0.96,
-          envEmergeY: 72,
-          envFinalY: 62
+          envEmergeY: 88,
+          envFinalY: 78
         };
 
   // FASE 1 (0% a 25%): Tensión en los hilos cruzados y separación visible del sello Y & J
