@@ -108,13 +108,15 @@
   border: 1px solid #3E0915;
 }
 
-/* Forro interior en papel champagne visible al abrir la solapa */
+/* Forro interior en papel champagne con sombra de cavidad real profunda */
 .envelope-inner-lining-wall {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #EFE5D8 0%, #E7D9C6 100%);
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(48, 8, 16, 0.42) 0%, rgba(91, 19, 34, 0.14) 48%, transparent 78%),
+    linear-gradient(180deg, #EFE5D8 0%, #E2D3C0 68%, #CBB7A1 100%);
   clip-path: polygon(10px 4px, calc(100% - 10px) 4px, 50% 62%);
-  box-shadow: inset 0 6px 14px rgba(91, 19, 34, 0.16);
+  box-shadow: inset 0 8px 18px rgba(42, 6, 14, 0.34);
 }
 
 /* Solapa superior 3D puntiaguda con vértice redondeado baronial */
@@ -290,31 +292,33 @@
   transform: translateZ(6px);
 }
 
-/* Etiqueta central rectangular en papel champagne con espesor físico 3D y doble borde fino */
+/* Etiqueta central rectangular en papel algodón texturado adherido al sobre */
 .envelope-recipient-plate {
   position: absolute;
   bottom: 22px;
   left: 50%;
-  transform: translateX(-50%) translateZ(14px);
+  transform: translateX(-50%) translateZ(8px);
   z-index: 16;
   max-width: calc(100% - 48px);
-  background-color: #FAF6F0;
-  border: 1px solid #5B1322;
+  border: 1px solid rgba(91, 19, 34, 0.85);
   padding: 3.5px;
-  border-radius: 3px;
+  border-radius: 2.5px;
   box-shadow:
-    0 2px 0 #DFD3C2,
-    0 3.5px 0 #C7B2A2,
-    0 10px 18px rgba(24, 3, 7, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    0 1px 1.5px rgba(16, 2, 6, 0.72),
+    0 2px 0 #DDD0BE,
+    2px 6px 14px rgba(18, 2, 6, 0.46),
+    inset 0.5px 0.8px 0 rgba(255, 255, 255, 0.94);
 }
 
 .recipient-plate-inner {
-  border: 0.9px solid #B86B58;
+  border: 0.85px solid rgba(184, 107, 88, 0.82);
   padding: 6px 24px;
-  border-radius: 2px;
-  background-color: #FAF6F0;
+  border-radius: 1.5px;
+  background-color: transparent;
   text-align: center;
+  box-shadow:
+    inset 0.8px 0.8px 1.8px rgba(91, 19, 34, 0.08),
+    inset -0.8px -0.8px 1.4px rgba(255, 255, 255, 0.85);
 }
 
 .recipient-plate-text {
@@ -324,23 +328,25 @@
   font-weight: 600;
   font-size: 15.5px;
   letter-spacing: 0.02em;
-  color: #5B1322;
+  color: #561120;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 340px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  text-shadow:
+    0 0.8px 0.4px rgba(255, 253, 249, 0.92),
+    0 -0.4px 0.5px rgba(34, 4, 10, 0.28);
 }
 
-/* Sello de lacre bordó escultural orgánico en relieve 3D en el vértice inferior de la V */
+/* Sello de lacre hiperrealista fundido y prensado en el vértice de la V */
 .wax-seal-anchor {
   position: absolute;
   left: 50%;
   top: 56%;
-  width: 84px;
-  height: 84px;
-  margin-left: -42px;
-  margin-top: -42px;
+  width: 86px;
+  height: 86px;
+  margin-left: -43px;
+  margin-top: -43px;
   z-index: 22;
   cursor: pointer;
   transform-style: preserve-3d;
@@ -358,7 +364,9 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  filter: drop-shadow(0 8px 14px rgba(20, 2, 6, 0.56));
+  filter:
+    drop-shadow(0.5px 1.5px 1.4px rgba(14, 1, 4, 0.78))
+    drop-shadow(3px 7px 9px rgba(18, 2, 6, 0.48));
   will-change: transform, opacity;
 }
 
@@ -367,7 +375,7 @@
   height: 100%;
   display: block;
   overflow: visible;
-  transform: translateZ(20px);
+  transform: translateZ(12px);
 }
 
 /* ==========================================================================
@@ -382,7 +390,7 @@
   height: 486px;
   margin-left: -202px;
   margin-top: -243px;
-  perspective: 1200px;
+  perspective: 1300px;
   transform-style: preserve-3d;
   will-change: transform, opacity;
   pointer-events: none;
@@ -401,96 +409,100 @@
   will-change: transform;
 }
 
-/* Sombra ambiental proyectada 3D que se mueve en dirección opuesta al tilt */
+/* Sombra ambiental proyectada 3D realista sobre el sobre y mesa */
 .card-3d-floating-shadow {
   position: absolute;
-  inset: 14px 12px -10px 12px;
-  border-radius: 8px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(42, 7, 15, 0.44) 0%, rgba(42, 7, 15, 0.22) 55%, transparent 80%);
-  filter: blur(18px);
-  transform: translateZ(-26px);
+  inset: 12px 10px -8px 10px;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(36, 5, 12, 0.46) 0%, rgba(42, 8, 15, 0.22) 56%, transparent 80%);
+  filter: blur(16px);
+  transform: translateZ(-22px);
   pointer-events: none;
   will-change: transform;
 }
 
-/* Espesor físico 3D de papel algodón 600g (cantos apilados en champagne + canto terracota sutil) */
+/* Espesor físico realista de papel algodón 600g (1.2mm real de pulpa de algodón) */
 .card-3d-slab {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
+  border-radius: 2.5px;
   pointer-events: none;
 }
 
 .card-3d-slab-1 {
-  transform: translateZ(-2px);
-  background-color: #EFE5D8;
-  border: 1px solid #E2D3BF;
+  transform: translateZ(-1.2px);
+  background-color: #F2E9DD;
+  border: 1px solid #E5D9C8;
 }
 
 .card-3d-slab-2 {
-  transform: translateZ(-4px);
-  background-color: #E4D6C4;
-  border: 1px solid #D3BFA9;
+  transform: translateZ(-2.4px);
+  background-color: #E7DAC9;
+  border: 1px solid #D7C6B2;
 }
 
 .card-3d-slab-3 {
-  transform: translateZ(-6px);
-  background-color: #D7C4B0;
-  border: 1px solid #C4A795;
+  transform: translateZ(-3.6px);
+  background-color: #DAC8B4;
+  border: 1px solid #C8B29D;
 }
 
 .card-3d-slab-4 {
-  transform: translateZ(-8px);
-  background-color: #C49B8B;
-  border: 1px solid #A86452;
-  box-shadow: 0 12px 26px rgba(38, 6, 13, 0.34);
+  transform: translateZ(-4.8px);
+  background-color: #CCB5A1;
+  border: 1px solid #B59582;
+  box-shadow: 2px 10px 22px rgba(32, 4, 10, 0.34);
 }
 
 .invitation-paper-sheet {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 3px;
-  padding: 10px;
+  border-radius: 2.5px;
+  padding: 11px;
   box-sizing: border-box;
   transform: translateZ(0px);
   transform-style: preserve-3d;
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-top: 1px solid rgba(255, 255, 255, 0.94);
+  border-left: 1px solid rgba(255, 255, 255, 0.88);
+  border-right: 1px solid rgba(206, 189, 170, 0.55);
+  border-bottom: 1px solid rgba(190, 170, 150, 0.62);
 }
 
-/* Reflejo especular cálido dinámico sobre el papel algodón al inclinar en 3D */
+/* Reflejo especular cálido sutil sobre la fibra de algodón al inclinar en 3D */
 .card-3d-light-sheen {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
+  border-radius: 2.5px;
   pointer-events: none;
   z-index: 1;
   mix-blend-mode: soft-light;
-  opacity: 0.92;
+  opacity: 0.78;
 }
 
-/* Doble marco passe-partout 3D: exterior bordó elevado + interior terracota más elevado */
+/* Doble marco con plate-mark tipográfico real (hundimiento suave de plancha + relieve táctil) */
 .card-outer-border {
   position: relative;
   z-index: 2;
   width: 100%;
   height: 100%;
-  border: 1px solid #5B1322;
+  border: 1px solid rgba(91, 19, 34, 0.88);
   padding: 4px;
   box-sizing: border-box;
   display: flex;
-  transform: translateZ(10px);
+  transform: translateZ(3px);
   transform-style: preserve-3d;
   box-shadow:
-    0 2px 5px rgba(91, 19, 34, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    inset 1.2px 1.2px 2.5px rgba(91, 19, 34, 0.08),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .card-inner-border {
   position: relative;
   width: 100%;
   height: 100%;
-  border: 1px solid #B86B58;
+  border: 1px solid rgba(184, 107, 88, 0.82);
   padding: 28px 16px;
   box-sizing: border-box;
   display: flex;
@@ -499,32 +511,37 @@
   justify-content: center;
   text-align: center;
   overflow: visible;
-  transform: translateZ(8px);
+  transform: translateZ(2.5px);
   transform-style: preserve-3d;
   box-shadow:
-    0 3px 6px rgba(184, 107, 88, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    inset 1px 1px 2.2px rgba(140, 62, 54, 0.07),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.82),
+    0 1px 0 rgba(255, 255, 255, 0.78);
 }
 
-/* Ramas de olivo delicadas elevadas en 3D con sombra suave proyectada sobre el papel */
+/* Ramas de olivo grabadas en tinta fina con presión tipográfica sobre el algodón */
 .card-botanical-3d {
   position: absolute;
   width: 112px;
   height: 112px;
   pointer-events: none;
-  transform: translateZ(14px);
+  transform: translateZ(4px);
 }
 
 .card-botanical-3d.top-left {
   top: 4px;
   left: 4px;
-  filter: drop-shadow(2.5px 4.5px 2.5px rgba(91, 19, 34, 0.24));
+  filter:
+    drop-shadow(0 0.8px 0.3px rgba(255, 253, 249, 0.92))
+    drop-shadow(0.4px 1.2px 1px rgba(91, 19, 34, 0.14));
 }
 
 .card-botanical-3d.bottom-right {
   bottom: 4px;
   right: 4px;
-  filter: drop-shadow(2.5px 4.5px 2.5px rgba(184, 107, 88, 0.28));
+  filter:
+    drop-shadow(0 0.8px 0.3px rgba(255, 253, 249, 0.92))
+    drop-shadow(0.4px 1.2px 1px rgba(184, 107, 88, 0.16));
 }
 
 .card-botanical-svg {
@@ -550,15 +567,15 @@
   font-weight: 700;
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: #5B1322;
+  color: #581120;
   margin-bottom: 12px;
-  transform: translateZ(14px);
+  transform: translateZ(5px);
   text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.85),
-    0 4px 6px rgba(91, 19, 34, 0.18);
+    0 0.9px 0.4px rgba(255, 253, 249, 0.95),
+    0 -0.5px 0.5px rgba(34, 4, 10, 0.34);
 }
 
-/* Título protagonista en relieve 3D escultural extruido (bordó profundo + sombra aérea) */
+/* Título protagonista en auténtico Letterpress artesanal con relieve 3D sutil (sin efecto sticker) */
 .card-letterpress-names,
 .card-letterpress-names.letterpress-burgundy {
   margin: 0;
@@ -568,14 +585,12 @@
   font-size: 42px;
   line-height: 1.12;
   letter-spacing: 0.01em;
-  color: #5B1322;
-  transform: translateZ(26px);
+  color: #56101E;
+  transform: translateZ(9px);
   text-shadow:
-    0 -0.8px 0 rgba(255, 255, 255, 0.85),
-    0 1px 0 #741B2F,
-    0 2px 0 #460B18,
-    0 3px 0 #310610,
-    0 7px 13px rgba(45, 8, 16, 0.28);
+    0 1.2px 0.6px rgba(255, 254, 250, 0.96),
+    0 -0.8px 0.9px rgba(30, 3, 9, 0.52),
+    0 3px 6px rgba(64, 14, 24, 0.12);
 }
 
 .card-letterpress-motto {
@@ -585,22 +600,22 @@
   font-weight: 600;
   font-size: 18px;
   letter-spacing: 0.04em;
-  color: #B86B58;
-  transform: translateZ(20px);
+  color: #B46552;
+  transform: translateZ(6px);
   text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.8),
-    0 4px 7px rgba(184, 107, 88, 0.25);
+    0 0.9px 0.4px rgba(255, 253, 249, 0.92),
+    0 -0.4px 0.5px rgba(108, 45, 34, 0.28);
 }
 
 .card-terracotta-rule {
   width: 96px;
-  height: 1.5px;
-  background: linear-gradient(90deg, rgba(184, 107, 88, 0.25) 0%, #B86B58 50%, rgba(184, 107, 88, 0.25) 100%);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(184, 107, 88, 0.15) 0%, rgba(184, 107, 88, 0.78) 50%, rgba(184, 107, 88, 0.15) 100%);
   margin: 20px auto;
-  transform: translateZ(16px);
+  transform: translateZ(4px);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.85),
-    0 4px 6px rgba(91, 19, 34, 0.18);
+    0 0.9px 0 rgba(255, 253, 249, 0.92),
+    0 -0.4px 0.5px rgba(91, 19, 34, 0.18);
 }
 
 .card-events-block {
@@ -617,13 +632,13 @@
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.35;
-  color: #5B1322;
+  color: #561120;
   white-space: nowrap;
   letter-spacing: -0.005em;
-  transform: translateZ(15px);
+  transform: translateZ(5px);
   text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.88),
-    0 3px 6px rgba(91, 19, 34, 0.16);
+    0 0.9px 0.4px rgba(255, 253, 249, 0.94),
+    0 -0.4px 0.5px rgba(34, 4, 10, 0.28);
 }
 
 .card-location-line {
@@ -633,12 +648,12 @@
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #5B1322;
+  color: #581120;
   opacity: 0.9;
-  transform: translateZ(12px);
+  transform: translateZ(4px);
   text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.82),
-    0 3px 5px rgba(91, 19, 34, 0.14);
+    0 0.8px 0.4px rgba(255, 253, 249, 0.92),
+    0 -0.4px 0.5px rgba(34, 4, 10, 0.24);
 }
 
 /* ==========================================================================

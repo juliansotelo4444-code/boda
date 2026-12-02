@@ -186,42 +186,50 @@ const PostageStampSVG = () => {
 };
 
 /**
- * Matasellos circular superpuesto al borde izquierdo de la estampilla ("8 & 9 OCT · 2027").
+ * Matasellos circular con textura sutil de tinta estampada real ("8 & 9 OCT · 2027").
  */
 const PostmarkSVG = () => {
-  const topArcId = useId();
-  const botArcId = useId();
+  const uid = useId();
+  const topArcId = `${uid}-top-arc`;
+  const botArcId = `${uid}-bot-arc`;
+  const inkId = `${uid}-ink-rough`;
   return (
     <svg viewBox="0 0 90 90" style={{ width: '100%', height: '100%' }} aria-hidden="true">
       <defs>
         <path id={topArcId} d="M 14,45 A 31,31 0 1,1 76,45" />
         <path id={botArcId} d="M 13,47 A 32,32 0 0,0 77,47" />
+        <filter id={inkId} x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="inkNoise" />
+          <feDisplacementMap in="SourceGraphic" in2="inkNoise" scale="0.7" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
       </defs>
-      <circle cx="45" cy="45" r="39" fill="rgba(246, 239, 230, 0.08)" stroke="#EFE5D8" strokeWidth="1.15" opacity="0.92" />
-      <circle cx="45" cy="45" r="24" fill="none" stroke="#EFE5D8" strokeWidth="0.8" strokeDasharray="2 1.8" opacity="0.82" />
+      <g filter={`url(#${inkId})`} opacity="0.88">
+        <circle cx="45" cy="45" r="39" fill="rgba(246, 239, 230, 0.05)" stroke="#EFE5D8" strokeWidth="1.15" strokeDasharray="68 2 45 1.5 90 2" />
+        <circle cx="45" cy="45" r="24" fill="none" stroke="#EFE5D8" strokeWidth="0.8" strokeDasharray="2.2 1.8" opacity="0.8" />
 
-      <text fill="#EFE5D8" fontSize="6.9" fontWeight="700" letterSpacing="1.25" fontFamily="Plus Jakarta Sans, sans-serif">
-        <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
-          8 &amp; 9 OCT · 2027
-        </textPath>
-      </text>
-      <text fill="#EFE5D8" fontSize="5.9" fontWeight="600" letterSpacing="1.05" fontFamily="Plus Jakarta Sans, sans-serif" opacity="0.9">
-        <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">
-          BUENOS AIRES
-        </textPath>
-      </text>
+        <text fill="#EFE5D8" fontSize="6.9" fontWeight="700" letterSpacing="1.25" fontFamily="Plus Jakarta Sans, sans-serif">
+          <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
+            8 &amp; 9 OCT · 2027
+          </textPath>
+        </text>
+        <text fill="#EFE5D8" fontSize="5.9" fontWeight="600" letterSpacing="1.05" fontFamily="Plus Jakarta Sans, sans-serif" opacity="0.88">
+          <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">
+            BUENOS AIRES
+          </textPath>
+        </text>
 
-      <path d="M 27 42 Q 36 39 45 42 T 63 42" stroke="#EFE5D8" strokeWidth="0.85" fill="none" opacity="0.82" />
-      <path d="M 27 48 Q 36 45 45 48 T 63 48" stroke="#B86B58" strokeWidth="0.85" fill="none" opacity="0.95" />
+        <path d="M 27 42 Q 36 39 45 42 T 63 42" stroke="#EFE5D8" strokeWidth="0.85" fill="none" opacity="0.8" />
+        <path d="M 27 48 Q 36 45 45 48 T 63 48" stroke="#B86B58" strokeWidth="0.85" fill="none" opacity="0.92" />
+      </g>
     </svg>
   );
 };
 
 /**
- * Sello de lacre orgánico realista derramado en 3D:
- * contorno irregular ondulado, reborde grueso con sombra interna y brillo especular
- * (radialGradient #8A2237 -> #420B17), anillo interior hundido y monograma serif "Y & J"
- * más ícono de anillo en champagne #EFE5D8 nítido y legible.
+ * Sello de lacre hiperrealista de cera fundida:
+ * labio exterior grueso y abultado con brillo especular húmedo/satinado,
+ * efecto subsurface scattering rubí en el pozo interior hundido, micro-textura orgánica de cera
+ * y monograma "Y & J" + anillo en champagne #EFE5D8 fundidos a presión.
  */
 const WaxSealHalfSVG = ({ side, brideInitial, groomInitial }) => {
   const uid = useId();
@@ -229,111 +237,161 @@ const WaxSealHalfSVG = ({ side, brideInitial, groomInitial }) => {
   const clipRightId = `${uid}-clip-right`;
   const waxGradId = `${uid}-wax-grad`;
   const wellGradId = `${uid}-well-grad`;
-  const rimBevelId = `${uid}-rim-bevel`;
-  const innerShadowId = `${uid}-inner-shadow`;
+  const rimLightId = `${uid}-rim-light`;
+  const rimShadeId = `${uid}-rim-shade`;
+  const glossId = `${uid}-gloss`;
+  const wellShadowId = `${uid}-well-shadow`;
 
   const isLeft = side === 'left';
 
   return (
-    <svg viewBox="0 0 112 112" className="wax-seal-svg" aria-hidden="true">
+    <svg viewBox="0 0 116 116" className="wax-seal-svg" aria-hidden="true">
       <defs>
-        <radialGradient id={waxGradId} cx="34%" cy="30%" r="72%">
-          <stop offset="0%" stopColor="#8A2237" />
-          <stop offset="48%" stopColor="#5B1322" />
-          <stop offset="100%" stopColor="#420B17" />
+        {/* Base de cera con luz de estudio desde arriba a la izquierda y sombra profunda abajo a la derecha */}
+        <radialGradient id={waxGradId} cx="30%" cy="26%" r="76%">
+          <stop offset="0%" stopColor="#9A263E" />
+          <stop offset="36%" stopColor="#6D1629" />
+          <stop offset="72%" stopColor="#4F0E1C" />
+          <stop offset="100%" stopColor="#2B040D" />
         </radialGradient>
-        <linearGradient id={rimBevelId} x1="12%" y1="10%" x2="88%" y2="90%">
-          <stop offset="0%" stopColor="rgba(255, 244, 238, 0.44)" />
-          <stop offset="45%" stopColor="rgba(255, 240, 234, 0.05)" />
-          <stop offset="100%" stopColor="rgba(24, 3, 8, 0.62)" />
+
+        {/* Subsurface scattering rubí cálido en el centro hundido del sello */}
+        <radialGradient id={wellGradId} cx="62%" cy="64%" r="72%">
+          <stop offset="0%" stopColor="#861E34" />
+          <stop offset="52%" stopColor="#5D1222" />
+          <stop offset="86%" stopColor="#3C0813" />
+          <stop offset="100%" stopColor="#27030B" />
+        </radialGradient>
+
+        {/* Relieve iluminado del labio abultado de cera */}
+        <linearGradient id={rimLightId} x1="12%" y1="8%" x2="86%" y2="88%">
+          <stop offset="0%" stopColor="rgba(255, 232, 234, 0.62)" />
+          <stop offset="28%" stopColor="rgba(244, 184, 192, 0.24)" />
+          <stop offset="56%" stopColor="rgba(91, 19, 34, 0.04)" />
+          <stop offset="100%" stopColor="rgba(20, 2, 6, 0.72)" />
         </linearGradient>
-        <radialGradient id={wellGradId} cx="64%" cy="66%" r="74%">
-          <stop offset="0%" stopColor="#771C30" />
-          <stop offset="65%" stopColor="#53101F" />
-          <stop offset="100%" stopColor="#380813" />
-        </radialGradient>
-        <filter id={innerShadowId} x="-15%" y="-15%" width="130%" height="130%">
-          <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" floodColor="#1E0207" floodOpacity="0.65" />
+
+        {/* Sombra de contacto interior alrededor del reborde */}
+        <linearGradient id={rimShadeId} x1="85%" y1="88%" x2="15%" y2="12%">
+          <stop offset="0%" stopColor="rgba(22, 2, 6, 0.68)" />
+          <stop offset="50%" stopColor="rgba(22, 2, 6, 0.08)" />
+          <stop offset="100%" stopColor="rgba(255, 240, 240, 0.28)" />
+        </linearGradient>
+
+        {/* Reflejo especular húmedo/satinado de cera real */}
+        <linearGradient id={glossId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="rgba(255, 244, 245, 0.78)" />
+          <stop offset="55%" stopColor="rgba(255, 224, 228, 0.26)" />
+          <stop offset="100%" stopColor="rgba(255, 224, 228, 0)" />
+        </linearGradient>
+
+        <filter id={wellShadowId} x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="1" dy="1.8" stdDeviation="1.6" floodColor="#190106" floodOpacity="0.72" />
         </filter>
+
         <clipPath id={clipLeftId}>
-          <path d="M 0,0 L 57,0 L 53,22 L 60,44 L 52,66 L 59,88 L 55,112 L 0,112 Z" />
+          <path d="M 0,0 L 59,0 L 55,23 L 62,46 L 54,69 L 61,92 L 57,116 L 0,116 Z" />
         </clipPath>
         <clipPath id={clipRightId}>
-          <path d="M 57,0 L 112,0 L 112,112 L 55,112 L 59,88 L 52,66 L 60,44 L 53,22 Z" />
+          <path d="M 59,0 L 116,0 L 116,116 L 57,116 L 61,92 L 54,69 L 62,46 L 55,23 Z" />
         </clipPath>
       </defs>
 
       <g clipPath={`url(#${isLeft ? clipLeftId : clipRightId})`}>
-        {/* Contorno orgánico irregular de cera derramada (no circular plano) */}
+        {/* Contorno orgánico abultado de cera real derramada (con lobulaciones asimétricas naturales) */}
         <path
-          d="M 56,6 C 65,4 74,9 82,12 C 91,15 99,22 102,32 C 105,40 109,48 106,58 C 104,67 104,76 97,85 C 90,93 82,99 71,102 C 62,105 53,108 43,104 C 33,101 22,99 16,89 C 10,80 5,71 7,59 C 8,49 4,39 10,29 C 16,19 25,12 36,9 C 43,7 49,7 56,6 Z"
+          d="M 58,6 C 67,4 76,10 85,12 C 94,14 102,22 105,33 C 107,41 112,49 109,60 C 107,69 107,79 100,88 C 93,97 84,103 73,106 C 64,108 55,112 44,108 C 34,104 22,102 16,92 C 9,82 4,73 6,60 C 7,50 4,39 10,29 C 16,19 26,11 37,9 C 45,7 51,7 58,6 Z"
           fill={`url(#${waxGradId})`}
-          stroke="#310610"
-          strokeWidth="1.4"
-        />
-
-        {/* Borde exterior grueso de cera acumulada con relieve y sombra interna */}
-        <path
-          d="M 56,12 C 64,11 72,15 79,18 C 87,21 93,27 96,36 C 98,43 101,50 99,58 C 97,66 96,74 90,81 C 84,88 77,93 68,96 C 60,98 52,100 44,97 C 35,95 26,92 21,84 C 16,76 12,68 13,58 C 14,49 12,41 17,32 C 22,23 29,18 39,15 C 45,13 50,13 56,12 Z"
-          fill="none"
-          stroke={`url(#${rimBevelId})`}
-          strokeWidth="5.2"
-        />
-
-        {/* Anillo interior hundido por el cuño */}
-        <circle
-          cx="56"
-          cy="56"
-          r="33.5"
-          fill={`url(#${wellGradId})`}
-          stroke="rgba(26, 3, 8, 0.78)"
-          strokeWidth="2.2"
-          filter={`url(#${innerShadowId})`}
-        />
-
-        {/* Luz rasante inferior en el borde del pozo hundido */}
-        <path
-          d="M 33,79 A 33.5,33.5 0 0,0 81,34"
-          fill="none"
-          stroke="rgba(246, 239, 230, 0.24)"
+          stroke="#27030B"
           strokeWidth="1.2"
-          strokeLinecap="round"
         />
 
-        {/* Filete interior fino grabado en champagne */}
+        {/* Labio exterior grueso modelado por la presión del cuño */}
+        <path
+          d="M 58,12.5 C 66,11 74,16 82,18.5 C 90,21 96,28 99,37 C 101,44 104,51 102,60 C 100,68 99,76 93,84 C 87,91 79,96 70,99 C 62,101 54,103 45,100 C 36,97 27,95 21.5,86.5 C 16,78 12,70 13,60 C 14,50 12,41 17.5,32.5 C 23,23.5 31,18 40.5,15.5 C 47,13.5 52,13.5 58,12.5 Z"
+          fill="none"
+          stroke={`url(#${rimLightId})`}
+          strokeWidth="6.2"
+        />
+
+        {/* Sombra sutil del pliegue externo de cera */}
+        <path
+          d="M 58,10.5 C 67,9 75,14 83,16.5 C 92,19 98,26 101,36 C 103,43 106,51 104,60 C 102,69 101,77 95,86 C 89,93 80,99 71,101 C 62,103 54,106 44,102 C 35,99 25,97 19.5,88 C 14,79 10,70 11,60 C 12,50 10,40 15.5,31 C 21,22 29,16 39.5,13.5 C 46,11.5 51,11.5 58,10.5 Z"
+          fill="none"
+          stroke={`url(#${rimShadeId})`}
+          strokeWidth="1.8"
+        />
+
+        {/* Pozo interior hundido con borde cortado por el cuño de bronce */}
         <circle
-          cx="56"
-          cy="56"
-          r="29.5"
-          fill="none"
-          stroke="rgba(239, 229, 216, 0.58)"
-          strokeWidth="0.9"
-        />
-
-        {/* Brillos especulares orgánicos de cera */}
-        <path
-          d="M 21,39 C 26,22 42,14 62,15"
-          fill="none"
-          stroke="rgba(255, 246, 240, 0.42)"
+          cx="58"
+          cy="58"
+          r="34"
+          fill={`url(#${wellGradId})`}
+          stroke="rgba(22, 2, 6, 0.84)"
           strokeWidth="2.4"
+          filter={`url(#${wellShadowId})`}
+        />
+
+        {/* Bisel inferior derecho iluminado dentro del pozo */}
+        <path
+          d="M 35,82 A 34,34 0 0,0 84,36"
+          fill="none"
+          stroke="rgba(255, 224, 228, 0.3)"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+        />
+
+        {/* Doble anillo fino grabado en champagne mate */}
+        <circle
+          cx="58"
+          cy="58"
+          r="30.2"
+          fill="none"
+          stroke="rgba(239, 229, 216, 0.62)"
+          strokeWidth="0.95"
+        />
+        <circle
+          cx="58"
+          cy="58"
+          r="27.6"
+          fill="none"
+          stroke="rgba(239, 229, 216, 0.22)"
+          strokeWidth="0.55"
+        />
+
+        {/* Brillos especulares húmedos realistas sobre los abultamientos de la cera */}
+        <path
+          d="M 19,43 C 23,23 41,13 64,14"
+          fill="none"
+          stroke={`url(#${glossId})`}
+          strokeWidth="3.2"
           strokeLinecap="round"
         />
         <path
-          d="M 73,95 C 85,90 94,79 96,65"
+          d="M 26,28 C 33,20 44,16 56,16"
           fill="none"
-          stroke="rgba(255, 242, 236, 0.2)"
-          strokeWidth="1.6"
+          stroke="rgba(255, 248, 248, 0.68)"
+          strokeWidth="1.15"
           strokeLinecap="round"
         />
-        <circle cx="30" cy="25" r="2" fill="rgba(255, 248, 244, 0.34)" />
+        <path
+          d="M 76,99 C 89,93 98,81 100,66"
+          fill="none"
+          stroke="rgba(255, 232, 235, 0.28)"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        <ellipse cx="24" cy="36" rx="2.4" ry="1.4" transform="rotate(-38 24 36)" fill="rgba(255, 248, 248, 0.56)" />
+        <ellipse cx="97" cy="40" rx="1.6" ry="3.2" transform="rotate(-14 97 40)" fill="rgba(255, 234, 238, 0.34)" />
 
-        {/* Monograma serif "Y & J" en champagne #EFE5D8 con micro-sombra de bajorrelieve */}
+        {/* Monograma serif "Y & J" fundido en champagne satinado #EFE5D8 */}
         <text
-          x="56"
-          y="55.4"
+          x="58"
+          y="57.5"
           textAnchor="middle"
-          fill="rgba(24, 2, 7, 0.78)"
-          fontSize="18.5"
+          fill="rgba(20, 1, 5, 0.84)"
+          fontSize="19"
           fontWeight="700"
           fontStyle="italic"
           fontFamily="Playfair Display, Georgia, serif"
@@ -342,11 +400,11 @@ const WaxSealHalfSVG = ({ side, brideInitial, groomInitial }) => {
           {`${brideInitial} & ${groomInitial}`}
         </text>
         <text
-          x="56"
-          y="54.2"
+          x="58"
+          y="56.3"
           textAnchor="middle"
           fill="#EFE5D8"
-          fontSize="18.5"
+          fontSize="19"
           fontWeight="700"
           fontStyle="italic"
           fontFamily="Playfair Display, Georgia, serif"
@@ -355,11 +413,11 @@ const WaxSealHalfSVG = ({ side, brideInitial, groomInitial }) => {
           {`${brideInitial} & ${groomInitial}`}
         </text>
 
-        {/* Pequeño ícono de anillo nupcial nítido en champagne debajo */}
-        <g transform="translate(56, 71.5)">
-          <circle cx="0" cy="2.3" r="4.8" fill="none" stroke="rgba(24, 2, 7, 0.72)" strokeWidth="1.4" />
-          <circle cx="0" cy="1.8" r="4.8" fill="none" stroke="#EFE5D8" strokeWidth="1.3" />
-          <polygon points="0,-5.4 3.1,-3.0 0,-1.4 -3.1,-3.0" fill="#EFE5D8" />
+        {/* Pequeño ícono de anillo nupcial grabado en champagne debajo */}
+        <g transform="translate(58, 74)">
+          <circle cx="0" cy="2.4" r="4.9" fill="none" stroke="rgba(20, 1, 5, 0.78)" strokeWidth="1.5" />
+          <circle cx="0" cy="1.8" r="4.9" fill="none" stroke="#EFE5D8" strokeWidth="1.3" />
+          <polygon points="0,-5.5 3.2,-3.0 0,-1.4 -3.2,-3.0" fill="#EFE5D8" />
         </g>
       </g>
     </svg>
@@ -911,26 +969,35 @@ export const WeddingEnvelopeIntro = ({
                 filter: envelopeFilter
               }}
             >
-              {/* Cuerpo del sobre y solapas plegadas con textura real de cartulina mate (sin vectores flotantes) */}
+              {/* Cuerpo del sobre y solapas plegadas con textura real de cartulina mate y doble relieve de corte */}
               <div className="pocket-cardstock-shell">
                 <div className="pocket-v-body cardstock-burgundy" />
                 <div className="pocket-wing-left envelope-flap-burgundy" />
                 <div className="pocket-wing-right envelope-flap-burgundy" />
                 <div className="pocket-bottom-fold envelope-flap-burgundy" />
                 <svg viewBox="0 0 500 325" preserveAspectRatio="none" className="pocket-creases-svg" aria-hidden="true">
-                  {/* Líneas de pliegue reales y filete de luz en el borde en V */}
-                  <line x1="0" y1="325" x2="250" y2="184" stroke="rgba(22, 3, 7, 0.45)" strokeWidth="1.1" />
-                  <line x1="500" y1="325" x2="250" y2="184" stroke="rgba(22, 3, 7, 0.45)" strokeWidth="1.1" />
+                  {/* Sombra del pliegue solapado + canto fino de papel recibiendo luz lateral */}
+                  <line x1="0" y1="325" x2="250" y2="184" stroke="rgba(16, 2, 5, 0.62)" strokeWidth="1.5" />
+                  <line x1="1.2" y1="325.4" x2="250" y2="185.2" stroke="rgba(246, 239, 230, 0.14)" strokeWidth="0.7" />
+                  <line x1="500" y1="325" x2="250" y2="184" stroke="rgba(16, 2, 5, 0.62)" strokeWidth="1.5" />
+                  <line x1="498.8" y1="325.4" x2="250" y2="185.2" stroke="rgba(246, 239, 230, 0.12)" strokeWidth="0.7" />
+                  {/* Borde superior cortado en V con luz de guillotina y sombra de oclusión */}
                   <path
-                    d="M 1,1 L 250,184 L 499,1"
+                    d="M 0,1.5 L 250,185.5 L 500,1.5"
                     fill="none"
-                    stroke="rgba(246, 239, 230, 0.16)"
-                    strokeWidth="1.05"
+                    stroke="rgba(18, 2, 6, 0.5)"
+                    strokeWidth="1.6"
+                  />
+                  <path
+                    d="M 1,0.7 L 250,184 L 499,0.7"
+                    fill="none"
+                    stroke="rgba(246, 239, 230, 0.24)"
+                    strokeWidth="0.95"
                   />
                 </svg>
               </div>
 
-              {/* Hilos cruzados ultra finos (1.5px, sin sombras negras pesadas): champagne #E8DCCB y terracota #B86B58 */}
+              {/* Hilos cruzados de lino/seda ultra finos (1.5px) con luz longitudinal y micro-sombra de contacto */}
               <motion.div
                 className="envelope-threads-row"
                 style={{ scaleX: threadTensionX }}
@@ -944,18 +1011,27 @@ export const WeddingEnvelopeIntro = ({
                   }}
                 >
                   <svg viewBox="0 0 250 92" preserveAspectRatio="none" className="thread-half-svg" aria-hidden="true">
-                    <line
-                      x1="-2" y1="24" x2="250" y2="46"
-                      stroke="#B86B58"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <line
-                      x1="-2" y1="68" x2="250" y2="46"
-                      stroke="#E8DCCB"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
+                    <defs>
+                      <linearGradient id={`${uid}-tl-terra`} x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#8E4E3E" />
+                        <stop offset="45%" stopColor="#C47864" />
+                        <stop offset="100%" stopColor="#B86B58" />
+                      </linearGradient>
+                      <linearGradient id={`${uid}-tl-champ`} x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#C7B9A5" />
+                        <stop offset="50%" stopColor="#F5ECE0" />
+                        <stop offset="100%" stopColor="#E6DAC9" />
+                      </linearGradient>
+                    </defs>
+                    {/* Micro-sombra de contacto del cordel sobre el papel */}
+                    <line x1="-2" y1="25.5" x2="250" y2="47.5" stroke="rgba(18, 2, 6, 0.36)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                    <line x1="-2" y1="69.5" x2="250" y2="47.5" stroke="rgba(18, 2, 6, 0.36)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                    {/* Hilos principales con luz natural */}
+                    <line x1="-2" y1="24" x2="250" y2="46" stroke={`url(#${uid}-tl-terra)`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                    <line x1="-2" y1="68" x2="250" y2="46" stroke={`url(#${uid}-tl-champ)`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                    {/* Brillo sutil superior de fibra de lino */}
+                    <line x1="-2" y1="23.4" x2="250" y2="45.4" stroke="rgba(255, 245, 238, 0.32)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
+                    <line x1="-2" y1="67.4" x2="250" y2="45.4" stroke="rgba(255, 255, 255, 0.52)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
                   </svg>
                 </motion.div>
 
@@ -968,24 +1044,30 @@ export const WeddingEnvelopeIntro = ({
                   }}
                 >
                   <svg viewBox="0 0 250 92" preserveAspectRatio="none" className="thread-half-svg" aria-hidden="true">
-                    <line
-                      x1="0" y1="46" x2="252" y2="24"
-                      stroke="#B86B58"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <line
-                      x1="0" y1="46" x2="252" y2="68"
-                      stroke="#E8DCCB"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
+                    <defs>
+                      <linearGradient id={`${uid}-tr-terra`} x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#B86B58" />
+                        <stop offset="55%" stopColor="#C47864" />
+                        <stop offset="100%" stopColor="#8A4B3B" />
+                      </linearGradient>
+                      <linearGradient id={`${uid}-tr-champ`} x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#E6DAC9" />
+                        <stop offset="50%" stopColor="#F5ECE0" />
+                        <stop offset="100%" stopColor="#C2B39F" />
+                      </linearGradient>
+                    </defs>
+                    <line x1="0" y1="47.5" x2="252" y2="25.5" stroke="rgba(18, 2, 6, 0.36)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="47.5" x2="252" y2="69.5" stroke="rgba(18, 2, 6, 0.36)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="46" x2="252" y2="24" stroke={`url(#${uid}-tr-terra)`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="46" x2="252" y2="68" stroke={`url(#${uid}-tr-champ)`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="45.4" x2="252" y2="23.4" stroke="rgba(255, 245, 238, 0.32)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
+                    <line x1="0" y1="45.4" x2="252" y2="67.4" stroke="rgba(255, 255, 255, 0.52)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
                   </svg>
                 </motion.div>
               </motion.div>
 
-              {/* Etiqueta rectangular en papel champagne con doble borde fino */}
-              <div className="envelope-recipient-plate">
+              {/* Etiqueta rectangular en papel algodón texturado real adherida al sobre */}
+              <div className="envelope-recipient-plate card-cotton-elevated">
                 <div className="recipient-plate-inner">
                   <span className="recipient-plate-text">{recipientText}</span>
                 </div>

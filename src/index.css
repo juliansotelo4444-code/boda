@@ -642,61 +642,69 @@ button {
 }
 
 /* ==========================================================================
-   ACABADOS DE PAPELERÍA FINA EDITORIAL — YANET & JULIÁN
+   ACABADOS DE PAPELERÍA FINA HIPERREALISTA (FIBRA ILUMINADA 3D) — YANET & JULIÁN
    ========================================================================== */
 
-/* Papel algodón champagne (Fondo del sitio) */
+/* Papel algodón champagne con iluminación direccional de estudio y relieve de fibra */
 .paper-cotton-champagne {
-  background-color: #f6efe6;
-  background-image: 
-    radial-gradient(circle at 50% 30%, rgba(255, 253, 250, 0.78) 0%, rgba(235, 224, 210, 0.38) 100%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cottonNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cottonNoise)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 100% 100%, 180px 180px;
+  background-color: #f4ece1;
+  background-image:
+    radial-gradient(ellipse at 28% 18%, rgba(255, 253, 249, 0.84) 0%, rgba(246, 239, 230, 0.35) 52%, rgba(226, 213, 196, 0.56) 100%),
+    linear-gradient(135deg, rgba(255, 254, 252, 0.35) 0%, transparent 45%, rgba(196, 177, 156, 0.16) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cottonLit'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='5' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fffbf5' surfaceScale='1.45' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='60'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='1 0 0 0 0  0 0.98 0 0 0  0 0 0.95 0 0  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cottonLit)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 240px 240px;
 }
 
-/* Tarjeta interna en papel algodón con relieve */
+/* Tarjeta interna en papel algodón 600g con relieve de fibra iluminada y sombra realista */
 .card-cotton-elevated {
-  background-color: #faf6f0;
-  background-image: 
-    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(242, 233, 221, 0.35) 100%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cardNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.065 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cardNoise)'/%3E%3C/svg%3E");
-  background-size: 100% 100%, 160px 160px;
-  box-shadow: 
-    0 24px 48px -12px rgba(42, 8, 15, 0.32),
-    0 6px 14px -2px rgba(42, 8, 15, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  background-color: #faf5ee;
+  background-image:
+    linear-gradient(142deg, rgba(255, 255, 255, 0.72) 0%, rgba(250, 244, 236, 0.25) 48%, rgba(232, 220, 204, 0.44) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cardLit'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='5' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fffdf9' surfaceScale='1.65' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='1 0 0 0 0  0 0.98 0 0 0  0 0 0.95 0 0  0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cardLit)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, 200px 200px;
+  box-shadow:
+    0 2px 4px rgba(42, 8, 15, 0.14),
+    0 14px 28px -6px rgba(42, 8, 15, 0.24),
+    0 32px 58px -14px rgba(42, 8, 15, 0.26),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.96),
+    inset -1px -1px 1px rgba(184, 154, 134, 0.26);
 }
 
-/* Cartulina bordó mate (Cuerpo del sobre) */
+/* Cartulina bordó mate 350g con textura fibrosa real iluminada y sombras de contacto */
 .cardstock-burgundy {
   background-color: #5b1322;
-  background-image: 
-    linear-gradient(145deg, rgba(114, 28, 46, 0.42) 0%, rgba(56, 10, 20, 0.68) 100%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='burgundyGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.08  0 0 0 0 0.01  0 0 0 0 0.03  0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23burgundyGrain)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 100% 100%, 150px 150px;
-  box-shadow: 
-    0 24px 48px -12px rgba(38, 6, 13, 0.45),
-    0 8px 16px -6px rgba(38, 6, 13, 0.25),
-    inset 0 1px 1px rgba(246, 239, 230, 0.22),
-    inset 0 -2px 4px rgba(25, 3, 8, 0.6);
+  background-image:
+    linear-gradient(138deg, rgba(126, 33, 52, 0.46) 0%, rgba(91, 19, 34, 0.16) 46%, rgba(44, 7, 15, 0.72) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='burgundyLit'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='5' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23ffeae6' surfaceScale='1.85' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='55'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.36 0 0 0 0.04  0 0.07 0 0 0.005  0 0 0.12 0 0.01  0 0 0 0.34 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23burgundyLit)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, 190px 190px;
+  box-shadow:
+    1px 2px 3px rgba(32, 4, 10, 0.38),
+    6px 14px 24px -4px rgba(38, 6, 13, 0.34),
+    14px 30px 54px -10px rgba(42, 10, 16, 0.32),
+    inset 1px 1px 1px rgba(246, 239, 230, 0.22),
+    inset -1px -2px 4px rgba(22, 2, 7, 0.62);
 }
 
-/* Solapas del sobre con sombra de pliegue real */
+/* Solapas del sobre con sombra de pliegue real y fibra mate iluminada */
 .envelope-flap-burgundy {
   background-color: #54101e;
-  background-image: 
-    linear-gradient(180deg, rgba(105, 24, 41, 0.35) 0%, rgba(42, 7, 15, 0.58) 100%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='flapGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.08  0 0 0 0 0.01  0 0 0 0 0.03  0 0 0 0.24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23flapGrain)'/%3E%3C/svg%3E");
-  background-size: 100% 100%, 150px 150px;
-  filter: drop-shadow(0 -2px 3px rgba(22, 3, 7, 0.45));
+  background-image:
+    linear-gradient(168deg, rgba(116, 28, 46, 0.4) 0%, rgba(84, 16, 30, 0.15) 50%, rgba(36, 5, 12, 0.62) 100%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='flapLit'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='5' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23ffeae6' surfaceScale='1.9' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='55'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.34 0 0 0 0.03  0 0.06 0 0 0.005  0 0 0.11 0 0.01  0 0 0 0.36 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23flapLit)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, 190px 190px;
+  filter: drop-shadow(0 -1.5px 2.5px rgba(20, 2, 6, 0.48));
 }
 
-/* Tipografía impresa bajo presión (Letterpress) */
+/* Tipografía impresa bajo presión real (Letterpress deboss) */
 .letterpress-burgundy {
-  color: #5b1322;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: #581120;
+  text-shadow:
+    0 1px 0.6px rgba(255, 253, 249, 0.92),
+    0 -0.5px 0.6px rgba(34, 4, 11, 0.36);
 }
 
 /* Estilos de Impresión para Pases Digitales */
