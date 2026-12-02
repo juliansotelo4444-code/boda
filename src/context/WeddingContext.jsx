@@ -322,7 +322,7 @@ export const WeddingProvider = ({ children }) => {
       matchedUser = currentUser || WEDDING_USERS.julian;
     }
 
-    if (secClean === '2027' || secClean === matchedUser.password || secClean === 'admin123') {
+    if (secClean && secClean === matchedUser.password) {
       switchUser(matchedUser.key);
       return { success: true, user: matchedUser };
     }
@@ -338,7 +338,7 @@ export const WeddingProvider = ({ children }) => {
       // ignore
     }
 
-    return { success: false, error: 'PIN o contraseña incorrecta' };
+    return { success: false, error: 'Contraseña incorrecta' };
   };
 
   // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL) ---
