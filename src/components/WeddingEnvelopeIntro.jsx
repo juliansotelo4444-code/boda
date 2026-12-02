@@ -1,5 +1,12 @@
 import React, { useRef, useEffect, useState, useId } from 'react';
-import { motion, useScroll, useTransform, useMotionValueEvent } from 'framer-motion';
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useMotionValueEvent,
+  useMotionValue,
+  useSpring
+} from 'framer-motion';
 import { Mail, ChevronDown } from 'lucide-react';
 import './WeddingEnvelopeIntro.css';
 
@@ -400,9 +407,40 @@ export const WeddingEnvelopeIntro = ({
 }) => {
   const containerRef = useRef(null);
   const autoAnimRafRef = useRef(null);
+  const idle3dRafRef = useRef(null);
+  const isPointerActiveRef = useRef(false);
+  const progressRef = useRef(0);
 
   const [progressValue, setProgressValue] = useState(0);
   const [isOpenedTriggered, setIsOpenedTriggered] = useState(false);
+
+  // Motor 3D interactivo (tilt espacial con física de resorte + luz direccional + sombra dinámica)
+  const rawCardRotX = useMotionValue(4);
+  const rawCardRotY = useMotionValue(-5);
+  const rawSheenX = useMotionValue(34);
+  const rawSheenY = useMotionValue(24);
+
+  const springConfig = { stiffness: 130, damping: 20, mass: 0.75 };
+  const smoothCardRotX = useSpring(rawCardRotX, springConfig);
+  const smoothCardRotY = useSpring(rawCardRotY, springConfig);
+  const smoothSheenX = useSpring(rawSheenX, { stiffness: 110, damping: 24 });
+  const smoothSheenY = useSpring(rawSheenY, { stiffness: 110, damping: 24 });
+
+  // Sombra proyectada dinámica que se desplaza en sentido opuesto a la inclinación 3D
+  const cardShadowX = useTransform(smoothCardRotY, [-14, 14], [22, -22]);
+  const cardShadowY = useTransform(smoothCardRotX, [-12, 12], [-14, 24]);
+
+  // Reflejo de luz cálida deslizándose sobre la textura del papel algodón
+  const cardSheenBg = useTransform(
+    [smoothSheenX, smoothSheenY],
+    ([x, y]) =>
+      `radial-gradient(circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 250, 243, 0.18) 38%, transparent 72%)`
+  );
+
+  // Inclinación 3D sutil coherente en el sobre para sensación táctil unificada
+  const envTiltX = useTransform(smoothCardRotX, (v) => v * 0.42);
+  const envTiltY = useTransform(smoothCardRotY, (v) => v * 0.42);
+
   const [viewportMode, setViewportMode] = useState(() => {
     if (typeof window === 'undefined') return 'desktop';
     if (window.innerWidth <= 640) return 'mobile';
@@ -417,11 +455,60 @@ export const WeddingEnvelopeIntro = ({
       else setViewportMode('desktop');
     };
     window.addEventListener('resize', updateViewportMode, { passive: true });
+
+    // Respiración 3D orgánica cuando el usuario no mueve el cursor (evidencia la profundidad y espesor 3D)
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!prefersReduced) {
+      const startTs = performance.now();
+      const tickIdle3D = (now) => {
+        if (!isPointerActiveRef.current) {
+          const t = (now - startTs) * 0.0011;
+          const isOpen = progressRef.current >= 0.72;
+          const ampY = isOpen ? 6.2 : 3.2;
+          const ampX = isOpen ? 3.8 : 2.0;
+          const baseTiltX = isOpen ? 3.4 : 2.2;
+
+          const ry = Math.sin(t) * ampY;
+          const rx = baseTiltX + Math.cos(t * 0.85) * ampX;
+          rawCardRotY.set(ry);
+          rawCardRotX.set(rx);
+          rawSheenX.set(50 + Math.sin(t) * 28);
+          rawSheenY.set(34 + Math.cos(t * 0.85) * 18);
+        }
+        idle3dRafRef.current = requestAnimationFrame(tickIdle3D);
+      };
+      idle3dRafRef.current = requestAnimationFrame(tickIdle3D);
+    }
+
     return () => {
       window.removeEventListener('resize', updateViewportMode);
       if (autoAnimRafRef.current) cancelAnimationFrame(autoAnimRafRef.current);
+      if (idle3dRafRef.current) cancelAnimationFrame(idle3dRafRef.current);
     };
-  }, []);
+  }, [rawCardRotX, rawCardRotY, rawSheenX, rawSheenY]);
+
+  const handleStagePointerMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    isPointerActiveRef.current = true;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2; // -1 a 1
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2; // -1 a 1
+    const clampedX = Math.max(-1, Math.min(1, nx));
+    const clampedY = Math.max(-1, Math.min(1, ny));
+
+    rawCardRotY.set(clampedX * 13);
+    rawCardRotX.set(-clampedY * 11);
+    rawSheenX.set(50 + clampedX * 38);
+    rawSheenY.set(50 + clampedY * 38);
+  };
+
+  const handleStagePointerLeave = () => {
+    isPointerActiveRef.current = false;
+  };
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -429,6 +516,7 @@ export const WeddingEnvelopeIntro = ({
   });
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    progressRef.current = latest;
     setProgressValue(latest);
     if (audio?.handleScrollProgress) {
       audio.handleScrollProgress(latest);
@@ -498,7 +586,7 @@ export const WeddingEnvelopeIntro = ({
   const flapRotateX = useTransform(scrollYProgress, [0.24, 0.55], [0, 180]);
   const flapShadowOpacity = useTransform(scrollYProgress, [0.22, 0.42, 0.56], [0.44, 0.16, 0]);
 
-  // FASE 3 (55% a 85%): Extracción elegante por el escote en V -> centrado nítido final
+  // FASE 3 (55% a 85%): Extracción elegante por el escote en V -> centrado nítido final en 3D
   const cardY = useTransform(
     scrollYProgress,
     [0, 0.52, 0.76, 0.88, 1],
@@ -510,6 +598,17 @@ export const WeddingEnvelopeIntro = ({
     [metrics.cardClosedScale, metrics.cardClosedScale, metrics.cardEmergeScale, metrics.cardFinalScale, metrics.cardFinalScale]
   );
   const cardOpacity = useTransform(scrollYProgress, [0, 0.25, 0.35, 1], [0, 0, 1, 1]);
+  const cardScrollRotateX = useTransform(scrollYProgress, [0, 0.52, 0.74, 0.88, 1], [0, 0, -9, 0, 0]);
+  const cardExtraTiltX = useTransform([smoothCardRotX, scrollYProgress], ([rx, p]) => {
+    if (p <= 0.68) return 0;
+    const blend = Math.min(1, (p - 0.68) / 0.16);
+    return rx * 0.62 * blend;
+  });
+  const cardExtraTiltY = useTransform([smoothCardRotY, scrollYProgress], ([ry, p]) => {
+    if (p <= 0.68) return 0;
+    const blend = Math.min(1, (p - 0.68) / 0.16);
+    return ry * 0.62 * blend;
+  });
 
   const envelopeY = useTransform(
     scrollYProgress,
@@ -614,7 +713,11 @@ export const WeddingEnvelopeIntro = ({
         </defs>
       </svg>
 
-      <div className="envelope-sticky-stage paper-cotton-champagne">
+      <div
+        className="envelope-sticky-stage paper-cotton-champagne"
+        onPointerMove={handleStagePointerMove}
+        onPointerLeave={handleStagePointerLeave}
+      >
         {/* ENCABEZADO SUPERIOR */}
         <motion.header
           className="envelope-top-header"
@@ -626,13 +729,17 @@ export const WeddingEnvelopeIntro = ({
           </h1>
         </motion.header>
 
-        {/* ESCENARIO CENTRAL: 5 PLANOS HERMANOS INDEPENDIENTES */}
+        {/* ESCENARIO CENTRAL: 5 PLANOS HERMANOS INDEPENDIENTES EN ESPACIO 3D */}
         <div className="envelope-3d-stage">
           <motion.div
             className="envelope-drop-settle"
             initial={{ opacity: 0, y: -26, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              rotateX: envTiltX,
+              rotateY: envTiltY
+            }}
           >
             {/* PLANO 1: PARED TRASERA CARTULINA BORDÓ MATE + SOMBRA DE MESA */}
             <motion.div
@@ -718,47 +825,80 @@ export const WeddingEnvelopeIntro = ({
               </motion.div>
             </motion.div>
 
-            {/* PLANO 3: TARJETA VERTICAL INTERNA EN PAPEL ALGODÓN ELEVADO */}
+            {/* PLANO 3: TARJETA VERTICAL INTERNA 3D EN PAPEL ALGODÓN 600G CON CAPAS DE PROFUNDIDAD */}
             <motion.div
               className={`invitation-card-layer ${progressValue >= 0.76 ? 'is-front' : ''}`}
               style={{
                 y: cardY,
                 scale: cardScale,
                 opacity: cardOpacity,
+                rotateX: cardScrollRotateX,
                 zIndex: cardZIndex
               }}
             >
-              <div className="invitation-paper-sheet card-cotton-elevated">
-                <div className="card-outer-border">
-                  <div className="card-inner-border">
-                    {/* Ilustraciones botánicas finas ÚNICAMENTE dentro de la tarjeta en esquinas opuestas */}
-                    <OliveEucalyptusBranch className="card-botanical top-left" strokeColor="#5B1322" />
-                    <OliveEucalyptusBranch className="card-botanical bottom-right" strokeColor="#B86B58" flipX flipY />
+              <motion.div
+                className="card-3d-tilt-rig"
+                style={{
+                  rotateX: cardExtraTiltX,
+                  rotateY: cardExtraTiltY
+                }}
+              >
+                {/* Sombra ambiental 3D dinámica que se desplaza en sentido opuesto a la inclinación */}
+                <motion.div
+                  className="card-3d-floating-shadow"
+                  style={{ x: cardShadowX, y: cardShadowY, z: -26 }}
+                  aria-hidden="true"
+                />
 
-                    <div className="card-editorial-body">
-                      <span className="card-letterpress-kicker">NOS CASAMOS</span>
+                {/* Espesor físico 3D del papel algodón de alto gramaje (cantos apilados) */}
+                <div className="card-3d-slab card-3d-slab-4" aria-hidden="true" />
+                <div className="card-3d-slab card-3d-slab-3" aria-hidden="true" />
+                <div className="card-3d-slab card-3d-slab-2" aria-hidden="true" />
+                <div className="card-3d-slab card-3d-slab-1" aria-hidden="true" />
 
-                      <h2 className="card-letterpress-names letterpress-burgundy">
-                        {bride} &amp; {groom}
-                      </h2>
+                {/* Cara frontal principal de papel algodón con brillo de luz 3D direccional */}
+                <div className="invitation-paper-sheet card-cotton-elevated">
+                  <motion.div
+                    className="card-3d-light-sheen"
+                    style={{ backgroundImage: cardSheenBg }}
+                    aria-hidden="true"
+                  />
 
-                      <p className="card-letterpress-motto">Love never fails</p>
+                  <div className="card-outer-border">
+                    <div className="card-inner-border">
+                      {/* Ilustraciones botánicas finas elevadas en 3D con sombra proyectada sobre el papel */}
+                      <div className="card-botanical-3d top-left" aria-hidden="true">
+                        <OliveEucalyptusBranch className="card-botanical-svg" strokeColor="#5B1322" />
+                      </div>
+                      <div className="card-botanical-3d bottom-right" aria-hidden="true">
+                        <OliveEucalyptusBranch className="card-botanical-svg" strokeColor="#B86B58" flipX flipY />
+                      </div>
 
-                      <div className="card-terracotta-rule" />
+                      <div className="card-editorial-body">
+                        <span className="card-letterpress-kicker">NOS CASAMOS</span>
 
-                      <div className="card-events-block">
-                        <p className="card-event-line">
-                          {civilParsed.dateText} — {civilLabel}
-                        </p>
-                        <p className="card-event-line">
-                          {partyParsed.dateText} — {partyLabel}
-                        </p>
-                        <p className="card-location-line">{venueLabel}</p>
+                        <h2 className="card-letterpress-names letterpress-burgundy">
+                          {bride} &amp; {groom}
+                        </h2>
+
+                        <p className="card-letterpress-motto">Love never fails</p>
+
+                        <div className="card-terracotta-rule" />
+
+                        <div className="card-events-block">
+                          <p className="card-event-line">
+                            {civilParsed.dateText} — {civilLabel}
+                          </p>
+                          <p className="card-event-line">
+                            {partyParsed.dateText} — {partyLabel}
+                          </p>
+                          <p className="card-location-line">{venueLabel}</p>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </motion.div>
 
             {/* PLANO 4: BOLSILLO EN ESCOTE V LIMPIO EN CARTULINA BORDÓ + HILOS ULTRA FINOS + ETIQUETA */}

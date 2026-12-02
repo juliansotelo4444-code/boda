@@ -58,13 +58,14 @@
   letter-spacing: 0.01em;
 }
 
-/* Escenario central que aloja los 5 planos hermanos independientes */
+/* Escenario central que aloja los 5 planos hermanos independientes en espacio 3D */
 .envelope-3d-stage {
   position: relative;
   width: 500px;
   height: 325px;
   flex-shrink: 0;
-  perspective: 1800px;
+  perspective: 1400px;
+  transform-style: preserve-3d;
   z-index: 10;
 }
 
@@ -72,6 +73,7 @@
   position: relative;
   width: 100%;
   height: 100%;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
 }
 
@@ -79,6 +81,7 @@
 .envelope-sync-layer {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
   will-change: transform, opacity, filter;
   pointer-events: none;
 }
@@ -88,7 +91,7 @@
 }
 
 .envelope-layer-flap {
-  perspective: 1800px;
+  perspective: 1600px;
 }
 
 .envelope-layer-pocket {
@@ -129,6 +132,7 @@
 .flap-face {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -158,7 +162,7 @@
   pointer-events: none;
 }
 
-/* Estampilla postal blanca dentada y matasellos circular en la esquina superior derecha (top-3 right-3) */
+/* Estampilla postal blanca dentada y matasellos circular en relieve 3D (top-3 right-3) */
 .flap-postage-cluster {
   position: absolute;
   top: 12px;
@@ -167,6 +171,7 @@
   align-items: center;
   pointer-events: none;
   transform-origin: top right;
+  transform: translateZ(8px);
 }
 
 .stamp-perforated-svg-wrap {
@@ -245,7 +250,7 @@
   pointer-events: none;
 }
 
-/* Hilos finos cruzándose suavemente en X poco pronunciada detrás del lacre */
+/* Hilos finos cruzándose suavemente en X en relieve 3D detrás del lacre */
 .envelope-threads-row {
   position: absolute;
   left: 0;
@@ -255,6 +260,7 @@
   margin-top: -46px;
   pointer-events: none;
   z-index: 15;
+  transform-style: preserve-3d;
 }
 
 .thread-half {
@@ -262,6 +268,7 @@
   top: 0;
   width: 50%;
   height: 100%;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
 }
 
@@ -280,30 +287,33 @@
   height: 100%;
   display: block;
   overflow: visible;
+  transform: translateZ(6px);
 }
 
-/* Etiqueta central rectangular en papel champagne con doble borde fino */
+/* Etiqueta central rectangular en papel champagne con espesor físico 3D y doble borde fino */
 .envelope-recipient-plate {
   position: absolute;
   bottom: 22px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateZ(14px);
   z-index: 16;
   max-width: calc(100% - 48px);
-  background-color: #F6EFE6;
+  background-color: #FAF6F0;
   border: 1px solid #5B1322;
   padding: 3.5px;
   border-radius: 3px;
   box-shadow:
-    0 6px 14px rgba(24, 3, 7, 0.36),
-    0 2px 4px rgba(24, 3, 7, 0.24);
+    0 2px 0 #DFD3C2,
+    0 3.5px 0 #C7B2A2,
+    0 10px 18px rgba(24, 3, 7, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .recipient-plate-inner {
   border: 0.9px solid #B86B58;
   padding: 6px 24px;
   border-radius: 2px;
-  background-color: #F6EFE6;
+  background-color: #FAF6F0;
   text-align: center;
 }
 
@@ -319,9 +329,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 340px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-/* Sello de lacre bordó escultural orgánico en el vértice inferior de la V */
+/* Sello de lacre bordó escultural orgánico en relieve 3D en el vértice inferior de la V */
 .wax-seal-anchor {
   position: absolute;
   left: 50%;
@@ -332,6 +343,7 @@
   margin-top: -42px;
   z-index: 22;
   cursor: pointer;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
 }
 
@@ -345,7 +357,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 6px 10px rgba(22, 3, 7, 0.48));
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 8px 14px rgba(20, 2, 6, 0.56));
   will-change: transform, opacity;
 }
 
@@ -354,10 +367,11 @@
   height: 100%;
   display: block;
   overflow: visible;
+  transform: translateZ(20px);
 }
 
 /* ==========================================================================
-   TARJETA VERTICAL INTERNA EN PAPEL ALGODÓN ELEVADO (.card-cotton-elevated)
+   TARJETA VERTICAL INTERNA 3D EN PAPEL ALGODÓN 600G (.card-cotton-elevated)
    ========================================================================== */
 
 .invitation-card-layer {
@@ -368,12 +382,68 @@
   height: 486px;
   margin-left: -202px;
   margin-top: -243px;
+  perspective: 1200px;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
   pointer-events: none;
 }
 
 .invitation-card-layer.is-front {
   pointer-events: auto;
+}
+
+/* Rig 3D interactivo de inclinación con capas de profundidad preservadas */
+.card-3d-tilt-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Sombra ambiental proyectada 3D que se mueve en dirección opuesta al tilt */
+.card-3d-floating-shadow {
+  position: absolute;
+  inset: 14px 12px -10px 12px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(42, 7, 15, 0.44) 0%, rgba(42, 7, 15, 0.22) 55%, transparent 80%);
+  filter: blur(18px);
+  transform: translateZ(-26px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Espesor físico 3D de papel algodón 600g (cantos apilados en champagne + canto terracota sutil) */
+.card-3d-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.card-3d-slab-1 {
+  transform: translateZ(-2px);
+  background-color: #EFE5D8;
+  border: 1px solid #E2D3BF;
+}
+
+.card-3d-slab-2 {
+  transform: translateZ(-4px);
+  background-color: #E4D6C4;
+  border: 1px solid #D3BFA9;
+}
+
+.card-3d-slab-3 {
+  transform: translateZ(-6px);
+  background-color: #D7C4B0;
+  border: 1px solid #C4A795;
+}
+
+.card-3d-slab-4 {
+  transform: translateZ(-8px);
+  background-color: #C49B8B;
+  border: 1px solid #A86452;
+  box-shadow: 0 12px 26px rgba(38, 6, 13, 0.34);
 }
 
 .invitation-paper-sheet {
@@ -383,17 +453,37 @@
   border-radius: 3px;
   padding: 10px;
   box-sizing: border-box;
+  transform: translateZ(0px);
+  transform-style: preserve-3d;
+  border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
-/* Doble marco interior fino: exterior 1px #5B1322 + separación 4px + interior 1px #B86B58 */
+/* Reflejo especular cálido dinámico sobre el papel algodón al inclinar en 3D */
+.card-3d-light-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: soft-light;
+  opacity: 0.92;
+}
+
+/* Doble marco passe-partout 3D: exterior bordó elevado + interior terracota más elevado */
 .card-outer-border {
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   border: 1px solid #5B1322;
   padding: 4px;
   box-sizing: border-box;
   display: flex;
+  transform: translateZ(10px);
+  transform-style: preserve-3d;
+  box-shadow:
+    0 2px 5px rgba(91, 19, 34, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 .card-inner-border {
@@ -408,26 +498,39 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  overflow: hidden;
+  overflow: visible;
+  transform: translateZ(8px);
+  transform-style: preserve-3d;
+  box-shadow:
+    0 3px 6px rgba(184, 107, 88, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-/* Ramas de olivo delicadas ÚNICAMENTE en esquinas opuestas (sup-izq #5B1322, inf-der #B86B58) */
-.card-botanical {
+/* Ramas de olivo delicadas elevadas en 3D con sombra suave proyectada sobre el papel */
+.card-botanical-3d {
   position: absolute;
   width: 112px;
   height: 112px;
   pointer-events: none;
-  opacity: 0.9;
+  transform: translateZ(14px);
 }
 
-.card-botanical.top-left {
+.card-botanical-3d.top-left {
   top: 4px;
   left: 4px;
+  filter: drop-shadow(2.5px 4.5px 2.5px rgba(91, 19, 34, 0.24));
 }
 
-.card-botanical.bottom-right {
+.card-botanical-3d.bottom-right {
   bottom: 4px;
   right: 4px;
+  filter: drop-shadow(2.5px 4.5px 2.5px rgba(184, 107, 88, 0.28));
+}
+
+.card-botanical-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .card-editorial-body {
@@ -438,6 +541,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  transform-style: preserve-3d;
 }
 
 .card-letterpress-kicker {
@@ -448,10 +552,15 @@
   text-transform: uppercase;
   color: #5B1322;
   margin-bottom: 12px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  transform: translateZ(14px);
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 6px rgba(91, 19, 34, 0.18);
 }
 
-.card-letterpress-names {
+/* Título protagonista en relieve 3D escultural extruido (bordó profundo + sombra aérea) */
+.card-letterpress-names,
+.card-letterpress-names.letterpress-burgundy {
   margin: 0;
   font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
   font-style: italic;
@@ -459,6 +568,14 @@
   font-size: 42px;
   line-height: 1.12;
   letter-spacing: 0.01em;
+  color: #5B1322;
+  transform: translateZ(26px);
+  text-shadow:
+    0 -0.8px 0 rgba(255, 255, 255, 0.85),
+    0 1px 0 #741B2F,
+    0 2px 0 #460B18,
+    0 3px 0 #310610,
+    0 7px 13px rgba(45, 8, 16, 0.28);
 }
 
 .card-letterpress-motto {
@@ -469,13 +586,21 @@
   font-size: 18px;
   letter-spacing: 0.04em;
   color: #B86B58;
+  transform: translateZ(20px);
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 7px rgba(184, 107, 88, 0.25);
 }
 
 .card-terracotta-rule {
   width: 96px;
-  height: 1px;
-  background-color: rgba(184, 107, 88, 0.5);
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(184, 107, 88, 0.25) 0%, #B86B58 50%, rgba(184, 107, 88, 0.25) 100%);
   margin: 20px auto;
+  transform: translateZ(16px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 6px rgba(91, 19, 34, 0.18);
 }
 
 .card-events-block {
@@ -483,6 +608,7 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
+  transform-style: preserve-3d;
 }
 
 .card-event-line {
@@ -492,9 +618,12 @@
   font-weight: 600;
   line-height: 1.35;
   color: #5B1322;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
   white-space: nowrap;
   letter-spacing: -0.005em;
+  transform: translateZ(15px);
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.88),
+    0 3px 6px rgba(91, 19, 34, 0.16);
 }
 
 .card-location-line {
@@ -505,7 +634,11 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #5B1322;
-  opacity: 0.88;
+  opacity: 0.9;
+  transform: translateZ(12px);
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.82),
+    0 3px 5px rgba(91, 19, 34, 0.14);
 }
 
 /* ==========================================================================
@@ -667,7 +800,8 @@
   .card-inner-border {
     padding: 26px 20px;
   }
-  .card-letterpress-names {
+  .card-letterpress-names,
+  .card-letterpress-names.letterpress-burgundy {
     font-size: 32px;
   }
   .envelope-bottom-controls {
@@ -713,7 +847,7 @@
   .flap-postage-cluster {
     top: 8px;
     right: 8px;
-    transform: scale(0.75);
+    transform: translateZ(8px) scale(0.75);
     transform-origin: top right;
   }
 
@@ -758,7 +892,7 @@
     padding: 22px 12px;
   }
 
-  .card-botanical {
+  .card-botanical-3d {
     width: 78px;
     height: 78px;
   }
@@ -769,8 +903,10 @@
     margin-bottom: 10px;
   }
 
-  .card-letterpress-names {
+  .card-letterpress-names,
+  .card-letterpress-names.letterpress-burgundy {
     font-size: 30px;
+    white-space: nowrap;
   }
 
   .card-letterpress-motto {
