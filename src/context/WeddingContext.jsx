@@ -16,7 +16,7 @@ export const WEDDING_USERS = {
     roleLabel: 'La Novia',
     avatar: '/assets/couple.jpg',
     pin: '2027',
-    password: 'Yanet2027!',
+    password: '2027',
     color: '#C4A062',
     badge: '👰 La Novia'
   },
@@ -30,7 +30,7 @@ export const WEDDING_USERS = {
     roleLabel: 'El Novio',
     avatar: '/assets/couple.jpg',
     pin: '2027',
-    password: 'Julian2027!',
+    password: '2027',
     color: '#6E1428',
     badge: '🤵 El Novio'
   }
@@ -316,10 +316,8 @@ export const WeddingProvider = ({ children }) => {
       matchedUser = WEDDING_USERS.yanet;
     } else if (idClean.includes('julian') || idClean === 'julian@boda.com') {
       matchedUser = WEDDING_USERS.julian;
-    } else if (secClean === 'Yanet2027!') {
-      matchedUser = WEDDING_USERS.yanet;
     } else {
-      matchedUser = currentUser || WEDDING_USERS.julian;
+      matchedUser = currentUser || WEDDING_USERS.yanet;
     }
 
     if (secClean && secClean === matchedUser.password) {

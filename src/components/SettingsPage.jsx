@@ -1390,13 +1390,9 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
                         <strong style={{ color: 'var(--burgundy-800)' }}>julian@boda.com</strong>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Contraseña:</span>
-                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Julian2027!</code>
-                      </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>PIN Rápido:</span>
-                        <strong style={{ color: 'var(--gold-600)' }}>2027</strong>
+                        <span style={{ color: 'var(--text-muted)' }}>Clave de acceso:</span>
+                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>2027</code>
                       </div>
                     </div>
 
@@ -1449,13 +1445,9 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
                         <strong style={{ color: 'var(--burgundy-800)' }}>yanet@boda.com</strong>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Contraseña:</span>
-                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Yanet2027!</code>
-                      </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>PIN Rápido:</span>
-                        <strong style={{ color: 'var(--gold-600)' }}>2027</strong>
+                        <span style={{ color: 'var(--text-muted)' }}>Clave de acceso:</span>
+                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>2027</code>
                       </div>
                     </div>
 
