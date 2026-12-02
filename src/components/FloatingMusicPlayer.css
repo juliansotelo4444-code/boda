@@ -176,10 +176,12 @@
 
 @media (max-width: 640px) {
   .floating-vinyl-player {
-    top: 12px;
-    right: 12px;
-    gap: 8px;
-    padding: 8px 14px;
+    top: auto;
+    bottom: 14px;
+    right: 14px;
+    gap: 6px;
+    padding: 6px 10px 6px 6px;
+    box-shadow: 0 10px 24px rgba(32, 4, 10, 0.32);
   }
 
   .vinyl-disc-wrapper {
@@ -188,25 +190,17 @@
   }
 
   .vinyl-meta {
-    max-width: 108px;
-  }
-
-  .vinyl-status {
-    font-size: 8px;
-    letter-spacing: 0.1em;
-  }
-
-  .vinyl-track-title {
-    font-size: 11px;
+    display: none;
   }
 
   .vinyl-controls {
-    padding-left: 6px;
+    padding-left: 4px;
+    border-left: none;
     gap: 2px;
   }
 
   .vinyl-ctrl-btn {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
   }
 }
