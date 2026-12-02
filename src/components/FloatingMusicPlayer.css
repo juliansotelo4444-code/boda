@@ -1,12 +1,12 @@
 .floating-vinyl-player {
   position: fixed;
-  top: 16px;
-  right: 20px;
+  top: 12px;
+  right: 12px;
   z-index: 1200;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px; /* px-4 py-2.5 margen interno comodo */
+  gap: 11px;
+  padding: 8px 14px; /* px-3.5 py-2 */
   background-color: #F6EFE6;
   border: 1px solid #5B1322;
   border-radius: 9999px;
@@ -15,7 +15,7 @@
     0 8px 24px -4px rgba(91, 19, 34, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.7);
   transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 24px);
 }
 
 .floating-vinyl-player:hover {
@@ -177,8 +177,8 @@
 @media (max-width: 640px) {
   .floating-vinyl-player {
     top: 12px;
-    right: 14px;
-    gap: 9px;
+    right: 12px;
+    gap: 8px;
     padding: 8px 14px;
   }
 
