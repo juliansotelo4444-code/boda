@@ -25,7 +25,7 @@ export const ToastProvider = ({ children }) => {
   };
 
   return (
-    <ToastContext.Provider value={{ toast }}>
+    <ToastContext.Provider value={{ toast, ...toast }}>
       {children}
       <div className="toast-container" aria-live="polite">
         {toasts.map((t) => (
@@ -54,12 +54,14 @@ export const ToastProvider = ({ children }) => {
 export const useToast = () => {
   const ctx = useContext(ToastContext);
   if (!ctx) {
+    const noop = {
+      success: () => {},
+      info: () => {},
+      error: () => {},
+    };
     return {
-      toast: {
-        success: () => {},
-        info: () => {},
-        error: () => {},
-      },
+      toast: noop,
+      ...noop,
     };
   }
   return ctx;

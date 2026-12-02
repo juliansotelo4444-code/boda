@@ -4,12 +4,12 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 
 const buildInitialForm = (couple = {}) => ({
-  groom: couple.groom || 'Julián',
   bride: couple.bride || 'Yanet',
+  groom: couple.groom || 'Julián',
   rsvpDeadline: couple.rsvpDeadline || '1 de Septiembre de 2027',
   totalBudget: couple.totalBudget ?? 25000000,
   currency: couple.currency || 'ARS',
-  storyHeadline: couple.storyHeadline || 'Dos almas, un mismo camino',
+  storyHeadline: couple.storyHeadline || 'Nuestra Historia',
   storyNarrative: couple.storyNarrative || '',
   invitationMessage: couple.invitationMessage || '',
   moderatePhotosBeforePublish: Boolean(couple.moderatePhotosBeforePublish),
@@ -18,26 +18,29 @@ const buildInitialForm = (couple = {}) => ({
     enabled: couple.civil?.enabled ?? true,
     title: couple.civil?.title || 'Ceremonia Civil',
     date: couple.civil?.date || '2027-10-08T11:30:00',
-    venue: couple.civil?.venue || 'Registro Civil Central',
-    address: couple.civil?.address || '',
-    mapsUrl: couple.civil?.mapsUrl || '',
+    venue: couple.civil?.venue || 'Registro Civil de Ituzaingó',
+    address: couple.civil?.address || 'Ituzaingó, Buenos Aires',
+    mapsUrl: couple.civil?.mapsUrl || couple.civil?.mapUrl || '',
     wazeUrl: couple.civil?.wazeUrl || '',
     directions: couple.civil?.directions || '',
     parking: couple.civil?.parking || '',
   },
   party: {
     enabled: couple.party?.enabled ?? true,
-    title: couple.party?.title || 'La Gran Fiesta',
-    date: couple.party?.date || couple.date || '2027-10-09T18:00:00',
-    venue: couple.party?.venue || couple.venue || 'Palacio San Souci / Jardines de la Reina',
-    address: couple.party?.address || couple.address || '',
-    mapsUrl: couple.party?.mapsUrl || '',
+    title: couple.party?.title || 'Recepción & Fiesta',
+    date: couple.party?.date || couple.date || '2027-10-09T21:00:00',
+    venue:
+      couple.party?.venue && !couple.party.venue.includes('Palacio San Souci')
+        ? couple.party.venue
+        : 'Ituzaingó · Buenos Aires',
+    address: couple.party?.address || couple.address || 'Ituzaingó, Buenos Aires',
+    mapsUrl: couple.party?.mapsUrl || couple.party?.mapUrl || '',
     wazeUrl: couple.party?.wazeUrl || '',
     directions: couple.party?.directions || '',
     parking: couple.party?.parking || '',
   },
   dressCode: {
-    title: typeof couple.dressCode === 'string' ? couple.dressCode : (couple.dressCode?.title || 'Elegante / Formal de Noche'),
+    title: typeof couple.dressCode === 'string' ? couple.dressCode : (couple.dressCode?.title || 'Elegante / Formal'),
     description: couple.dressCode?.description || '',
     womenTips: couple.dressCode?.womenTips || '',
     menTips: couple.dressCode?.menTips || '',
@@ -51,10 +54,10 @@ const buildInitialForm = (couple = {}) => ({
   },
   gifts: {
     intro: couple.gifts?.intro || '',
-    alias: couple.gifts?.alias || couple.giftAlias || 'BODA.JULIAN.YANET',
-    cbu: couple.gifts?.cbu || couple.giftCbu || '0000003100012345678901',
-    bank: couple.gifts?.bank || couple.giftBank || 'Banco Santander',
-    holder: couple.gifts?.holder || couple.giftAccountHolder || 'Julián Sotelo & Yanet',
+    alias: couple.gifts?.alias || couple.giftAlias || 'BODA.YANET.JULIAN',
+    cbu: couple.gifts?.cbu || couple.giftCbu || '',
+    bank: couple.gifts?.bank || couple.giftBank || 'Banco Santander / Mercado Pago',
+    holder: couple.gifts?.holder || couple.giftAccountHolder || `${couple.bride || 'Yanet'} & ${couple.groom || 'Julián'}`,
   }
 });
 
@@ -91,15 +94,15 @@ export const EditWeddingModal = ({ isOpen, onClose, initialTab = 'general' }) =>
       groom: form.groom,
       bride: form.bride,
       rsvpDeadline: form.rsvpDeadline,
-      totalBudget: Number(form.totalBudget) || 25000,
+      totalBudget: Number(form.totalBudget) || 0,
       currency: form.currency,
       storyHeadline: form.storyHeadline,
       storyNarrative: form.storyNarrative,
       invitationMessage: form.invitationMessage,
       moderatePhotosBeforePublish: form.moderatePhotosBeforePublish,
       moderateWishesBeforePublish: form.moderateWishesBeforePublish,
-      civil: form.civil,
-      party: form.party,
+      civil: { ...form.civil, mapUrl: form.civil.mapsUrl },
+      party: { ...form.party, mapUrl: form.party.mapsUrl },
       date: form.party.date,
       venue: form.party.venue,
       address: form.party.address,
@@ -205,21 +208,21 @@ export const EditWeddingModal = ({ isOpen, onClose, initialTab = 'general' }) =>
             <div className="animate-fade-in">
               <div className="form-row">
                 <div className="form-group">
-                  <label>Nombre del Novio *</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.groom}
-                    onChange={(e) => setForm({ ...form, groom: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
                   <label>Nombre de la Novia *</label>
                   <input
                     type="text"
                     required
                     value={form.bride}
                     onChange={(e) => setForm({ ...form, bride: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Nombre del Novio *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.groom}
+                    onChange={(e) => setForm({ ...form, groom: e.target.value })}
                   />
                 </div>
               </div>

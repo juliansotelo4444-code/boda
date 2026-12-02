@@ -118,9 +118,61 @@ const FormalCoupleSilhouetteSVG = () => (
 
 const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
 
+const MONTHS_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+const MONTHS_SHORT_ES = [
+  'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+  'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'
+];
+const WEEKDAYS_ES = [
+  'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
+];
+const WEEKDAYS_SHORT_ES = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+
+const parseLocalDateParts = (dateStr, fallbackIso) => {
+  const raw = typeof dateStr === 'string' && dateStr.trim() ? dateStr.trim() : fallbackIso;
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
+  let d;
+  let hh = '00';
+  let mm = '00';
+  if (match) {
+    const [, y, mo, day, h, mi] = match;
+    hh = h || '00';
+    mm = mi || '00';
+    d = new Date(Number(y), Number(mo) - 1, Number(day), Number(hh), Number(mm));
+  } else {
+    d = new Date(raw);
+    if (Number.isNaN(d.getTime())) {
+      d = new Date(2027, 9, 9, 21, 0);
+    }
+    hh = pad2(d.getHours());
+    mm = pad2(d.getMinutes());
+  }
+  const monthIdx = d.getMonth();
+  const dayNum = d.getDate();
+  const weekdayIdx = d.getDay();
+  return {
+    dateObj: d,
+    year: d.getFullYear(),
+    monthNum: monthIdx + 1,
+    monthPad: pad2(monthIdx + 1),
+    monthTitle: MONTHS_ES[monthIdx],
+    monthUpper: MONTHS_ES[monthIdx].toUpperCase(),
+    monthShort: MONTHS_SHORT_ES[monthIdx],
+    dayNum,
+    dayPad: pad2(dayNum),
+    weekdayFull: WEEKDAYS_ES[weekdayIdx],
+    weekdayShort: WEEKDAYS_SHORT_ES[weekdayIdx],
+    timeText: `${hh}:${mm} hs`
+  };
+};
+
 export const PublicWeddingWeb = ({
   initialGuestName = '',
   initialPassCode = '',
+  autoOpenAdminLogin = false,
   onAdminAccess
 }) => {
   const { data, addGuest, addSong, voteSong, loginUser, updateCouple } = useWedding();
@@ -132,7 +184,7 @@ export const PublicWeddingWeb = ({
   const [copiedAlias, setCopiedAlias] = useState(false);
 
   // Modal de acceso privado de los novios
-  const [showAdminPinModal, setShowAdminPinModal] = useState(false);
+  const [showAdminPinModal, setShowAdminPinModal] = useState(Boolean(autoOpenAdminLogin));
   const [selectedAdminUser, setSelectedAdminUser] = useState('yanet');
   const [adminPinInput, setAdminPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
@@ -140,6 +192,7 @@ export const PublicWeddingWeb = ({
   // Datos sincronizados de los novios (siempre Yanet primero, Julián después)
   const bride = data.couple?.bride || 'Yanet';
   const groom = data.couple?.groom || 'Julián';
+  const musicEnabled = data.couple?.music?.enabled !== false;
 
   const hasCustomAvatar = Boolean(
     data.couple?.avatarUrl &&
@@ -158,39 +211,111 @@ export const PublicWeddingWeb = ({
 
   // Fechas y logística Civil & Fiesta
   const civilInfo = data.couple?.civil || {
+    enabled: true,
+    title: 'Ceremonia Civil',
     date: '2027-10-08T11:30:00',
     venue: 'Registro Civil de Ituzaingó',
     address: 'Ituzaingó, Buenos Aires',
     time: '11:30 hs',
-    mapUrl: 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
+    mapsUrl: 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
     wazeUrl: 'https://waze.com/ul?q=Ituzaingo+Buenos+Aires'
   };
 
   const partyInfo = data.couple?.party || {
+    enabled: true,
+    title: 'Recepción & Fiesta',
     date: data.couple?.date || '2027-10-09T21:00:00',
     venue: data.couple?.venue || 'Ituzaingó · Buenos Aires',
     address: data.couple?.address || 'Ituzaingó, Buenos Aires',
     time: '21:00 hs',
-    mapUrl: 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
+    mapsUrl: 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
     wazeUrl: 'https://waze.com/ul?q=Ituzaingo+Buenos+Aires'
   };
+
+  const civilEnabled = civilInfo.enabled !== false;
+  const partyEnabled = partyInfo.enabled !== false;
+
+  const civilParts = useMemo(
+    () => parseLocalDateParts(civilInfo.date, '2027-10-08T11:30:00'),
+    [civilInfo.date]
+  );
+  const partyParts = useMemo(
+    () => parseLocalDateParts(partyInfo.date || data.couple?.date, '2027-10-09T21:00:00'),
+    [partyInfo.date, data.couple?.date]
+  );
+
+  const civilMapsHref =
+    civilInfo.mapsUrl || civilInfo.mapUrl || 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires';
+  const partyMapsHref =
+    partyInfo.mapsUrl || partyInfo.mapUrl || 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires';
 
   const displayPartyVenue =
     partyInfo?.venue && !partyInfo.venue.includes('Palacio San Souci')
       ? partyInfo.venue
       : 'Ituzaingó · Buenos Aires';
 
-  // Cuenta regresiva (Fiesta 9 Oct o Civil 8 Oct)
-  const [countdownTarget, setCountdownTarget] = useState('party');
+  // Fechas formateadas dinámicamente para portada, calendario y pie
+  const sameMonthAndYear =
+    civilParts.monthNum === partyParts.monthNum && civilParts.year === partyParts.year;
+
+  const coverDateLabel = useMemo(() => {
+    if (civilEnabled && partyEnabled) {
+      if (sameMonthAndYear) {
+        return `${civilParts.dayPad} & ${partyParts.dayPad} · ${partyParts.monthPad} · ${partyParts.year}`;
+      }
+      return `${civilParts.dayPad}.${civilParts.monthPad} & ${partyParts.dayPad}.${partyParts.monthPad} · ${partyParts.year}`;
+    }
+    const active = partyEnabled ? partyParts : civilParts;
+    return `${active.dayPad} · ${active.monthPad} · ${active.year}`;
+  }, [civilEnabled, partyEnabled, sameMonthAndYear, civilParts, partyParts]);
+
+  const calendarMeta = useMemo(() => {
+    if (civilEnabled && partyEnabled) {
+      return {
+        month: sameMonthAndYear
+          ? partyParts.monthUpper
+          : `${civilParts.monthShort.toUpperCase()} / ${partyParts.monthShort.toUpperCase()}`,
+        weekdays: `${civilParts.weekdayShort} & ${partyParts.weekdayShort}`,
+        days: `${civilParts.dayPad} & ${partyParts.dayPad}`,
+        year: String(partyParts.year),
+        proseDate: sameMonthAndYear
+          ? `${civilParts.dayNum} & ${partyParts.dayNum} de ${partyParts.monthTitle}, ${partyParts.year}`
+          : `${civilParts.dayNum} ${civilParts.monthShort} & ${partyParts.dayNum} ${partyParts.monthShort} ${partyParts.year}`
+      };
+    }
+    const active = partyEnabled ? partyParts : civilParts;
+    return {
+      month: active.monthUpper,
+      weekdays: active.weekdayFull.toUpperCase(),
+      days: active.dayPad,
+      year: String(active.year),
+      proseDate: `${active.dayNum} de ${active.monthTitle}, ${active.year}`
+    };
+  }, [civilEnabled, partyEnabled, sameMonthAndYear, civilParts, partyParts]);
+
+  const locationSummary = useMemo(() => {
+    const addr = partyEnabled ? partyInfo.address : civilInfo.address;
+    if (addr && !addr.includes('San Fernando')) return addr;
+    return 'Ituzaingó, Buenos Aires';
+  }, [partyEnabled, partyInfo.address, civilInfo.address]);
+
+  // Cuenta regresiva (Fiesta o Civil)
+  const [countdownTarget, setCountdownTarget] = useState(partyEnabled ? 'party' : 'civil');
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
+    if (countdownTarget === 'party' && !partyEnabled && civilEnabled) {
+      setCountdownTarget('civil');
+    } else if (countdownTarget === 'civil' && !civilEnabled && partyEnabled) {
+      setCountdownTarget('party');
+    }
+  }, [countdownTarget, civilEnabled, partyEnabled]);
+
+  useEffect(() => {
     const calc = () => {
-      const targetStr =
-        countdownTarget === 'party'
-          ? (partyInfo.date || '2027-10-09T21:00:00')
-          : (civilInfo.date || '2027-10-08T11:30:00');
-      const diff = new Date(targetStr).getTime() - Date.now();
+      const targetDateObj =
+        countdownTarget === 'party' ? partyParts.dateObj : civilParts.dateObj;
+      const diff = targetDateObj.getTime() - Date.now();
       if (diff > 0) {
         setTimeLeft({
           days: Math.floor(diff / (1000 * 60 * 60 * 24)),
@@ -205,15 +330,29 @@ export const PublicWeddingWeb = ({
     calc();
     const timer = setInterval(calc, 1000);
     return () => clearInterval(timer);
-  }, [countdownTarget, partyInfo.date, civilInfo.date]);
+  }, [countdownTarget, partyParts.dateObj, civilParts.dateObj]);
 
   // Itinerario filtrado (Fiesta o Civil)
-  const [timelineTab, setTimelineTab] = useState('party');
+  const [timelineTab, setTimelineTab] = useState(partyEnabled ? 'party' : 'civil');
+
+  useEffect(() => {
+    if (timelineTab === 'party' && !partyEnabled && civilEnabled) {
+      setTimelineTab('civil');
+    } else if (timelineTab === 'civil' && !civilEnabled && partyEnabled) {
+      setTimelineTab('party');
+    }
+  }, [timelineTab, civilEnabled, partyEnabled]);
+
   const filteredTimeline = useMemo(() => {
-    const list = data.timeline || [];
-    const items = list.filter((item) =>
-      timelineTab === 'civil' ? item.day === 'civil' : item.day !== 'civil'
-    );
+    const list = (data.timeline || []).filter((item) => item.isPublic !== false);
+    const items = list
+      .filter((item) => (timelineTab === 'civil' ? item.day === 'civil' : item.day !== 'civil'))
+      .sort((a, b) => {
+        const orderA = Number.isFinite(Number(a.orderIndex)) ? Number(a.orderIndex) : 999;
+        const orderB = Number.isFinite(Number(b.orderIndex)) ? Number(b.orderIndex) : 999;
+        if (orderA !== orderB) return orderA - orderB;
+        return String(a.startTime || a.time || '').localeCompare(String(b.startTime || b.time || ''));
+      });
     if (items.length > 0) return items;
     if (timelineTab === 'civil') {
       return [
@@ -274,8 +413,8 @@ export const PublicWeddingWeb = ({
     name: initialGuestName || '',
     phone: '',
     status: 'Confirmado',
-    attendsCivil: true,
-    attendsParty: true,
+    attendingCivil: true,
+    attendingParty: true,
     companions: 0,
     companionNames: '',
     menu: 'Tradicional',
@@ -289,7 +428,15 @@ export const PublicWeddingWeb = ({
       toast.error('Por favor ingresá tu nombre y apellido');
       return;
     }
-    const created = addGuest(rsvpData);
+    const attendCivilFinal = civilEnabled ? Boolean(rsvpData.attendingCivil) : false;
+    const attendPartyFinal = partyEnabled ? Boolean(rsvpData.attendingParty) : false;
+    const created = addGuest({
+      ...rsvpData,
+      attendingCivil: attendCivilFinal,
+      attendingParty: attendPartyFinal,
+      attendsCivil: attendCivilFinal,
+      attendsParty: attendPartyFinal
+    });
     setRegisteredGuest(created);
     setRsvpSubmitted(true);
     toast.success(`¡Gracias ${rsvpData.name}! Tu asistencia fue confirmada.`);
@@ -314,9 +461,11 @@ export const PublicWeddingWeb = ({
 
   // Apertura con música desde la portada del sobre
   const handleOpenCoverWithMusic = () => {
-    if (audio?.unlockAudio) audio.unlockAudio();
-    if (audio?.playSlideSound) audio.playSlideSound();
-    if (audio?.startMusic) audio.startMusic();
+    if (musicEnabled) {
+      if (audio?.unlockAudio) audio.unlockAudio();
+      if (audio?.playSlideSound) audio.playSlideSound();
+      if (audio?.startMusic) audio.startMusic();
+    }
     const target = document.getElementById('inv-monograma');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -331,15 +480,62 @@ export const PublicWeddingWeb = ({
     setTimeout(() => setCopiedAlias(false), 2200);
   };
 
-  const dressCode = data.couple?.dressCode || {
-    title: 'Elegante / Formal',
-    colorsAvoid: ['Blanco', 'Marfil / Ivory'],
-    tips: 'Traje formal y vestido de fiesta. Sugerimos evitar el color blanco reservado para la novia.'
-  };
+  const rawDressCode = data.couple?.dressCode;
+  const dressCode = useMemo(() => {
+    if (typeof rawDressCode === 'string') {
+      return {
+        title: rawDressCode || 'Elegante / Formal',
+        description: 'Los invitamos a vestir de gala para una noche inolvidable. Reservamos el blanco y marfil exclusivamente para la novia.',
+        womenTips: '',
+        menTips: '',
+        weatherTip: '',
+        avoidedColors: []
+      };
+    }
+    const dc = rawDressCode || {};
+    const avoided = Array.isArray(dc.avoidedColors)
+      ? dc.avoidedColors.map((c) =>
+          typeof c === 'string' ? { name: c, hex: '#FFFFFF' } : c
+        )
+      : Array.isArray(dc.colorsAvoid)
+        ? dc.colorsAvoid.map((c) =>
+            typeof c === 'string' ? { name: c, hex: '#FFFFFF' } : c
+          )
+        : [];
+    return {
+      title: dc.title || 'Elegante / Formal',
+      description:
+        dc.description ||
+        dc.tips ||
+        'Los invitamos a vestir de gala para una noche inolvidable. Reservamos el blanco y marfil exclusivamente para la novia.',
+      womenTips: dc.womenTips || '',
+      menTips: dc.menTips || '',
+      weatherTip: dc.weatherTip || '',
+      avoidedColors: avoided
+    };
+  }, [rawDressCode]);
 
+  const introMessage =
+    data.couple?.invitationMessage ||
+    'Love never fails. Con inmensa alegría queremos invitarte a celebrar el comienzo de nuestra vida juntos.';
+
+  const storyHeadline = data.couple?.storyHeadline || 'Nuestra Historia';
   const storyText =
     data.couple?.storyNarrative ||
     "Todo empezó como empiezan las mejores historias: compartiendo los momentos simples. Entre charlas infinitas, cafés con tostadas de palta, caminatas al aire libre y escapadas a la naturaleza, descubrimos que juntos cualquier plan se vuelve nuestro lugar favorito. Con el tiempo fuimos construyendo nuestro propio equipo, acompañándonos en cada proyecto, cada meta y cada sueño que nos propusimos. En noviembre de 2026, dimos el paso de comprometernos con la certeza de querer caminar toda la vida a la par. Hoy estamos listos para celebrar este amor rodeados de las personas que más queremos. El 8 de octubre de 2027 daremos el 'sí' en el civil, y el 9 de octubre los esperamos para brindar, bailar y festejar el comienzo de nuestra próxima gran aventura: nuestra vida de casados y nuestra luna de miel en Bariloche.";
+
+  const giftsIntro =
+    data.couple?.gifts?.intro ||
+    'Tu presencia es nuestro mejor regalo. Si deseás hacernos un obsequio, podés ayudarnos a cumplir nuestra luna de miel en Bariloche.';
+
+  const coverButtonLabel =
+    data.couple?.coverButtonText ||
+    (musicEnabled ? 'Abrir invitación con música' : 'Abrir invitación');
+
+  const thankYouKicker =
+    data.couple?.thankYouKicker || 'Esperamos contar con tu presencia';
+  const thankYouScript =
+    data.couple?.thankYouScript || '¡Muchas Gracias!';
 
   const getTimelineIcon = (title = '', idx = 0) => {
     const lower = title.toLowerCase();
@@ -354,13 +550,15 @@ export const PublicWeddingWeb = ({
   return (
     <div className="inv-page-shell paper-cotton-champagne">
       {/* MINI REPRODUCTOR DISCRETO FLOTANTE */}
-      <FloatingMusicPlayer
-        isPlaying={audio.isPlaying}
-        isMuted={audio.isMuted}
-        trackTitle={audio.currentTrackTitle}
-        onTogglePlay={audio.togglePlay}
-        onToggleMute={audio.toggleMute}
-      />
+      {musicEnabled && (
+        <FloatingMusicPlayer
+          isPlaying={audio.isPlaying}
+          isMuted={audio.isMuted}
+          trackTitle={audio.currentTrackTitle}
+          onTogglePlay={audio.togglePlay}
+          onToggleMute={audio.toggleMute}
+        />
+      )}
 
       {/* TARJETÓN EDITORIAL VERTICAL — FIEL AL MODELO */}
       <article className="inv-card-strip" aria-label={`Invitación de boda de ${bride} y ${groom}`}>
@@ -382,14 +580,14 @@ export const PublicWeddingWeb = ({
             {initialGuestName?.trim() && (
               <span className="inv-cover-guest-tag">Para: {initialGuestName.trim()}</span>
             )}
-            <p className="inv-cover-date">08 &amp; 09 · 10 · 2027</p>
+            <p className="inv-cover-date">{coverDateLabel}</p>
             <button
               type="button"
               className="inv-cover-open-btn"
               onClick={handleOpenCoverWithMusic}
             >
-              <Play size={12} fill="currentColor" />
-              <span>Abrir invitación con música</span>
+              {musicEnabled && <Play size={12} fill="currentColor" />}
+              <span>{coverButtonLabel}</span>
               <ChevronDown size={13} />
             </button>
           </div>
@@ -401,9 +599,7 @@ export const PublicWeddingWeb = ({
         <section className="inv-block-ivory" id="inv-monograma">
           <FloralGarlandSVG className="top" />
 
-          <p className="inv-intro-caption">
-            Love never fails. Con inmensa alegría queremos invitarte a celebrar el comienzo de nuestra vida juntos.
-          </p>
+          <p className="inv-intro-caption">{introMessage}</p>
 
           <div className="inv-monogram-lockup" aria-label={`Monograma ${bride[0]} y ${groom[0]}`}>
             <span className="inv-monogram-letter">{bride[0]}</span>
@@ -422,7 +618,7 @@ export const PublicWeddingWeb = ({
                 <div className="inv-portrait-script">
                   {bride} &amp; {groom}
                 </div>
-                <span className="inv-portrait-motto">8 &amp; 9 de Octubre, 2027 · Ituzaingó</span>
+                <span className="inv-portrait-motto">{calendarMeta.proseDate} · {locationSummary.split(',')[0]}</span>
                 <label className="inv-portrait-upload-btn" title="Cargar foto real de los novios">
                   <Camera size={13} />
                   <span>Subir nuestra foto</span>
@@ -438,7 +634,7 @@ export const PublicWeddingWeb = ({
                         const result = ev.target?.result;
                         if (result && updateCouple) {
                           updateCouple({ avatarUrl: result, heroImageUrl: result });
-                          toast.success('¡Foto de Yanet & Julián actualizada!');
+                          toast.success(`¡Foto de ${bride} & ${groom} actualizada!`);
                         }
                       };
                       reader.readAsDataURL(file);
@@ -456,57 +652,61 @@ export const PublicWeddingWeb = ({
             BLOQUE 3: REPRODUCTOR INTEGRADO + NUESTRA HISTORIA (BORDÓ)
            ============================================================ */}
         <section className="inv-block-burgundy" id="nuestra-historia">
-          <p className="inv-music-kicker">Dale play a nuestra canción</p>
+          {musicEnabled && (
+            <>
+              <p className="inv-music-kicker">Dale play a nuestra canción</p>
 
-          <div className="inv-music-progress-track" aria-hidden="true">
-            <div className={`inv-music-progress-fill ${audio.isPlaying && !audio.isMuted ? 'playing' : ''}`}>
-              <span className="inv-music-progress-dot" />
-            </div>
-          </div>
+              <div className="inv-music-progress-track" aria-hidden="true">
+                <div className={`inv-music-progress-fill ${audio.isPlaying && !audio.isMuted ? 'playing' : ''}`}>
+                  <span className="inv-music-progress-dot" />
+                </div>
+              </div>
 
-          <div className="inv-music-controls-row">
-            <button
-              type="button"
-              className="inv-music-side-btn"
-              onClick={() => {
-                if (audio?.unlockAudio) audio.unlockAudio();
-                if (audio?.startMusic) audio.startMusic();
-              }}
-              aria-label="Reiniciar canción"
-              title="Reproducir desde el inicio"
-            >
-              <RotateCcw size={16} />
-            </button>
+              <div className="inv-music-controls-row">
+                <button
+                  type="button"
+                  className="inv-music-side-btn"
+                  onClick={() => {
+                    if (audio?.unlockAudio) audio.unlockAudio();
+                    if (audio?.startMusic) audio.startMusic();
+                  }}
+                  aria-label="Reiniciar canción"
+                  title="Reproducir desde el inicio"
+                >
+                  <RotateCcw size={16} />
+                </button>
 
-            <button
-              type="button"
-              className="inv-music-play-circle"
-              onClick={audio.togglePlay}
-              aria-label={audio.isPlaying ? 'Pausar canción' : 'Reproducir canción'}
-            >
-              {audio.isPlaying ? (
-                <Pause size={18} fill="currentColor" />
-              ) : (
-                <Play size={18} fill="currentColor" style={{ transform: 'translateX(1px)' }} />
-              )}
-            </button>
+                <button
+                  type="button"
+                  className="inv-music-play-circle"
+                  onClick={audio.togglePlay}
+                  aria-label={audio.isPlaying ? 'Pausar canción' : 'Reproducir canción'}
+                >
+                  {audio.isPlaying ? (
+                    <Pause size={18} fill="currentColor" />
+                  ) : (
+                    <Play size={18} fill="currentColor" style={{ transform: 'translateX(1px)' }} />
+                  )}
+                </button>
 
-            <button
-              type="button"
-              className="inv-music-side-btn"
-              onClick={audio.toggleMute}
-              aria-label={audio.isMuted ? 'Activar sonido' : 'Silenciar'}
-              title={audio.isMuted ? 'Activar sonido' : 'Silenciar'}
-            >
-              {audio.isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-            </button>
-          </div>
+                <button
+                  type="button"
+                  className="inv-music-side-btn"
+                  onClick={audio.toggleMute}
+                  aria-label={audio.isMuted ? 'Activar sonido' : 'Silenciar'}
+                  title={audio.isMuted ? 'Activar sonido' : 'Silenciar'}
+                >
+                  {audio.isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                </button>
+              </div>
 
-          <p className="inv-music-track-caption">{audio.currentTrackTitle}</p>
+              <p className="inv-music-track-caption">{audio.currentTrackTitle}</p>
 
-          <div className="inv-burgundy-hairline" />
+              <div className="inv-burgundy-hairline" />
+            </>
+          )}
 
-          <h2 className="inv-story-title">Nuestra Historia</h2>
+          <h2 className="inv-story-title">{storyHeadline}</h2>
           <p className="inv-story-body">{storyText}</p>
         </section>
 
@@ -514,30 +714,32 @@ export const PublicWeddingWeb = ({
             BLOQUE 4: CALENDARIO EDITORIAL + CUENTA REGRESIVA (BORDÓ)
            ============================================================ */}
         <section className="inv-block-burgundy inv-calendar-block" id="inicio">
-          <div className="inv-cal-month">OCTUBRE</div>
+          <div className="inv-cal-month">{calendarMeta.month}</div>
 
           <div className="inv-cal-grid">
-            <div className="inv-cal-side">VIE &amp; SÁB</div>
-            <div className="inv-cal-day-big">08 &amp; 09</div>
-            <div className="inv-cal-side">2027</div>
+            <div className="inv-cal-side">{calendarMeta.weekdays}</div>
+            <div className="inv-cal-day-big">{calendarMeta.days}</div>
+            <div className="inv-cal-side">{calendarMeta.year}</div>
           </div>
 
-          <div className="inv-countdown-switch" role="tablist" aria-label="Elegir fecha para cuenta regresiva">
-            <button
-              type="button"
-              className={`inv-switch-pill ${countdownTarget === 'party' ? 'active' : ''}`}
-              onClick={() => setCountdownTarget('party')}
-            >
-              Fiesta · 9 Oct
-            </button>
-            <button
-              type="button"
-              className={`inv-switch-pill ${countdownTarget === 'civil' ? 'active' : ''}`}
-              onClick={() => setCountdownTarget('civil')}
-            >
-              Civil · 8 Oct
-            </button>
-          </div>
+          {civilEnabled && partyEnabled && (
+            <div className="inv-countdown-switch" role="tablist" aria-label="Elegir fecha para cuenta regresiva">
+              <button
+                type="button"
+                className={`inv-switch-pill ${countdownTarget === 'party' ? 'active' : ''}`}
+                onClick={() => setCountdownTarget('party')}
+              >
+                Fiesta · {partyParts.dayNum} {partyParts.monthShort}
+              </button>
+              <button
+                type="button"
+                className={`inv-switch-pill ${countdownTarget === 'civil' ? 'active' : ''}`}
+                onClick={() => setCountdownTarget('civil')}
+              >
+                Civil · {civilParts.dayNum} {civilParts.monthShort}
+              </button>
+            </div>
+          )}
 
           <p className="inv-countdown-kicker">FALTAN</p>
 
@@ -572,41 +774,81 @@ export const PublicWeddingWeb = ({
 
           {/* UBICACIONES CIVIL & FIESTA */}
           <div className="inv-venue-stack">
-            <div className="inv-venue-item">
-              <div className="inv-venue-icon-circle" aria-hidden="true">
-                <Calendar size={17} strokeWidth={1.6} />
+            {civilEnabled && (
+              <div className="inv-venue-item">
+                <div className="inv-venue-icon-circle" aria-hidden="true">
+                  <Calendar size={17} strokeWidth={1.6} />
+                </div>
+                <h2 className="inv-section-kicker-dark">{civilInfo.title || 'Ceremonia Civil'}</h2>
+                <p className="inv-venue-time">
+                  {civilParts.weekdayFull} {civilParts.dayNum} de {civilParts.monthTitle} · {civilInfo.time || civilParts.timeText}
+                </p>
+                <p className="inv-venue-place">{civilInfo.venue || 'Registro Civil de Ituzaingó'}</p>
+                <p className="inv-venue-address">{civilInfo.address || 'Ituzaingó, Buenos Aires'}</p>
+                {civilInfo.directions && (
+                  <p className="inv-venue-extra">{civilInfo.directions}</p>
+                )}
+                {civilInfo.parking && (
+                  <p className="inv-venue-extra inv-venue-parking">🅿 {civilInfo.parking}</p>
+                )}
+                <a
+                  href={civilMapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inv-btn-burgundy-pill"
+                >
+                  <MapPin size={13} /> Ver ubicación
+                </a>
+                {civilInfo.wazeUrl && (
+                  <a
+                    href={civilInfo.wazeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inv-venue-secondary-link"
+                  >
+                    Abrir en Waze
+                  </a>
+                )}
               </div>
-              <h2 className="inv-section-kicker-dark">Ceremonia Civil</h2>
-              <p className="inv-venue-time">Viernes 8 de Octubre · {civilInfo.time || '11:30 hs'}</p>
-              <p className="inv-venue-place">{civilInfo.venue || 'Registro Civil de Ituzaingó'}</p>
-              <p className="inv-venue-address">{civilInfo.address || 'Ituzaingó, Buenos Aires'}</p>
-              <a
-                href={civilInfo.mapUrl || 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inv-btn-burgundy-pill"
-              >
-                <MapPin size={13} /> Ver ubicación
-              </a>
-            </div>
+            )}
 
-            <div className="inv-venue-item">
-              <div className="inv-venue-icon-circle" aria-hidden="true">
-                <Wine size={17} strokeWidth={1.6} />
+            {partyEnabled && (
+              <div className="inv-venue-item">
+                <div className="inv-venue-icon-circle" aria-hidden="true">
+                  <Wine size={17} strokeWidth={1.6} />
+                </div>
+                <h2 className="inv-section-kicker-dark">{partyInfo.title || 'Recepción & Fiesta'}</h2>
+                <p className="inv-venue-time">
+                  {partyParts.weekdayFull} {partyParts.dayNum} de {partyParts.monthTitle} · {partyInfo.time || partyParts.timeText}
+                </p>
+                <p className="inv-venue-place">{displayPartyVenue}</p>
+                <p className="inv-venue-address">{partyInfo.address || 'Ituzaingó, Buenos Aires'}</p>
+                {partyInfo.directions && (
+                  <p className="inv-venue-extra">{partyInfo.directions}</p>
+                )}
+                {partyInfo.parking && (
+                  <p className="inv-venue-extra inv-venue-parking">🅿 {partyInfo.parking}</p>
+                )}
+                <a
+                  href={partyMapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inv-btn-burgundy-pill"
+                >
+                  <MapPin size={13} /> Ver ubicación
+                </a>
+                {partyInfo.wazeUrl && (
+                  <a
+                    href={partyInfo.wazeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inv-venue-secondary-link"
+                  >
+                    Abrir en Waze
+                  </a>
+                )}
               </div>
-              <h2 className="inv-section-kicker-dark">Recepción &amp; Fiesta</h2>
-              <p className="inv-venue-time">Sábado 9 de Octubre · {partyInfo.time || '21:00 hs'}</p>
-              <p className="inv-venue-place">{displayPartyVenue}</p>
-              <p className="inv-venue-address">{partyInfo.address || 'Ituzaingó, Buenos Aires'}</p>
-              <a
-                href={partyInfo.mapUrl || 'https://maps.google.com/?q=Ituzaingo+Buenos+Aires'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inv-btn-burgundy-pill"
-              >
-                <MapPin size={13} /> Ver ubicación
-              </a>
-            </div>
+            )}
           </div>
 
           <div className="inv-ivory-divider" />
@@ -614,22 +856,24 @@ export const PublicWeddingWeb = ({
           {/* ITINERARIO DE ACTIVIDADES EN LÍNEA CENTRAL VERTICAL */}
           <div className="inv-itinerary-section" id="itinerario">
             <h2 className="inv-section-kicker-dark">Itinerario de Actividades</h2>
-            <div className="inv-itinerary-tabs">
-              <button
-                type="button"
-                className={`inv-itin-tab ${timelineTab === 'party' ? 'active' : ''}`}
-                onClick={() => setTimelineTab('party')}
-              >
-                Fiesta · 9 Oct
-              </button>
-              <button
-                type="button"
-                className={`inv-itin-tab ${timelineTab === 'civil' ? 'active' : ''}`}
-                onClick={() => setTimelineTab('civil')}
-              >
-                Civil · 8 Oct
-              </button>
-            </div>
+            {civilEnabled && partyEnabled && (
+              <div className="inv-itinerary-tabs">
+                <button
+                  type="button"
+                  className={`inv-itin-tab ${timelineTab === 'party' ? 'active' : ''}`}
+                  onClick={() => setTimelineTab('party')}
+                >
+                  Fiesta · {partyParts.dayNum} {partyParts.monthShort}
+                </button>
+                <button
+                  type="button"
+                  className={`inv-itin-tab ${timelineTab === 'civil' ? 'active' : ''}`}
+                  onClick={() => setTimelineTab('civil')}
+                >
+                  Civil · {civilParts.dayNum} {civilParts.monthShort}
+                </button>
+              </div>
+            )}
 
             <div className="inv-timeline-vertical">
               {filteredTimeline.map((item, idx) => {
@@ -642,6 +886,7 @@ export const PublicWeddingWeb = ({
                         <>
                           {timeLabel && <span className="inv-tl-time">{timeLabel}</span>}
                           <span className="inv-tl-title">{item.title}</span>
+                          {item.location && <span className="inv-tl-loc">{item.location}</span>}
                         </>
                       ) : (
                         <span className="inv-tl-icon-badge" aria-hidden="true">
@@ -657,6 +902,7 @@ export const PublicWeddingWeb = ({
                         <>
                           {timeLabel && <span className="inv-tl-time">{timeLabel}</span>}
                           <span className="inv-tl-title">{item.title}</span>
+                          {item.location && <span className="inv-tl-loc">{item.location}</span>}
                         </>
                       ) : (
                         <span className="inv-tl-icon-badge" aria-hidden="true">
@@ -675,12 +921,46 @@ export const PublicWeddingWeb = ({
           {/* CÓDIGO DE VESTIMENTA */}
           <div className="inv-dresscode-section" id="dresscode">
             <h2 className="inv-section-kicker-dark">Código de Vestimenta</h2>
-            <p className="inv-dresscode-subtitle">{dressCode.title || 'Elegante / Formal'}</p>
+            <p className="inv-dresscode-subtitle">{dressCode.title}</p>
             <FormalCoupleSilhouetteSVG />
-            <p className="inv-dresscode-note">
-              {dressCode.tips ||
-                'Los invitamos a vestir de gala para una noche inolvidable. Reservamos el blanco y marfil exclusivamente para la novia.'}
-            </p>
+            <p className="inv-dresscode-note">{dressCode.description}</p>
+
+            {(dressCode.womenTips || dressCode.menTips || dressCode.weatherTip) && (
+              <div className="inv-dresscode-tips-list">
+                {dressCode.womenTips && (
+                  <p className="inv-dresscode-tip-line">
+                    <strong>Mujeres:</strong> {dressCode.womenTips}
+                  </p>
+                )}
+                {dressCode.menTips && (
+                  <p className="inv-dresscode-tip-line">
+                    <strong>Hombres:</strong> {dressCode.menTips}
+                  </p>
+                )}
+                {dressCode.weatherTip && (
+                  <p className="inv-dresscode-tip-line">
+                    <strong>Clima &amp; Calzado:</strong> {dressCode.weatherTip}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {dressCode.avoidedColors.length > 0 && (
+              <div className="inv-dresscode-avoid-box">
+                <span className="inv-dresscode-avoid-label">Colores reservados para los novios:</span>
+                <div className="inv-dresscode-swatches">
+                  {dressCode.avoidedColors.map((col, idx) => (
+                    <span key={idx} className="inv-color-swatch-pill">
+                      <span
+                        className="inv-color-swatch-dot"
+                        style={{ backgroundColor: col.hex || '#FFFFFF' }}
+                      />
+                      <span>{col.name}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <FloralGarlandSVG flip className="bottom" />
@@ -695,9 +975,7 @@ export const PublicWeddingWeb = ({
             <div className="inv-action-group" id="bariloche">
               <Gift size={26} strokeWidth={1.4} className="inv-action-icon" />
               <h2 className="inv-action-heading">Sugerencia de Regalos</h2>
-              <p className="inv-action-desc">
-                Tu presencia es nuestro mejor regalo. Si deseás hacernos un obsequio, podés ayudarnos a cumplir nuestra luna de miel en Bariloche.
-              </p>
+              <p className="inv-action-desc">{giftsIntro}</p>
 
               <div className="inv-btn-row-vertical">
                 <button
@@ -799,8 +1077,8 @@ export const PublicWeddingWeb = ({
 
             {/* CIERRE EMOTIVO — EXACTO AL MODELO */}
             <div className="inv-thanks-closing">
-              <p className="inv-thanks-kicker">Esperamos contar con tu presencia</p>
-              <p className="inv-thanks-script">¡Muchas Gracias!</p>
+              <p className="inv-thanks-kicker">{thankYouKicker}</p>
+              <p className="inv-thanks-script">{thankYouScript}</p>
             </div>
           </div>
         </section>
@@ -820,7 +1098,7 @@ export const PublicWeddingWeb = ({
           <p className="inv-footer-sig">
             {bride} &amp; {groom}
           </p>
-          <p className="inv-footer-sub">8 &amp; 9 de Octubre 2027 · Ituzaingó, Buenos Aires</p>
+          <p className="inv-footer-sub">{calendarMeta.proseDate} · {locationSummary}</p>
 
           {onAdminAccess && (
             <button
@@ -832,7 +1110,7 @@ export const PublicWeddingWeb = ({
                 setShowAdminPinModal(true);
               }}
             >
-              <Lock size={11} /> ¿Sos Yanet o Julián? Ingreso Privado
+              <Lock size={11} /> ¿Sos {bride} o {groom}? Ingreso Privado
             </button>
           )}
         </footer>
@@ -860,7 +1138,7 @@ export const PublicWeddingWeb = ({
                     ¡Gracias por confirmar, {registeredGuest?.name || rsvpData.name}!
                   </h4>
                   <p style={{ fontSize: '0.86rem', color: '#5E464A', marginBottom: '16px' }}>
-                    Tu lugar quedó registrado en la lista oficial de Yanet &amp; Julián.
+                    Tu lugar quedó registrado en la lista oficial de {bride} &amp; {groom}.
                   </p>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     {registeredGuest && (
@@ -909,24 +1187,30 @@ export const PublicWeddingWeb = ({
                     />
                   </div>
 
-                  <div className="inv-form-checks">
-                    <label className="inv-check-pill">
-                      <input
-                        type="checkbox"
-                        checked={rsvpData.attendsCivil}
-                        onChange={(e) => setRsvpData({ ...rsvpData, attendsCivil: e.target.checked })}
-                      />
-                      Asisto al Civil (8 Oct)
-                    </label>
-                    <label className="inv-check-pill">
-                      <input
-                        type="checkbox"
-                        checked={rsvpData.attendsParty}
-                        onChange={(e) => setRsvpData({ ...rsvpData, attendsParty: e.target.checked })}
-                      />
-                      Asisto a la Fiesta (9 Oct)
-                    </label>
-                  </div>
+                  {(civilEnabled || partyEnabled) && (
+                    <div className="inv-form-checks">
+                      {civilEnabled && (
+                        <label className="inv-check-pill">
+                          <input
+                            type="checkbox"
+                            checked={rsvpData.attendingCivil}
+                            onChange={(e) => setRsvpData({ ...rsvpData, attendingCivil: e.target.checked })}
+                          />
+                          Asisto al Civil ({civilParts.dayNum} {civilParts.monthShort})
+                        </label>
+                      )}
+                      {partyEnabled && (
+                        <label className="inv-check-pill">
+                          <input
+                            type="checkbox"
+                            checked={rsvpData.attendingParty}
+                            onChange={(e) => setRsvpData({ ...rsvpData, attendingParty: e.target.checked })}
+                          />
+                          Asisto a la Fiesta ({partyParts.dayNum} {partyParts.monthShort})
+                        </label>
+                      )}
+                    </div>
+                  )}
 
                   <div className="inv-form-group">
                     <label>Cantidad de acompañantes adicionales</label>
@@ -1122,7 +1406,7 @@ export const PublicWeddingWeb = ({
             </div>
             <div className="inv-modal-body">
               <p style={{ fontSize: '0.85rem', color: '#5E464A', marginBottom: '14px' }}>
-                Acceso privado exclusivo para <strong>Yanet &amp; Julián</strong>. Seleccioná tu usuario e ingresá tu clave personal.
+                Acceso privado exclusivo para <strong>{bride} &amp; {groom}</strong>. Seleccioná tu usuario e ingresá tu clave personal.
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
@@ -1145,7 +1429,7 @@ export const PublicWeddingWeb = ({
                   }}
                 >
                   <span style={{ fontSize: '1.4rem' }}>👰</span>
-                  <strong style={{ fontSize: '0.82rem', color: '#5B1322' }}>Yanet</strong>
+                  <strong style={{ fontSize: '0.82rem', color: '#5B1322' }}>{bride}</strong>
                   <small style={{ fontSize: '0.68rem', color: '#8A656B' }}>La Novia</small>
                 </button>
 
@@ -1168,7 +1452,7 @@ export const PublicWeddingWeb = ({
                   }}
                 >
                   <span style={{ fontSize: '1.4rem' }}>🤵</span>
-                  <strong style={{ fontSize: '0.82rem', color: '#5B1322' }}>Julián</strong>
+                  <strong style={{ fontSize: '0.82rem', color: '#5B1322' }}>{groom}</strong>
                   <small style={{ fontSize: '0.68rem', color: '#8A656B' }}>El Novio</small>
                 </button>
               </div>
@@ -1221,7 +1505,7 @@ export const PublicWeddingWeb = ({
       )}
 
       {/* MODAL DE PASE DIGITAL QR */}
-      {passGuest && <QrPassModal guest={passGuest} onClose={() => setPassGuest(null)} />}
+      {passGuest && <QrPassModal isOpen={Boolean(passGuest)} guest={passGuest} onClose={() => setPassGuest(null)} />}
 
       {/* MODAL DE CONSULTA DE PASE QR */}
       {passLookupOpen && (

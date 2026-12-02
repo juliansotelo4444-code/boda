@@ -25,15 +25,27 @@ function AppContent() {
     const guestParam = params.get('invitado') || '';
     const passParam = params.get('pase') || '';
     const vistaParam = params.get('vista');
-    
+    let hasAuthSession = false;
+    try {
+      hasAuthSession = Boolean(localStorage.getItem('boda_authenticated_user'));
+    } catch {
+      hasAuthSession = false;
+    }
+
     // Por defecto, los invitados ven la invitación pública.
-    // Solo se inicia en admin si se solicita explícitamente (?vista=admin o ?vista=novios) o si los novios guardaron su sesión activa.
+    // Solo se entra en modo admin si hay sesión autenticada de Yanet o Julián.
     let initialMode = 'public';
+    let shouldPromptLogin = false;
     if (vistaParam === 'admin' || vistaParam === 'novios') {
-      initialMode = 'admin';
+      if (hasAuthSession) {
+        initialMode = 'admin';
+      } else {
+        initialMode = 'public';
+        shouldPromptLogin = true;
+      }
     } else if (vistaParam === 'publica' || vistaParam === 'invitados' || guestParam || passParam) {
       initialMode = 'public';
-    } else {
+    } else if (hasAuthSession) {
       const savedMode = localStorage.getItem('wedding_view_mode');
       if (savedMode === 'admin' || savedMode === 'public') {
         initialMode = savedMode;
@@ -43,7 +55,8 @@ function AppContent() {
     return {
       initialViewMode: initialMode,
       guestName: guestParam,
-      passCode: passParam
+      passCode: passParam,
+      shouldPromptLogin
     };
   });
 
@@ -89,6 +102,7 @@ function AppContent() {
           <PublicWeddingWeb
             initialGuestName={urlContext.guestName}
             initialPassCode={urlContext.passCode}
+            autoOpenAdminLogin={urlContext.shouldPromptLogin}
             onAdminAccess={() => handleSetViewMode('admin')}
             onNavigateToAlbum={() => {
               const el = document.getElementById('galeria-viva');

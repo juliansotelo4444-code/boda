@@ -58,7 +58,7 @@ const FallbackQrSvg = ({ code = 'JY-PASS', size = 160 }) => {
   );
 };
 
-export const QrPassModal = ({ isOpen, onClose, guest }) => {
+export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
   const { data } = useWedding();
   const { toast } = useToast();
   const [imgError, setImgError] = useState(false);

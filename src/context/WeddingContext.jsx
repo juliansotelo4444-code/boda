@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { initialWeddingData } from '../data/initialData';
 import { api } from '../services/api';
 import { loadWeddingData, saveWeddingData } from '../services/storage';
@@ -39,10 +39,16 @@ export const WEDDING_USERS = {
 const generatePassCode = () =>
   `YJ-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
+const extractTimeFromDate = (dateStr, fallback = '') => {
+  if (!dateStr || typeof dateStr !== 'string') return fallback;
+  const match = dateStr.match(/T(\d{2}):(\d{2})/);
+  return match ? `${match[1]}:${match[2]} hs` : fallback;
+};
+
 /**
  * Normaliza y migra cualquier snapshot guardado en localStorage/IndexedDB
  * para incorporar civil, party, dressCode, gifts, timeline, guestbook y experiencias de Bariloche
- * sin sobrescribir fotos, invitados, mesas, gastos ni cambios previos del usuario.
+ * respetando siempre todos los cambios editados por los novios.
  */
 const normalizeWeddingData = (raw) => {
   if (!raw || typeof raw !== 'object') return initialWeddingData;
@@ -54,10 +60,10 @@ const normalizeWeddingData = (raw) => {
   const mergedGifts = {
     ...baseCouple.gifts,
     ...rawGifts,
-    alias: rawGifts.alias || rawCouple.giftAlias || baseCouple.gifts.alias,
-    cbu: rawGifts.cbu || rawCouple.giftCbu || baseCouple.gifts.cbu,
-    bank: rawGifts.bank || rawCouple.giftBank || baseCouple.gifts.bank,
-    holder: rawGifts.holder || rawCouple.giftAccountHolder || baseCouple.gifts.holder,
+    alias: rawGifts.alias ?? rawCouple.giftAlias ?? baseCouple.gifts.alias,
+    cbu: rawGifts.cbu ?? rawCouple.giftCbu ?? baseCouple.gifts.cbu,
+    bank: rawGifts.bank ?? rawCouple.giftBank ?? baseCouple.gifts.bank,
+    holder: rawGifts.holder ?? rawCouple.giftAccountHolder ?? baseCouple.gifts.holder,
   };
 
   // DressCode puede venir como string heredado o como objeto estructurado
@@ -74,92 +80,82 @@ const normalizeWeddingData = (raw) => {
         };
 
   const isLegacyPartyVenue =
-    !rawCouple.party?.venue ||
-    rawCouple.party.venue === 'Palacio San Souci / Jardines de la Reina' ||
-    rawCouple.party.venue === 'Palacio San Souci';
-
-  const isLegacyPartyDate =
-    !rawCouple.party?.date ||
-    rawCouple.party.date === '2027-10-09T18:00:00';
+    rawCouple.party?.venue === 'Palacio San Souci / Jardines de la Reina' ||
+    rawCouple.party?.venue === 'Palacio San Souci';
 
   const isLegacyCivilVenue =
-    !rawCouple.civil?.venue ||
-    rawCouple.civil.venue === 'Registro Civil Central';
+    rawCouple.civil?.venue === 'Registro Civil Central';
+
+  const resolvedPartyDate = rawCouple.party?.date || rawCouple.date || baseCouple.party.date;
+  const resolvedPartyMaps =
+    rawCouple.party?.mapsUrl ?? rawCouple.party?.mapUrl ?? baseCouple.party.mapsUrl ?? baseCouple.party.mapUrl;
 
   const mergedParty = {
     ...baseCouple.party,
     ...(rawCouple.party || {}),
-    title:
-      !rawCouple.party?.title || rawCouple.party.title === 'La Gran Fiesta'
-        ? baseCouple.party.title
-        : rawCouple.party.title,
-    date: isLegacyPartyDate
-      ? baseCouple.party.date
-      : (rawCouple.party?.date || rawCouple.date || baseCouple.party.date),
+    enabled: rawCouple.party?.enabled ?? baseCouple.party.enabled ?? true,
+    title: rawCouple.party?.title || baseCouple.party.title,
+    date: resolvedPartyDate,
+    time: extractTimeFromDate(resolvedPartyDate, rawCouple.party?.time || baseCouple.party.time || '21:00 hs'),
     venue: isLegacyPartyVenue
       ? baseCouple.party.venue
-      : (rawCouple.party?.venue || rawCouple.venue || baseCouple.party.venue),
+      : (rawCouple.party?.venue ?? rawCouple.venue ?? baseCouple.party.venue),
     address: isLegacyPartyVenue
       ? baseCouple.party.address
-      : (rawCouple.party?.address || rawCouple.address || baseCouple.party.address),
+      : (rawCouple.party?.address ?? rawCouple.address ?? baseCouple.party.address),
+    mapsUrl: resolvedPartyMaps,
+    mapUrl: resolvedPartyMaps,
   };
+
+  const resolvedCivilDate = rawCouple.civil?.date || baseCouple.civil.date;
+  const resolvedCivilMaps =
+    rawCouple.civil?.mapsUrl ?? rawCouple.civil?.mapUrl ?? baseCouple.civil.mapsUrl ?? baseCouple.civil.mapUrl;
 
   const mergedCivil = {
     ...baseCouple.civil,
     ...(rawCouple.civil || {}),
+    enabled: rawCouple.civil?.enabled ?? baseCouple.civil.enabled ?? true,
+    title: rawCouple.civil?.title || baseCouple.civil.title,
+    date: resolvedCivilDate,
+    time: extractTimeFromDate(resolvedCivilDate, rawCouple.civil?.time || baseCouple.civil.time || '11:30 hs'),
     venue: isLegacyCivilVenue
       ? baseCouple.civil.venue
-      : rawCouple.civil.venue,
+      : (rawCouple.civil?.venue ?? baseCouple.civil.venue),
     address: isLegacyCivilVenue
       ? baseCouple.civil.address
-      : (rawCouple.civil?.address || baseCouple.civil.address),
+      : (rawCouple.civil?.address ?? baseCouple.civil.address),
+    mapsUrl: resolvedCivilMaps,
+    mapUrl: resolvedCivilMaps,
   };
 
-  // Migrar luna de miel previa (si era Neuquén por defecto sin editar experiencias) a Bariloche cuando no haya experiencias
+  // Migrar luna de miel previa solo si era el texto antiguo de Neuquén
   const rawHoneymoon = raw.honeymoon || {};
-  const isLegacyDefaultDest =
-    !rawHoneymoon.destination ||
-    rawHoneymoon.destination === 'Neuquén, Patagonia Argentina';
+  const isLegacyDefaultDest = rawHoneymoon.destination === 'Neuquén, Patagonia Argentina';
 
   const mergedHoneymoon = {
     ...initialWeddingData.honeymoon,
     ...rawHoneymoon,
     destination: isLegacyDefaultDest
       ? initialWeddingData.honeymoon.destination
-      : rawHoneymoon.destination,
+      : (rawHoneymoon.destination ?? initialWeddingData.honeymoon.destination),
     dates:
       isLegacyDefaultDest && (!rawHoneymoon.dates || rawHoneymoon.dates === 'Octubre 2027')
         ? initialWeddingData.honeymoon.dates
-        : rawHoneymoon.dates || initialWeddingData.honeymoon.dates,
+        : (rawHoneymoon.dates ?? initialWeddingData.honeymoon.dates),
     description:
       isLegacyDefaultDest && (!rawHoneymoon.description || rawHoneymoon.description.includes('Ruta de los Siete Lagos'))
         ? initialWeddingData.honeymoon.description
-        : rawHoneymoon.description || initialWeddingData.honeymoon.description,
-    items:
-      Array.isArray(rawHoneymoon.items) && !isLegacyDefaultDest
-        ? rawHoneymoon.items
-        : isLegacyDefaultDest &&
-          Array.isArray(rawHoneymoon.items) &&
-          rawHoneymoon.items.length === 5 &&
-          rawHoneymoon.items[0]?.id === 'h1' &&
-          rawHoneymoon.items[0]?.title?.includes('San Martín de los Andes')
-        ? initialWeddingData.honeymoon.items
-        : rawHoneymoon.items || initialWeddingData.honeymoon.items,
-    experiences:
-      Array.isArray(rawHoneymoon.experiences) && rawHoneymoon.experiences.length > 0
-        ? rawHoneymoon.experiences.map(e => ({
-            ...e,
-            amount: Number(e.amount) < 1000 ? Number(e.amount) * 1000 : Number(e.amount)
-          }))
-        : initialWeddingData.honeymoon.experiences,
-    items:
-      Array.isArray(rawHoneymoon.items) && !isLegacyDefaultDest
-        ? rawHoneymoon.items.map(i => ({
-            ...i,
-            cost: Number(i.cost) < 10000 ? Number(i.cost) * 1000 : Number(i.cost)
-          }))
-        : initialWeddingData.honeymoon.items,
-    budget: Number(rawHoneymoon.budget) < 100000 ? 6500000 : (Number(rawHoneymoon.budget) || 6500000),
+        : (rawHoneymoon.description ?? initialWeddingData.honeymoon.description),
+    items: Array.isArray(rawHoneymoon.items) && !isLegacyDefaultDest
+      ? rawHoneymoon.items
+      : initialWeddingData.honeymoon.items,
+    experiences: Array.isArray(rawHoneymoon.experiences)
+      ? rawHoneymoon.experiences
+      : initialWeddingData.honeymoon.experiences,
+    budget:
+      rawHoneymoon.budget !== undefined && rawHoneymoon.budget !== '' && !Number.isNaN(Number(rawHoneymoon.budget))
+        ? Number(rawHoneymoon.budget)
+        : initialWeddingData.honeymoon.budget,
     giftsReceived: Array.isArray(rawHoneymoon.giftsReceived)
       ? rawHoneymoon.giftsReceived
       : [],
@@ -169,8 +165,8 @@ const normalizeWeddingData = (raw) => {
     ...g,
     passCode: g.passCode || generatePassCode(),
     maxAllowedSeats: g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0)),
-    attendingCivil: g.attendingCivil ?? true,
-    attendingParty: g.attendingParty ?? true,
+    attendingCivil: g.attendingCivil ?? g.attendsCivil ?? true,
+    attendingParty: g.attendingParty ?? g.attendsParty ?? true,
   }));
 
   const normalizedPhotos = (raw.photos || []).map((ph) => ({
@@ -180,7 +176,7 @@ const normalizeWeddingData = (raw) => {
   }));
 
   const normalizedGuestbook =
-    Array.isArray(raw.guestbook) && raw.guestbook.length > 0
+    Array.isArray(raw.guestbook)
       ? raw.guestbook.map((w) => ({
           ...w,
           status: w.status || 'approved',
@@ -189,7 +185,7 @@ const normalizeWeddingData = (raw) => {
       : initialWeddingData.guestbook;
 
   const normalizedTimeline =
-    Array.isArray(raw.timeline) && raw.timeline.length > 0
+    Array.isArray(raw.timeline)
       ? raw.timeline.map((ev, idx) => ({
           ...ev,
           day: ev.day || 'party',
@@ -198,16 +194,13 @@ const normalizeWeddingData = (raw) => {
         }))
       : initialWeddingData.timeline;
 
-  // Garantizar orden Yanet (Novia) & Julián (Novio) aunque venga invertido o sin tilde en caché previa
-  let resolvedBride = rawCouple.bride || baseCouple.bride;
-  let resolvedGroom = rawCouple.groom || baseCouple.groom;
+  // Garantizar orden Yanet (Novia) & Julián (Novio) si viene invertido de versiones viejas
+  let resolvedBride = rawCouple.bride ?? baseCouple.bride;
+  let resolvedGroom = rawCouple.groom ?? baseCouple.groom;
   if (/^juli[aá]n/i.test(resolvedBride) && /^yanet/i.test(resolvedGroom)) {
     const tmp = resolvedBride;
     resolvedBride = resolvedGroom;
     resolvedGroom = tmp;
-  }
-  if (/^julian$/i.test(resolvedGroom)) {
-    resolvedGroom = 'Julián';
   }
 
   return {
@@ -218,14 +211,22 @@ const normalizeWeddingData = (raw) => {
       ...rawCouple,
       bride: resolvedBride,
       groom: resolvedGroom,
-      currency: 'ARS',
-      totalBudget: (rawCouple.totalBudget && Number(rawCouple.totalBudget) > 100000)
-        ? Number(rawCouple.totalBudget)
-        : 25000000,
-      storyHeadline: rawCouple.storyHeadline || baseCouple.storyHeadline,
+      currency: rawCouple.currency || baseCouple.currency || 'ARS',
+      totalBudget:
+        rawCouple.totalBudget !== undefined && rawCouple.totalBudget !== '' && !Number.isNaN(Number(rawCouple.totalBudget))
+          ? Number(rawCouple.totalBudget)
+          : baseCouple.totalBudget,
+      storyHeadline: rawCouple.storyHeadline ?? baseCouple.storyHeadline,
       storyNarrative: rawCouple.storyNarrative && !rawCouple.storyNarrative.includes('Lo que comenzó')
         ? rawCouple.storyNarrative
-        : baseCouple.storyNarrative,
+        : (rawCouple.storyNarrative === '' ? '' : baseCouple.storyNarrative),
+      coverButtonText: rawCouple.coverButtonText ?? 'Abrir invitación con música',
+      thankYouKicker: rawCouple.thankYouKicker ?? 'Esperamos contar con tu presencia',
+      thankYouScript: rawCouple.thankYouScript ?? '¡Muchas Gracias!',
+      userPasswords: {
+        yanet: rawCouple.userPasswords?.yanet || WEDDING_USERS.yanet.password,
+        julian: rawCouple.userPasswords?.julian || WEDDING_USERS.julian.password,
+      },
       date: mergedParty.date,
       venue: mergedParty.venue,
       address: mergedParty.address,
@@ -240,6 +241,7 @@ const normalizeWeddingData = (raw) => {
       music: {
         ...baseCouple.music,
         ...(rawCouple.music || {}),
+        enabled: rawCouple.music?.enabled ?? baseCouple.music?.enabled ?? true,
         trackTitle:
           !rawCouple.music?.trackTitle ||
           rawCouple.music.trackTitle === 'A Thousand Years (Instrumental Cello & Piano)'
@@ -275,8 +277,15 @@ export const WeddingProvider = ({ children }) => {
 
   const [isHydrating, setIsHydrating] = useState(true);
   const [isCloudConnected, setIsCloudConnected] = useState(false);
+  const dataRef = useRef(data);
+  const tabIdRef = useRef(`tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+  const skipNextBroadcastRef = useRef(false);
 
-  // --- GESTIÓN DE SESIÓN Y USUARIOS (JULIÁN & YANET) ---
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
+  // --- GESTIÓN DE SESIÓN Y USUARIOS (YANET & JULIÁN) ---
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const savedKey = localStorage.getItem('boda_current_user_key');
@@ -286,11 +295,11 @@ export const WeddingProvider = ({ children }) => {
     } catch {
       // ignore
     }
-    return WEDDING_USERS.julian;
+    return WEDDING_USERS.yanet;
   });
 
   const switchUser = (userKey) => {
-    const target = WEDDING_USERS[userKey] || WEDDING_USERS.julian;
+    const target = WEDDING_USERS[userKey] || WEDDING_USERS.yanet;
     setCurrentUser(target);
     try {
       localStorage.setItem('boda_current_user_key', target.key);
@@ -320,7 +329,10 @@ export const WeddingProvider = ({ children }) => {
       matchedUser = currentUser || WEDDING_USERS.yanet;
     }
 
-    if (secClean && secClean === matchedUser.password) {
+    const activePassword =
+      dataRef.current?.couple?.userPasswords?.[matchedUser.key] || matchedUser.password;
+
+    if (secClean && secClean === activePassword) {
       switchUser(matchedUser.key);
       return { success: true, user: matchedUser };
     }
@@ -339,6 +351,21 @@ export const WeddingProvider = ({ children }) => {
     return { success: false, error: 'Contraseña incorrecta' };
   };
 
+  const updateUserPassword = (userKey, newPassword) => {
+    const cleaned = String(newPassword || '').trim();
+    if (!cleaned || !WEDDING_USERS[userKey]) return { success: false, error: 'Clave inválida' };
+    updateCouple({
+      userPasswords: {
+        ...(dataRef.current?.couple?.userPasswords || {
+          yanet: WEDDING_USERS.yanet.password,
+          julian: WEDDING_USERS.julian.password
+        }),
+        [userKey]: cleaned
+      }
+    });
+    return { success: true };
+  };
+
   // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL) ---
   useEffect(() => {
     let bc = null;
@@ -346,16 +373,16 @@ export const WeddingProvider = ({ children }) => {
       if (typeof BroadcastChannel !== 'undefined') {
         bc = new BroadcastChannel('boda_realtime_sync_channel');
         bc.onmessage = (event) => {
-          if (event.data?.type === 'SYNC_DATA_CHANGE' && event.data?.payload) {
-            setData((prev) => {
-              if (JSON.stringify(prev.couple) === JSON.stringify(event.data.payload.couple)) {
-                return prev;
-              }
-              return normalizeWeddingData({
-                ...prev,
-                ...event.data.payload,
-              });
-            });
+          if (
+            event.data?.type === 'SYNC_DATA_CHANGE' &&
+            event.data?.payload &&
+            event.data?.senderId !== tabIdRef.current
+          ) {
+            skipNextBroadcastRef.current = true;
+            setData((prev) => normalizeWeddingData({
+              ...prev,
+              ...event.data.payload,
+            }));
           }
         };
       }
@@ -374,6 +401,7 @@ export const WeddingProvider = ({ children }) => {
     loadWeddingData(initialWeddingData)
       .then((persisted) => {
         if (isMounted && persisted && persisted.couple) {
+          skipNextBroadcastRef.current = true;
           setData((prev) => normalizeWeddingData({
             ...prev,
             ...persisted,
@@ -381,14 +409,15 @@ export const WeddingProvider = ({ children }) => {
               ...prev.couple,
               ...persisted.couple,
             },
-            photos: persisted.photos && persisted.photos.length > 0 ? persisted.photos : prev.photos,
-            guests: persisted.guests && persisted.guests.length > 0 ? persisted.guests : prev.guests,
-            tables: persisted.tables && persisted.tables.length > 0 ? persisted.tables : prev.tables,
-            tasks: persisted.tasks && persisted.tasks.length > 0 ? persisted.tasks : prev.tasks,
-            timeline: persisted.timeline && persisted.timeline.length > 0 ? persisted.timeline : prev.timeline,
-            guestbook: persisted.guestbook && persisted.guestbook.length > 0 ? persisted.guestbook : prev.guestbook,
-            budgetItems: persisted.budgetItems && persisted.budgetItems.length > 0 ? persisted.budgetItems : prev.budgetItems,
-            vendors: persisted.vendors && persisted.vendors.length > 0 ? persisted.vendors : prev.vendors,
+            photos: Array.isArray(persisted.photos) ? persisted.photos : prev.photos,
+            guests: Array.isArray(persisted.guests) ? persisted.guests : prev.guests,
+            tables: Array.isArray(persisted.tables) ? persisted.tables : prev.tables,
+            tasks: Array.isArray(persisted.tasks) ? persisted.tasks : prev.tasks,
+            timeline: Array.isArray(persisted.timeline) ? persisted.timeline : prev.timeline,
+            guestbook: Array.isArray(persisted.guestbook) ? persisted.guestbook : prev.guestbook,
+            budgetItems: Array.isArray(persisted.budgetItems) ? persisted.budgetItems : prev.budgetItems,
+            vendors: Array.isArray(persisted.vendors) ? persisted.vendors : prev.vendors,
+            songs: Array.isArray(persisted.songs) ? persisted.songs : prev.songs,
             catering: persisted.catering || prev.catering,
             honeymoon: persisted.honeymoon || prev.honeymoon,
           }));
@@ -429,18 +458,22 @@ export const WeddingProvider = ({ children }) => {
               date: prev.couple.date || info.settings.weddingDate,
               venue: prev.couple.venue || info.settings.venueName,
               address: prev.couple.address || info.settings.venueAddress,
-              totalBudget: prev.couple.totalBudget || Number(info.settings.totalBudget),
+              totalBudget: prev.couple.totalBudget ?? Number(info.settings.totalBudget),
               currency: prev.couple.currency || info.settings.currency,
-              avatarUrl: prev.couple.avatarUrl || info.settings.avatarUrl || '/assets/couple.jpg',
-              heroImageUrl: prev.couple.heroImageUrl || info.settings.heroImageUrl || '/assets/hero-bg.jpg',
+              avatarUrl: prev.couple.avatarUrl || info.settings.avatarUrl || '',
+              heroImageUrl: prev.couple.heroImageUrl || info.settings.heroImageUrl || '',
               civil: prev.couple.civil || extendedFromCloud.civil,
               party: prev.couple.party || extendedFromCloud.party,
               dressCode: prev.couple.dressCode || extendedFromCloud.dressCode,
               gifts: prev.couple.gifts || extendedFromCloud.gifts,
+              music: prev.couple.music || extendedFromCloud.music,
               storyHeadline: prev.couple.storyHeadline || info.settings.storyHeadline || extendedFromCloud.storyHeadline,
               storyNarrative: prev.couple.storyNarrative || info.settings.storyNarrative || extendedFromCloud.storyNarrative,
               invitationMessage: prev.couple.invitationMessage || extendedFromCloud.invitationMessage,
               rsvpDeadline: prev.couple.rsvpDeadline || extendedFromCloud.rsvpDeadline,
+              coverButtonText: prev.couple.coverButtonText || extendedFromCloud.coverButtonText,
+              thankYouKicker: prev.couple.thankYouKicker || extendedFromCloud.thankYouKicker,
+              thankYouScript: prev.couple.thankYouScript || extendedFromCloud.thankYouScript,
             },
             timeline: (prev.timeline && prev.timeline.length > 0) ? prev.timeline : (info.timeline || []),
             storyMilestones: (prev.storyMilestones && prev.storyMilestones.length > 0) ? prev.storyMilestones : (info.story || []),
@@ -456,32 +489,46 @@ export const WeddingProvider = ({ children }) => {
     };
   }, []);
 
-  // 3. Guardar automáticamente en IndexedDB y LocalStorage ante cualquier cambio y emitir sincronización
+  // 3. Guardar automáticamente en IndexedDB y LocalStorage tras hidratar y emitir sincronización a otras pestañas
   useEffect(() => {
+    if (isHydrating) return;
     saveWeddingData(data);
+    if (skipNextBroadcastRef.current) {
+      skipNextBroadcastRef.current = false;
+      return;
+    }
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         const bc = new BroadcastChannel('boda_realtime_sync_channel');
-        bc.postMessage({ type: 'SYNC_DATA_CHANGE', payload: data });
+        bc.postMessage({
+          type: 'SYNC_DATA_CHANGE',
+          senderId: tabIdRef.current,
+          payload: data
+        });
         bc.close();
       }
     } catch {
       // ignore
     }
-  }, [data]);
+  }, [data, isHydrating]);
 
   // Función explícita para forzar sincronización total instantánea en la nube y local
   const syncAllData = async () => {
     try {
-      await saveWeddingData(data);
-      const couple = data.couple || {};
+      const currentSnapshot = dataRef.current;
+      await saveWeddingData(currentSnapshot);
+      const couple = currentSnapshot.couple || {};
       const extendedPayload = {
         civil: couple.civil,
         party: couple.party,
         dressCode: couple.dressCode,
         gifts: couple.gifts,
+        music: couple.music,
         invitationMessage: couple.invitationMessage,
         rsvpDeadline: couple.rsvpDeadline,
+        coverButtonText: couple.coverButtonText,
+        thankYouKicker: couple.thankYouKicker,
+        thankYouScript: couple.thankYouScript,
         moderatePhotosBeforePublish: couple.moderatePhotosBeforePublish,
         moderateWishesBeforePublish: couple.moderateWishesBeforePublish,
       };
@@ -503,7 +550,11 @@ export const WeddingProvider = ({ children }) => {
 
       if (typeof BroadcastChannel !== 'undefined') {
         const bc = new BroadcastChannel('boda_realtime_sync_channel');
-        bc.postMessage({ type: 'SYNC_DATA_CHANGE', payload: data });
+        bc.postMessage({
+          type: 'SYNC_DATA_CHANGE',
+          senderId: tabIdRef.current,
+          payload: currentSnapshot
+        });
         bc.close();
       }
 
@@ -530,8 +581,8 @@ export const WeddingProvider = ({ children }) => {
       status: guest.status || 'Pendiente',
       companions: companionsCount,
       maxAllowedSeats: Number(guest.maxAllowedSeats ?? (1 + companionsCount)),
-      attendingCivil: guest.attendingCivil ?? true,
-      attendingParty: guest.attendingParty ?? true,
+      attendingCivil: guest.attendingCivil ?? guest.attendsCivil ?? true,
+      attendingParty: guest.attendingParty ?? guest.attendsParty ?? true,
       passCode: guest.passCode || generatePassCode(),
       createdAt: new Date().toISOString(),
     };
@@ -557,95 +608,121 @@ export const WeddingProvider = ({ children }) => {
     updateGuest(guestId, { tableId });
   };
 
-  // --- GESTOR CENTRALIZADO DE LA PAREJA, EVENTOS, LOGÍSTICA, DRESS CODE Y REGALOS ---
+  // --- GESTOR CENTRALIZADO DE LA PAREJA, EVENTOS, LOGÍSTICA, DRESS CODE, MÚSICA Y REGALOS ---
   const updateCouple = (updates) => {
-    let nextCoupleSnapshot = null;
+    const prevCouple = dataRef.current?.couple || {};
 
-    setData(prev => {
-      const prevCouple = prev.couple || {};
-      const nextCivil = updates.civil
-        ? { ...(prevCouple.civil || {}), ...updates.civil }
-        : prevCouple.civil;
+    const mergedCivilRaw = updates.civil
+      ? { ...(prevCouple.civil || {}), ...updates.civil }
+      : (prevCouple.civil || {});
+    const civilMaps = mergedCivilRaw.mapsUrl ?? mergedCivilRaw.mapUrl ?? '';
+    const nextCivil = {
+      ...mergedCivilRaw,
+      mapsUrl: civilMaps,
+      mapUrl: civilMaps,
+      time: extractTimeFromDate(mergedCivilRaw.date, mergedCivilRaw.time || '11:30 hs'),
+    };
 
-      const nextParty = updates.party
-        ? { ...(prevCouple.party || {}), ...updates.party }
-        : {
-            ...(prevCouple.party || {}),
-            ...(updates.date ? { date: updates.date } : {}),
-            ...(updates.venue ? { venue: updates.venue } : {}),
-            ...(updates.address ? { address: updates.address } : {}),
-          };
+    const mergedPartyRaw = updates.party
+      ? { ...(prevCouple.party || {}), ...updates.party }
+      : {
+          ...(prevCouple.party || {}),
+          ...(updates.date ? { date: updates.date } : {}),
+          ...(updates.venue !== undefined ? { venue: updates.venue } : {}),
+          ...(updates.address !== undefined ? { address: updates.address } : {}),
+        };
+    const partyMaps = mergedPartyRaw.mapsUrl ?? mergedPartyRaw.mapUrl ?? '';
+    const nextParty = {
+      ...mergedPartyRaw,
+      mapsUrl: partyMaps,
+      mapUrl: partyMaps,
+      time: extractTimeFromDate(mergedPartyRaw.date, mergedPartyRaw.time || '21:00 hs'),
+    };
 
-      const nextGifts = updates.gifts
-        ? { ...(prevCouple.gifts || {}), ...updates.gifts }
-        : {
-            ...(prevCouple.gifts || {}),
-            ...(updates.giftAlias !== undefined ? { alias: updates.giftAlias } : {}),
-            ...(updates.giftCbu !== undefined ? { cbu: updates.giftCbu } : {}),
-            ...(updates.giftBank !== undefined ? { bank: updates.giftBank } : {}),
-            ...(updates.giftAccountHolder !== undefined ? { holder: updates.giftAccountHolder } : {}),
-          };
+    const nextGifts = updates.gifts
+      ? { ...(prevCouple.gifts || {}), ...updates.gifts }
+      : {
+          ...(prevCouple.gifts || {}),
+          ...(updates.giftAlias !== undefined ? { alias: updates.giftAlias } : {}),
+          ...(updates.giftCbu !== undefined ? { cbu: updates.giftCbu } : {}),
+          ...(updates.giftBank !== undefined ? { bank: updates.giftBank } : {}),
+          ...(updates.giftAccountHolder !== undefined ? { holder: updates.giftAccountHolder } : {}),
+        };
 
-      const nextDressCode =
-        updates.dressCode && typeof updates.dressCode === 'object'
-          ? { ...(prevCouple.dressCode || {}), ...updates.dressCode }
-          : typeof updates.dressCode === 'string'
-          ? { ...(prevCouple.dressCode || {}), title: updates.dressCode }
-          : prevCouple.dressCode;
+    const nextDressCode =
+      updates.dressCode && typeof updates.dressCode === 'object'
+        ? { ...(prevCouple.dressCode || {}), ...updates.dressCode }
+        : typeof updates.dressCode === 'string'
+        ? { ...(prevCouple.dressCode || {}), title: updates.dressCode }
+        : prevCouple.dressCode;
 
-      nextCoupleSnapshot = {
-        ...prevCouple,
-        ...updates,
-        civil: nextCivil,
-        party: nextParty,
-        date: nextParty?.date || updates.date || prevCouple.date,
-        venue: nextParty?.venue || updates.venue || prevCouple.venue,
-        address: nextParty?.address || updates.address || prevCouple.address,
-        dressCode: nextDressCode,
-        gifts: nextGifts,
-        giftAlias: nextGifts?.alias || prevCouple.giftAlias,
-        giftCbu: nextGifts?.cbu || prevCouple.giftCbu,
-        giftBank: nextGifts?.bank || prevCouple.giftBank,
-        giftAccountHolder: nextGifts?.holder || prevCouple.giftAccountHolder,
-      };
+    const nextMusic = updates.music
+      ? { ...(prevCouple.music || {}), ...updates.music }
+      : prevCouple.music;
 
+    const nextUserPasswords = updates.userPasswords
+      ? { ...(prevCouple.userPasswords || {}), ...updates.userPasswords }
+      : prevCouple.userPasswords;
+
+    const nextCoupleSnapshot = {
+      ...prevCouple,
+      ...updates,
+      civil: nextCivil,
+      party: nextParty,
+      date: nextParty?.date || updates.date || prevCouple.date,
+      venue: nextParty?.venue ?? updates.venue ?? prevCouple.venue,
+      address: nextParty?.address ?? updates.address ?? prevCouple.address,
+      dressCode: nextDressCode,
+      gifts: nextGifts,
+      music: nextMusic,
+      userPasswords: nextUserPasswords,
+      giftAlias: nextGifts?.alias ?? prevCouple.giftAlias,
+      giftCbu: nextGifts?.cbu ?? prevCouple.giftCbu,
+      giftBank: nextGifts?.bank ?? prevCouple.giftBank,
+      giftAccountHolder: nextGifts?.holder ?? prevCouple.giftAccountHolder,
+    };
+
+    setData((prev) => {
       const updated = {
         ...prev,
         couple: nextCoupleSnapshot,
       };
+      dataRef.current = updated;
       saveWeddingData(updated);
       return updated;
     });
 
-    if (nextCoupleSnapshot) {
-      const extendedPayload = {
-        civil: nextCoupleSnapshot.civil,
-        party: nextCoupleSnapshot.party,
-        dressCode: nextCoupleSnapshot.dressCode,
-        gifts: nextCoupleSnapshot.gifts,
-        invitationMessage: nextCoupleSnapshot.invitationMessage,
-        rsvpDeadline: nextCoupleSnapshot.rsvpDeadline,
-        moderatePhotosBeforePublish: nextCoupleSnapshot.moderatePhotosBeforePublish,
-        moderateWishesBeforePublish: nextCoupleSnapshot.moderateWishesBeforePublish,
-      };
+    const extendedPayload = {
+      civil: nextCoupleSnapshot.civil,
+      party: nextCoupleSnapshot.party,
+      dressCode: nextCoupleSnapshot.dressCode,
+      gifts: nextCoupleSnapshot.gifts,
+      music: nextCoupleSnapshot.music,
+      invitationMessage: nextCoupleSnapshot.invitationMessage,
+      rsvpDeadline: nextCoupleSnapshot.rsvpDeadline,
+      coverButtonText: nextCoupleSnapshot.coverButtonText,
+      thankYouKicker: nextCoupleSnapshot.thankYouKicker,
+      thankYouScript: nextCoupleSnapshot.thankYouScript,
+      moderatePhotosBeforePublish: nextCoupleSnapshot.moderatePhotosBeforePublish,
+      moderateWishesBeforePublish: nextCoupleSnapshot.moderateWishesBeforePublish,
+    };
 
-      api.updateSettings({
-        groomName: nextCoupleSnapshot.groom,
-        brideName: nextCoupleSnapshot.bride,
-        heroImageUrl: nextCoupleSnapshot.heroImageUrl,
-        avatarUrl: nextCoupleSnapshot.avatarUrl,
-        weddingDate: nextCoupleSnapshot.date,
-        venueName: nextCoupleSnapshot.venue,
-        venueAddress: nextCoupleSnapshot.address,
-        totalBudget: nextCoupleSnapshot.totalBudget !== undefined ? Number(nextCoupleSnapshot.totalBudget) : undefined,
-        currency: nextCoupleSnapshot.currency,
-        storyHeadline: nextCoupleSnapshot.storyHeadline,
-        storyNarrative: nextCoupleSnapshot.storyNarrative,
-        welcomeText: JSON.stringify(extendedPayload),
-      }).catch((err) => {
-        console.warn('Sincronización en la nube en segundo plano:', err.message);
-      });
-    }
+    api.updateSettings({
+      groomName: nextCoupleSnapshot.groom,
+      brideName: nextCoupleSnapshot.bride,
+      heroImageUrl: nextCoupleSnapshot.heroImageUrl,
+      avatarUrl: nextCoupleSnapshot.avatarUrl,
+      weddingDate: nextCoupleSnapshot.date,
+      venueName: nextCoupleSnapshot.venue,
+      venueAddress: nextCoupleSnapshot.address,
+      totalBudget: nextCoupleSnapshot.totalBudget !== undefined ? Number(nextCoupleSnapshot.totalBudget) : undefined,
+      currency: nextCoupleSnapshot.currency,
+      storyHeadline: nextCoupleSnapshot.storyHeadline,
+      storyNarrative: nextCoupleSnapshot.storyNarrative,
+      welcomeText: JSON.stringify(extendedPayload),
+    }).catch((err) => {
+      console.warn('Sincronización en la nube en segundo plano:', err.message);
+    });
   };
 
   // --- GESTOR DE MESAS ---
@@ -1295,6 +1372,7 @@ export const WeddingProvider = ({ children }) => {
       currentUser,
       switchUser,
       loginUser,
+      updateUserPassword,
       syncAllData,
       usersList: [WEDDING_USERS.yanet, WEDDING_USERS.julian]
     }}>

@@ -367,6 +367,25 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
                   >
                     <span>🔄 Sincronizar Todo</span>
                   </button>
+
+                  <button
+                    type="button"
+                    className="btn-outline-subtle"
+                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.74rem', padding: '0.38rem 0.6rem', color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.25)' }}
+                    onClick={() => {
+                      try {
+                        localStorage.removeItem('boda_authenticated_user');
+                        localStorage.setItem('wedding_view_mode', 'public');
+                      } catch {
+                        // ignore
+                      }
+                      setUserMenuOpen(false);
+                      setViewMode('public');
+                      toast.info('Sesión privada cerrada');
+                    }}
+                  >
+                    <span>🔒 Cerrar Sesión Privada</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -377,11 +396,17 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
             onClick={() => setIsPhotoModalOpen(true)}
             title="Cambiar foto de perfil o portada"
           >
-            <img
-              src={data.couple?.avatarUrl || '/assets/couple.jpg'}
-              alt={`${bride} & ${groom}`}
-              className="couple-avatar-delicate"
-            />
+            {data.couple?.avatarUrl && !data.couple.avatarUrl.includes('/assets/couple.jpg') ? (
+              <img
+                src={data.couple.avatarUrl}
+                alt={`${bride} & ${groom}`}
+                className="couple-avatar-delicate"
+              />
+            ) : (
+              <span className="monogram-circle" style={{ width: '36px', height: '36px', fontSize: '0.78rem' }}>
+                {bride[0]}&amp;{groom[0]}
+              </span>
+            )}
             <span className="avatar-cam-dot">
               <Camera size={10} />
             </span>

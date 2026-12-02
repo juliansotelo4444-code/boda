@@ -621,7 +621,22 @@
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.78rem;
   color: #6B5357;
-  margin: 0 0 14px 0;
+  margin: 0 0 10px 0;
+}
+
+.inv-venue-extra {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #7A5C61;
+  max-width: 310px;
+  margin: 0 auto 8px auto;
+}
+
+.inv-venue-parking {
+  font-style: italic;
+  color: #8A656B;
+  margin-bottom: 12px;
 }
 
 .inv-btn-burgundy-pill {
@@ -768,6 +783,14 @@
   line-height: 1.25;
 }
 
+.inv-tl-loc {
+  display: block;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.64rem;
+  color: #8A656B;
+  margin-top: 2px;
+}
+
 .inv-tl-icon-badge {
   display: inline-flex;
   align-items: center;
@@ -807,6 +830,72 @@
   color: #6B5357;
   max-width: 310px;
   margin: 0 auto;
+}
+
+.inv-dresscode-tips-list {
+  max-width: 320px;
+  margin: 12px auto 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+}
+
+.inv-dresscode-tip-line {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.71rem;
+  line-height: 1.48;
+  color: #6B5357;
+  margin: 0;
+}
+
+.inv-dresscode-tip-line strong {
+  color: #5B1322;
+}
+
+.inv-dresscode-avoid-box {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.inv-dresscode-avoid-label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8A656B;
+}
+
+.inv-dresscode-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.inv-color-swatch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(91, 19, 34, 0.18);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.68rem;
+  color: #462A30;
+}
+
+.inv-color-swatch-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(91, 19, 34, 0.28);
+  flex-shrink: 0;
 }
 
 /* ==========================================================================

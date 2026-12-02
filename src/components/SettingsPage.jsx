@@ -20,153 +20,201 @@ import {
   RotateCcw,
   AlertCircle,
   Eye,
+  EyeOff,
   Sliders,
   CheckCircle,
   Clock,
   Phone,
   User,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Music,
+  ListOrdered,
+  ArrowUp,
+  ArrowDown,
+  KeyRound
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { compressAvatar, compressHero } from '../utils/imageCompressor';
 
+const buildFormDataFromStore = (data) => ({
+  // Pareja & Datos Generales
+  bride: data.couple?.bride || 'Yanet',
+  groom: data.couple?.groom || 'Julián',
+  heroImageUrl:
+    data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+      ? data.couple.heroImageUrl
+      : '',
+  avatarUrl:
+    data.couple?.avatarUrl &&
+    !data.couple.avatarUrl.includes('/assets/couple.jpg') &&
+    !data.couple.avatarUrl.includes('/assets/hero-bg.jpg')
+      ? data.couple.avatarUrl
+      : '',
+  storyHeadline: data.couple?.storyHeadline || 'Nuestra Historia',
+  storyNarrative: data.couple?.storyNarrative || data.story?.description || '',
+  invitationMessage: data.couple?.invitationMessage || '',
+  coverButtonText: data.couple?.coverButtonText || 'Abrir invitación con música',
+  thankYouKicker: data.couple?.thankYouKicker || 'Esperamos contar con tu presencia',
+  thankYouScript: data.couple?.thankYouScript || '¡Muchas Gracias!',
+  totalBudget: data.couple?.totalBudget ?? 25000000,
+  currency: data.couple?.currency || 'ARS',
+  rsvpDeadline: data.couple?.rsvpDeadline || '1 de Septiembre de 2027',
+  music: {
+    enabled: data.couple?.music?.enabled ?? true,
+    trackTitle: data.couple?.music?.trackTitle || 'Die With A Smile — Lady Gaga & Bruno Mars',
+    songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3'
+  },
+
+  // Registro Civil (8 Oct 2027)
+  civil: {
+    enabled: data.couple?.civil?.enabled ?? true,
+    title: data.couple?.civil?.title || 'Ceremonia Civil',
+    date: data.couple?.civil?.date || '2027-10-08T11:30:00',
+    venue: data.couple?.civil?.venue || 'Registro Civil de Ituzaingó',
+    address: data.couple?.civil?.address || 'Ituzaingó, Buenos Aires',
+    mapsUrl:
+      data.couple?.civil?.mapsUrl ||
+      data.couple?.civil?.mapUrl ||
+      'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
+    wazeUrl:
+      data.couple?.civil?.wazeUrl || 'https://waze.com/ul?q=Ituzaingo+Buenos+Aires',
+    directions:
+      data.couple?.civil?.directions ||
+      data.couple?.civil?.notes ||
+      'Les pedimos llegar 15 minutos antes. Al salir celebraremos con lluvia de pétalos y fotos.',
+    parking: data.couple?.civil?.parking || ''
+  },
+
+  // Gran Fiesta (9 Oct 2027)
+  party: {
+    enabled: data.couple?.party?.enabled ?? true,
+    title: data.couple?.party?.title || 'Recepción & Fiesta',
+    date: data.couple?.party?.date || data.couple?.date || '2027-10-09T21:00:00',
+    venue:
+      data.couple?.party?.venue && !data.couple.party.venue.includes('Palacio San Souci')
+        ? data.couple.party.venue
+        : 'Ituzaingó · Buenos Aires',
+    address:
+      data.couple?.party?.address && !data.couple.party.address.includes('San Fernando')
+        ? data.couple.party.address
+        : 'Ituzaingó, Buenos Aires',
+    mapsUrl:
+      data.couple?.party?.mapsUrl ||
+      data.couple?.party?.mapUrl ||
+      'https://maps.google.com/?q=Ituzaingo+Buenos+Aires',
+    wazeUrl:
+      data.couple?.party?.wazeUrl || 'https://waze.com/ul?q=Ituzaingo+Buenos+Aires',
+    directions:
+      data.couple?.party?.directions ||
+      data.couple?.party?.notes ||
+      'Recepción y cóctel de bienvenida a partir de las 21:00 hs.',
+    parking: data.couple?.party?.parking || ''
+  },
+
+  // Dress Code & Tips
+  dressCode: {
+    title:
+      typeof data.couple?.dressCode === 'string'
+        ? data.couple.dressCode
+        : data.couple?.dressCode?.title || 'Elegante / Formal',
+    description:
+      data.couple?.dressCode?.description ||
+      data.couple?.dressCode?.tips ||
+      'Los invitamos a vestir de gala para una noche inolvidable. Reservamos el blanco y marfil exclusivamente para la novia.',
+    womenTips: data.couple?.dressCode?.womenTips || '',
+    menTips: data.couple?.dressCode?.menTips || '',
+    weatherTip: data.couple?.dressCode?.weatherTip || '',
+    avoidedColors: Array.isArray(data.couple?.dressCode?.avoidedColors)
+      ? data.couple.dressCode.avoidedColors
+      : [
+          { name: 'Blanco Puro', hex: '#FFFFFF' },
+          { name: 'Marfil / Ivory', hex: '#F7F3E9' }
+        ]
+  },
+
+  // Regalos & Datos Bancarios
+  gifts: {
+    intro:
+      data.couple?.gifts?.intro ||
+      'Tu presencia es nuestro mejor regalo. Si deseás hacernos un obsequio, podés ayudarnos a cumplir nuestra luna de miel en Bariloche.',
+    alias: data.couple?.gifts?.alias || data.couple?.giftAlias || 'BODA.YANET.JULIAN',
+    cbu: data.couple?.gifts?.cbu || data.couple?.giftCbu || '',
+    bank: data.couple?.gifts?.bank || data.couple?.giftBank || 'Banco Santander / Mercado Pago',
+    holder:
+      data.couple?.gifts?.holder ||
+      data.couple?.giftAccountHolder ||
+      `${data.couple?.bride || 'Yanet'} & ${data.couple?.groom || 'Julián'}`
+  },
+
+  // Luna de Miel (Bariloche)
+  honeymoon: {
+    destination: data.honeymoon?.destination || 'San Carlos de Bariloche, Patagonia Argentina',
+    dates: data.honeymoon?.dates || '12 al 21 de Octubre de 2027',
+    budget: data.honeymoon?.budget ?? 4500000,
+    description:
+      data.honeymoon?.description ||
+      'Lagos cristalinos, montañas nevadas, Circuito Chico, chocolaterías artesanales y atardeceres inolvidables frente al Lago Nahuel Huapi.'
+  },
+
+  // Moderación & Privacidad
+  moderatePhotosBeforePublish: Boolean(data.couple?.moderatePhotosBeforePublish),
+  moderateWishesBeforePublish: Boolean(data.couple?.moderateWishesBeforePublish)
+});
+
 export const SettingsPage = ({ onNavigateToPublic }) => {
-  const { 
-    data, 
-    updateCouple, 
-    updateHoneymoon, 
-    sendTestNotification, 
+  const {
+    data,
+    updateCouple,
+    updateHoneymoon,
+    addTimelineEvent,
+    updateTimelineEvent,
+    deleteTimelineEvent,
+    reorderTimelineEvents,
+    updateUserPassword,
+    sendTestNotification,
     resetToZero,
     currentUser,
     switchUser,
-    syncAllData,
-    usersList
+    syncAllData
   } = useWedding();
   const toast = useToast();
 
-  // Subsección activa: 'general' | 'civil' | 'party' | 'dresscode' | 'gifts' | 'honeymoon' | 'moderation' | 'users' | 'backup'
+  // Subsección activa
   const [activeSubTab, setActiveSubTab] = useState('general');
-
-  // Estado del formulario completo
-  const [formData, setFormData] = useState(() => ({
-    // Pareja & Datos Generales
-    bride: data.couple?.bride || 'Yanet',
-    groom: data.couple?.groom || 'Julián',
-    heroImageUrl: data.couple?.heroImageUrl || '/assets/hero-bg.jpg',
-    avatarUrl: data.couple?.avatarUrl || '/assets/couple.jpg',
-    storyHeadline: data.couple?.storyHeadline || 'Nuestra Historia',
-    storyNarrative: data.couple?.storyNarrative || data.story?.description || '',
-    invitationMessage: data.couple?.invitationMessage || '',
-    totalBudget: data.couple?.totalBudget ?? 25000000,
-    currency: data.couple?.currency || 'ARS',
-    rsvpDeadline: data.couple?.rsvpDeadline || '1 de Agosto de 2027',
-    music: {
-      enabled: data.couple?.music?.enabled ?? true,
-      trackTitle: data.couple?.music?.trackTitle || 'Die With A Smile — Lady Gaga & Bruno Mars',
-      songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3'
-    },
-
-    // Registro Civil (8 Oct 2027)
-    civil: {
-      enabled: data.couple?.civil?.enabled ?? true,
-      title: data.couple?.civil?.title || 'Ceremonia Civil',
-      date: data.couple?.civil?.date || '2027-10-08T11:30:00',
-      venue: data.couple?.civil?.venue || 'Registro Civil Central',
-      address: data.couple?.civil?.address || 'Constitución 980, San Fernando, Buenos Aires',
-      mapsUrl: data.couple?.civil?.mapsUrl || data.couple?.civil?.mapUrl || 'https://maps.google.com/?q=Constitucion+980+San+Fernando+Buenos+Aires',
-      wazeUrl: data.couple?.civil?.wazeUrl || 'https://waze.com/ul?q=Constitucion+980+San+Fernando+Buenos+Aires',
-      directions: data.couple?.civil?.directions || data.couple?.civil?.notes || 'Les pedimos puntualidad (15 minutos antes). Al salir celebraremos la lluvia de pétalos y brindis íntimo.',
-      parking: data.couple?.civil?.parking || 'Estacionamiento medido en calles aledañas y playa cubierta a 100 metros sobre Constitución.'
-    },
-
-    // Gran Fiesta (9 Oct 2027)
-    party: {
-      enabled: data.couple?.party?.enabled ?? true,
-      title: data.couple?.party?.title || 'La Gran Fiesta',
-      date: data.couple?.party?.date || data.couple?.date || '2027-10-09T18:00:00',
-      venue: data.couple?.party?.venue || data.couple?.venue || 'Palacio San Souci / Jardines de la Reina',
-      address: data.couple?.party?.address || data.couple?.address || 'Av. Libertador 2450, San Fernando, Buenos Aires',
-      mapsUrl: data.couple?.party?.mapsUrl || data.couple?.party?.mapUrl || 'https://maps.google.com/?q=Palacio+San+Souci+San+Fernando+Buenos+Aires',
-      wazeUrl: data.couple?.party?.wazeUrl || 'https://waze.com/ul?q=Palacio+San+Souci+San+Fernando+Buenos+Aires',
-      directions: data.couple?.party?.directions || data.couple?.party?.notes || 'Ingreso por el portón principal sobre Av. Libertador. Recepción al atardecer en los jardines.',
-      parking: data.couple?.party?.parking || 'Estacionamiento privado gratuito dentro del predio con servicio de valet parking y seguridad.'
-    },
-
-    // Dress Code & Tips
-    dressCode: {
-      title: typeof data.couple?.dressCode === 'string'
-        ? data.couple.dressCode
-        : (data.couple?.dressCode?.title || 'Elegante / Traje y Vestido de Fiesta'),
-      description: data.couple?.dressCode?.description || 'Nos encantaría que luzcas tu mejor atuendo de gala para vivir juntos una noche mágica e inolvidable.',
-      womenTips: data.couple?.dressCode?.womenTips || 'Vestido largo o midi elegante. Como la recepción se realiza en los jardines, recomendamos taco ancho o plataforma cómoda.',
-      menTips: data.couple?.dressCode?.menTips || 'Traje oscuro o smoking, camisa clara y corbata o moño opcional.',
-      weatherTip: data.couple?.dressCode?.weatherTip || data.couple?.dressCode?.tips || 'Las noches de octubre en Buenos Aires suelen refrescar (14°C - 18°C). Sugerimos llevar abrigo liviano o chalina.',
-      avoidedColors: Array.isArray(data.couple?.dressCode?.avoidedColors)
-        ? data.couple.dressCode.avoidedColors
-        : [
-            { name: 'Blanco Puro', hex: '#FFFFFF' },
-            { name: 'Marfil / Ivory', hex: '#F7F3E9' },
-            { name: 'Champagne Muy Claro', hex: '#F2E2C4' }
-          ]
-    },
-
-    // Regalos & Datos Bancarios
-    gifts: {
-      intro: data.couple?.gifts?.intro || 'Tu presencia en nuestro gran día es el regalo más valioso. Si además deseas acompañarnos con un presente para nuestra Luna de Miel en Bariloche:',
-      alias: data.couple?.gifts?.alias || data.couple?.giftAlias || 'BODA.JULIAN.YANET',
-      cbu: data.couple?.gifts?.cbu || data.couple?.giftCbu || '0000003100012345678901',
-      bank: data.couple?.gifts?.bank || data.couple?.giftBank || 'Banco Santander / Mercado Pago',
-      holder: data.couple?.gifts?.holder || data.couple?.giftAccountHolder || 'Julián Sotelo & Yanet'
-    },
-
-    // Luna de Miel (Bariloche)
-    honeymoon: {
-      destination: data.honeymoon?.destination || 'San Carlos de Bariloche, Patagonia Argentina',
-      dates: data.honeymoon?.dates || '12 al 21 de Octubre de 2027',
-      budget: data.honeymoon?.budget ?? 5000,
-      description: data.honeymoon?.description || 'Lagos cristalinos, montañas nevadas, Circuito Chico, chocolaterías artesanales y atardeceres inolvidables frente al Lago Nahuel Huapi.'
-    },
-
-    // Moderación & Privacidad
-    moderatePhotosBeforePublish: Boolean(data.couple?.moderatePhotosBeforePublish),
-    moderateWishesBeforePublish: Boolean(data.couple?.moderateWishesBeforePublish)
-  }));
-
-  // Sincronizar reactivamente el formulario cuando data cambia en el store
-  useEffect(() => {
-    if (data && data.couple) {
-      setFormData(prev => ({
-        ...prev,
-        groom: data.couple.groom || prev.groom,
-        bride: data.couple.bride || prev.bride,
-        heroImageUrl: data.couple.heroImageUrl || prev.heroImageUrl,
-        avatarUrl: data.couple.avatarUrl || prev.avatarUrl,
-        storyHeadline: data.couple.storyHeadline || prev.storyHeadline,
-        storyNarrative: data.couple.storyNarrative || prev.storyNarrative,
-        invitationMessage: data.couple.invitationMessage || prev.invitationMessage,
-        totalBudget: data.couple.totalBudget ?? prev.totalBudget,
-        currency: data.couple.currency || prev.currency,
-        rsvpDeadline: data.couple.rsvpDeadline || prev.rsvpDeadline,
-        civil: data.couple.civil || prev.civil,
-        party: data.couple.party || prev.party,
-        dressCode: data.couple.dressCode || prev.dressCode,
-        gifts: data.couple.gifts || prev.gifts,
-        honeymoon: data.honeymoon || prev.honeymoon,
-        moderatePhotosBeforePublish: Boolean(data.couple.moderatePhotosBeforePublish),
-        moderateWishesBeforePublish: Boolean(data.couple.moderateWishesBeforePublish)
-      }));
-    }
-  }, [data]);
-
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#FFFFFF');
 
-  // Manejo de carga de imágenes
+  // Estado para editor de Itinerario
+  const [itineraryDayFilter, setItineraryDayFilter] = useState('party');
+  const [newEventForm, setNewEventForm] = useState({
+    startTime: '21:30',
+    title: '',
+    location: '',
+    isPublic: true
+  });
+
+  // Estado para cambio de claves en pestaña Usuarios
+  const [passwordInputs, setPasswordInputs] = useState({ yanet: '', julian: '' });
+  const [showPasswords, setShowPasswords] = useState({ yanet: false, julian: false });
+
+  // Estado del formulario completo
+  const [formData, setFormData] = useState(() => buildFormDataFromStore(data));
+
+  // Sincronizar el formulario cuando data cambia desde hidratación / otra pestaña,
+  // SIN sobrescribir cambios locales sin guardar.
+  useEffect(() => {
+    if (data && data.couple && !hasUnsavedChanges) {
+      setFormData(buildFormDataFromStore(data));
+    }
+  }, [data, hasUnsavedChanges]);
+
+  // Manejo de carga de imágenes y audio
   const avatarInputRef = useRef(null);
   const heroInputRef = useRef(null);
+  const audioInputRef = useRef(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
 
   // Subir y comprimir avatar de novios
@@ -176,13 +224,14 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     setIsProcessingImage(true);
     try {
       const compressed = await compressAvatar(file);
-      setFormData(prev => ({ ...prev, avatarUrl: compressed }));
+      setFormData((prev) => ({ ...prev, avatarUrl: compressed }));
       setHasUnsavedChanges(true);
       toast.success('Retrato de los novios cargado y optimizado');
     } catch (err) {
       toast.error('Error al procesar la imagen de perfil');
     } finally {
       setIsProcessingImage(false);
+      e.target.value = '';
     }
   };
 
@@ -193,21 +242,52 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     setIsProcessingImage(true);
     try {
       const compressed = await compressHero(file);
-      setFormData(prev => ({ ...prev, heroImageUrl: compressed }));
+      setFormData((prev) => ({ ...prev, heroImageUrl: compressed }));
       setHasUnsavedChanges(true);
       toast.success('Foto de portada cargada y optimizada');
     } catch (err) {
       toast.error('Error al procesar la imagen de portada');
     } finally {
       setIsProcessingImage(false);
+      e.target.value = '';
     }
+  };
+
+  // Subir archivo MP3/audio local
+  const handleAudioFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('El archivo de audio supera los 10 MB. Comprimilo en MP3 antes de subirlo.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result;
+      if (dataUrl) {
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
+        setFormData((prev) => ({
+          ...prev,
+          music: {
+            ...prev.music,
+            songUrl: dataUrl,
+            trackTitle: prev.music.trackTitle || cleanTitle
+          }
+        }));
+        setHasUnsavedChanges(true);
+        toast.success(`Audio "${file.name}" cargado. Guardá los cambios para aplicarlo.`);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   // Agregar color a evitar en Dress Code
   const handleAddAvoidedColor = (e) => {
     e.preventDefault();
     if (!newColorName.trim()) return;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       dressCode: {
         ...prev.dressCode,
@@ -223,7 +303,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
 
   // Quitar color a evitar
   const handleRemoveAvoidedColor = (index) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       dressCode: {
         ...prev.dressCode,
@@ -234,11 +314,20 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
   };
 
   // Guardar configuración general
-  const handleSaveAll = (e) => {
+  const handleSaveAll = async (e) => {
     if (e) e.preventDefault();
     setIsSaving(true);
 
     try {
+      const civilPayload = {
+        ...formData.civil,
+        mapUrl: formData.civil.mapsUrl
+      };
+      const partyPayload = {
+        ...formData.party,
+        mapUrl: formData.party.mapsUrl
+      };
+
       // 1. Actualizar configuración de la pareja y evento
       updateCouple({
         groom: formData.groom,
@@ -248,16 +337,19 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
         storyHeadline: formData.storyHeadline,
         storyNarrative: formData.storyNarrative,
         invitationMessage: formData.invitationMessage,
-        totalBudget: Number(formData.totalBudget) || 25000,
+        coverButtonText: formData.coverButtonText,
+        thankYouKicker: formData.thankYouKicker,
+        thankYouScript: formData.thankYouScript,
+        totalBudget: Number(formData.totalBudget) || 0,
         currency: formData.currency,
         rsvpDeadline: formData.rsvpDeadline,
         moderatePhotosBeforePublish: formData.moderatePhotosBeforePublish,
         moderateWishesBeforePublish: formData.moderateWishesBeforePublish,
-        civil: formData.civil,
-        party: formData.party,
-        date: formData.party.date,
-        venue: formData.party.venue,
-        address: formData.party.address,
+        civil: civilPayload,
+        party: partyPayload,
+        date: partyPayload.date,
+        venue: partyPayload.venue,
+        address: partyPayload.address,
         dressCode: formData.dressCode,
         gifts: formData.gifts,
         giftAlias: formData.gifts.alias,
@@ -271,18 +363,70 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
       updateHoneymoon({
         destination: formData.honeymoon.destination,
         dates: formData.honeymoon.dates,
-        budget: Number(formData.honeymoon.budget) || 5000,
+        budget: Number(formData.honeymoon.budget) || 0,
         description: formData.honeymoon.description
       });
 
+      // 3. Sincronizar en IndexedDB + BroadcastChannel + Nube
+      if (syncAllData) {
+        await syncAllData();
+      }
+
       setHasUnsavedChanges(false);
-      toast.success('¡Configuración guardada y publicada exitosamente!');
+      toast.success('¡Configuración guardada y publicada en vivo!');
     } catch (err) {
       console.error(err);
       toast.error('Ocurrió un error al guardar la configuración');
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // Acciones del editor de Itinerario
+  const dayTimelineEvents = (data.timeline || [])
+    .filter((item) => (itineraryDayFilter === 'civil' ? item.day === 'civil' : item.day !== 'civil'))
+    .sort((a, b) => {
+      const orderA = Number.isFinite(Number(a.orderIndex)) ? Number(a.orderIndex) : 999;
+      const orderB = Number.isFinite(Number(b.orderIndex)) ? Number(b.orderIndex) : 999;
+      if (orderA !== orderB) return orderA - orderB;
+      return String(a.startTime || a.time || '').localeCompare(String(b.startTime || b.time || ''));
+    });
+
+  const handleAddItineraryItem = () => {
+    if (!newEventForm.title.trim()) {
+      toast.error('Escribí el nombre de la actividad');
+      return;
+    }
+    const timeClean = (newEventForm.startTime || '21:00').trim();
+    addTimelineEvent({
+      day: itineraryDayFilter,
+      startTime: timeClean,
+      time: timeClean.includes('hs') ? timeClean : `${timeClean} hs`,
+      title: newEventForm.title.trim(),
+      location: newEventForm.location.trim(),
+      isPublic: newEventForm.isPublic,
+      orderIndex: dayTimelineEvents.length + 1
+    });
+    setNewEventForm({
+      startTime: itineraryDayFilter === 'civil' ? '12:00' : '22:00',
+      title: '',
+      location: '',
+      isPublic: true
+    });
+    toast.success('Actividad agregada al itinerario en vivo');
+  };
+
+  const handleMoveItineraryItem = (index, direction) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= dayTimelineEvents.length) return;
+    const reorderedDay = [...dayTimelineEvents];
+    const [moved] = reorderedDay.splice(index, 1);
+    reorderedDay.splice(targetIdx, 0, moved);
+    const updatedDay = reorderedDay.map((ev, i) => ({ ...ev, orderIndex: i + 1 }));
+    const otherDay = (data.timeline || []).filter((item) =>
+      itineraryDayFilter === 'civil' ? item.day !== 'civil' : item.day === 'civil'
+    );
+    reorderTimelineEvents([...otherDay, ...updatedDay]);
   };
 
   // Exportar Backup JSON de toda la boda
@@ -312,7 +456,11 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
       try {
         const parsed = JSON.parse(event.target?.result);
         if (parsed && parsed.couple) {
-          if (window.confirm('¿Estás seguro de restaurar este archivo de respaldo? Se reemplazarán los datos actuales de la boda.')) {
+          if (
+            window.confirm(
+              '¿Estás seguro de restaurar este archivo de respaldo? Se reemplazarán los datos actuales de la boda.'
+            )
+          ) {
             localStorage.setItem('nuestro_gran_dia_data_clean', JSON.stringify(parsed));
             window.location.reload();
           }
@@ -327,14 +475,15 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
   };
 
   const navSections = [
-    { id: 'general', label: 'Pareja & Portada', icon: Heart, desc: 'Nombres, fotos, historia y mensaje' },
-    { id: 'civil', label: 'Civil (8 Oct)', icon: Calendar, desc: 'Lugar, horario 11:30 hs y mapas' },
-    { id: 'party', label: 'Fiesta (9 Oct)', icon: MapPin, desc: 'Salón, horario 18:00 hs y acceso' },
+    { id: 'general', label: 'Pareja, Portada & Música', icon: Heart, desc: 'Nombres, fotos, historia, textos y audio' },
+    { id: 'civil', label: 'Civil (8 Oct)', icon: Calendar, desc: 'Lugar, horario, mapas y visibilidad' },
+    { id: 'party', label: 'Fiesta (9 Oct)', icon: MapPin, desc: 'Salón, horario, mapas y visibilidad' },
+    { id: 'itinerary', label: 'Itinerario', icon: ListOrdered, desc: 'Actividades y horarios del Civil y Fiesta' },
     { id: 'dresscode', label: 'Dress Code & Tips', icon: Sparkles, desc: 'Código de vestimenta y colores' },
     { id: 'gifts', label: 'Regalos & Bancos', icon: Gift, desc: 'Alias, CBU, banco y titular' },
     { id: 'honeymoon', label: 'Luna de Miel', icon: Compass, desc: 'Bariloche, fechas y presupuesto' },
     { id: 'moderation', label: 'Moderación & RSVP', icon: ShieldCheck, desc: 'Privacidad y fecha límite' },
-    { id: 'users', label: 'Usuarios & Accesos', icon: User, desc: 'Perfiles de Julián y Yanet, sincronización en vivo' },
+    { id: 'users', label: 'Usuarios & Claves', icon: User, desc: 'Perfiles de Yanet y Julián, claves y sync' },
     { id: 'backup', label: 'Respaldos & Datos', icon: Database, desc: 'Copias de seguridad y estado' }
   ];
 
@@ -355,6 +504,16 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
             <span className="unsaved-badge animate-pulse">
               ⚠️ Tienes cambios pendientes
             </span>
+          )}
+          {onNavigateToPublic && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onNavigateToPublic}
+            >
+              <ExternalLink size={15} />
+              <span>Ver Invitación</span>
+            </button>
           )}
           <button
             type="button"
@@ -449,15 +608,21 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                 <div className="photos-management-grid">
                   {/* FOTO DE PERFIL / RETRATO */}
                   <div className="photo-box card-luxury">
-                    <span className="photo-box-label">Retrato de la Pareja (Avatar)</span>
+                    <span className="photo-box-label">Retrato de la Pareja (Invitación)</span>
                     <div className="avatar-preview-wrapper">
-                      <img
-                        src={formData.avatarUrl || '/assets/couple.jpg'}
-                        alt="Retrato Pareja"
-                        className="avatar-round-preview"
-                      />
+                      {formData.avatarUrl ? (
+                        <img
+                          src={formData.avatarUrl}
+                          alt="Retrato Pareja"
+                          className="avatar-round-preview"
+                        />
+                      ) : (
+                        <div className="photo-empty-crest">
+                          <span>{(formData.bride || 'Y')[0]} | {(formData.groom || 'J')[0]}</span>
+                        </div>
+                      )}
                     </div>
-                    <div className="photo-actions-group">
+                    <div className="photo-actions-group" style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <input
                         type="file"
                         accept="image/*"
@@ -471,14 +636,26 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         onClick={() => avatarInputRef.current?.click()}
                         disabled={isProcessingImage}
                       >
-                        <Upload size={14} /> Subir Foto de Perfil
+                        <Upload size={14} /> Subir Retrato
                       </button>
+                      {formData.avatarUrl && (
+                        <button
+                          type="button"
+                          className="btn-outline-subtle btn-sm"
+                          onClick={() => {
+                            setFormData({ ...formData, avatarUrl: '' });
+                            setHasUnsavedChanges(true);
+                          }}
+                        >
+                          <Trash2 size={13} /> Quitar
+                        </button>
+                      )}
                     </div>
                     <div className="form-group" style={{ marginTop: '0.8rem' }}>
                       <label style={{ fontSize: '0.74rem' }}>O ingresar URL directa:</label>
                       <input
                         type="text"
-                        placeholder="https://..."
+                        placeholder="https://... (dejar vacío para mostrar monograma)"
                         value={formData.avatarUrl}
                         onChange={(e) => {
                           setFormData({ ...formData, avatarUrl: e.target.value });
@@ -490,15 +667,21 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
 
                   {/* FOTO DE PORTADA / HERO BANNER */}
                   <div className="photo-box card-luxury">
-                    <span className="photo-box-label">Foto de Portada Principal (Hero Banner)</span>
+                    <span className="photo-box-label">Foto de Portada Secundaria (Opcional)</span>
                     <div className="hero-preview-wrapper">
-                      <img
-                        src={formData.heroImageUrl || '/assets/hero-bg.jpg'}
-                        alt="Portada Boda"
-                        className="hero-landscape-preview"
-                      />
+                      {formData.heroImageUrl ? (
+                        <img
+                          src={formData.heroImageUrl}
+                          alt="Portada Boda"
+                          className="hero-landscape-preview"
+                        />
+                      ) : (
+                        <div className="photo-empty-crest" style={{ borderRadius: 0 }}>
+                          <span style={{ fontSize: '0.82rem', letterSpacing: '0.1em' }}>SIN IMAGEN ADICIONAL</span>
+                        </div>
+                      )}
                     </div>
-                    <div className="photo-actions-group">
+                    <div className="photo-actions-group" style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <input
                         type="file"
                         accept="image/*"
@@ -512,8 +695,20 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         onClick={() => heroInputRef.current?.click()}
                         disabled={isProcessingImage}
                       >
-                        <Upload size={14} /> Subir Imagen de Portada
+                        <Upload size={14} /> Subir Portada
                       </button>
+                      {formData.heroImageUrl && (
+                        <button
+                          type="button"
+                          className="btn-outline-subtle btn-sm"
+                          onClick={() => {
+                            setFormData({ ...formData, heroImageUrl: '' });
+                            setHasUnsavedChanges(true);
+                          }}
+                        >
+                          <Trash2 size={13} /> Quitar
+                        </button>
+                      )}
                     </div>
                     <div className="form-group" style={{ marginTop: '0.8rem' }}>
                       <label style={{ fontSize: '0.74rem' }}>O ingresar URL directa:</label>
@@ -530,7 +725,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                   </div>
                 </div>
 
-                {/* HISTORIA DE AMOR & MENSAJE DE BIENVENIDA */}
+                {/* HISTORIA DE AMOR & TEXTOS DE LA INVITACIÓN */}
                 <div className="form-group" style={{ marginTop: '1.2rem' }}>
                   <label>Título de la Historia</label>
                   <input
@@ -540,12 +735,12 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       setFormData({ ...formData, storyHeadline: e.target.value });
                       setHasUnsavedChanges(true);
                     }}
-                    placeholder="Ej. Dos almas, un mismo camino"
+                    placeholder="Ej. Nuestra Historia"
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>Relato de Nuestra Historia ("Nuestra Historia")</label>
+                  <label>Relato de Nuestra Historia</label>
                   <textarea
                     rows={4}
                     value={formData.storyNarrative}
@@ -558,30 +753,100 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                 </div>
 
                 <div className="form-group">
-                  <label>Mensaje de Bienvenida en la Invitación Digital</label>
+                  <label>Frase de Bienvenida (bajo la portada, antes del monograma)</label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={formData.invitationMessage}
                     onChange={(e) => {
                       setFormData({ ...formData, invitationMessage: e.target.value });
                       setHasUnsavedChanges(true);
                     }}
-                    placeholder="Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos..."
+                    placeholder="Love never fails. Con inmensa alegría queremos invitarte a celebrar el comienzo de nuestra vida juntos."
                   />
                 </div>
 
-                {/* CANCIÓN DE BODAS Y AUDIO FOLEY */}
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Texto del Botón de Portada</label>
+                    <input
+                      type="text"
+                      value={formData.coverButtonText}
+                      onChange={(e) => {
+                        setFormData({ ...formData, coverButtonText: e.target.value });
+                        setHasUnsavedChanges(true);
+                      }}
+                      placeholder="Abrir invitación con música"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Frase Superior de Despedida</label>
+                    <input
+                      type="text"
+                      value={formData.thankYouKicker}
+                      onChange={(e) => {
+                        setFormData({ ...formData, thankYouKicker: e.target.value });
+                        setHasUnsavedChanges(true);
+                      }}
+                      placeholder="Esperamos contar con tu presencia"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Firma de Cierre en Caligrafía</label>
+                    <input
+                      type="text"
+                      value={formData.thankYouScript}
+                      onChange={(e) => {
+                        setFormData({ ...formData, thankYouScript: e.target.value });
+                        setHasUnsavedChanges(true);
+                      }}
+                      placeholder="¡Muchas Gracias!"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Presupuesto General de la Boda ({formData.currency})</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.totalBudget}
+                      onChange={(e) => {
+                        setFormData({ ...formData, totalBudget: Number(e.target.value) || 0 });
+                        setHasUnsavedChanges(true);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* CANCIÓN DE BODAS Y AUDIO */}
                 <div style={{ marginTop: '1.5rem', paddingTop: '1.2rem', borderTop: '1px solid #EFE5D8' }}>
-                  <h3 className="font-serif text-base" style={{ color: '#5B1322', fontWeight: 600, marginBottom: '0.4rem' }}>
-                    🎵 Música Ambiental del Sobre Nupcial &amp; Mini Reproductor
-                  </h3>
-                  <p className="text-xs" style={{ color: '#6B5B5E', marginBottom: '0.8rem' }}>
-                    Configura la pista que sonará automáticamente con fade-in al completar la apertura del sobre.
-                  </p>
-                  
+                  <div className="switch-card" style={{ marginBottom: '1rem' }}>
+                    <div className="switch-info">
+                      <strong className="switch-title">🎵 Reproductor Musical en la Invitación</strong>
+                      <p className="switch-desc">
+                        Activa o desactiva la música de fondo y el reproductor "Dale play a nuestra canción".
+                      </p>
+                    </div>
+                    <label className="toggle-switch">
+                      <input
+                        type="checkbox"
+                        checked={formData.music?.enabled !== false}
+                        onChange={(e) => {
+                          setFormData({
+                            ...formData,
+                            music: { ...formData.music, enabled: e.target.checked }
+                          });
+                          setHasUnsavedChanges(true);
+                        }}
+                      />
+                      <span className="slider"></span>
+                    </label>
+                  </div>
+
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Título de la Canción</label>
+                      <label>Título y Artista de la Canción</label>
                       <input
                         type="text"
                         value={formData.music?.trackTitle || ''}
@@ -599,7 +864,11 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       <label>Ruta o URL del Archivo de Audio (MP3)</label>
                       <input
                         type="text"
-                        value={formData.music?.songUrl || ''}
+                        value={
+                          formData.music?.songUrl?.startsWith('data:audio')
+                            ? '(Archivo MP3 personalizado cargado)'
+                            : formData.music?.songUrl || ''
+                        }
                         onChange={(e) => {
                           setFormData({
                             ...formData,
@@ -607,9 +876,45 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                           });
                           setHasUnsavedChanges(true);
                         }}
-                        placeholder="Ej. /sounds/wedding-song.mp3"
+                        placeholder="/sounds/wedding-song.mp3"
                       />
                     </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '0.4rem' }}>
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      ref={audioInputRef}
+                      style={{ display: 'none' }}
+                      onChange={handleAudioFile}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => audioInputRef.current?.click()}
+                    >
+                      <Music size={14} /> Subir Archivo MP3 Propio
+                    </button>
+                    {formData.music?.songUrl !== '/sounds/wedding-song.mp3' && (
+                      <button
+                        type="button"
+                        className="btn-outline-subtle btn-sm"
+                        onClick={() => {
+                          setFormData({
+                            ...formData,
+                            music: {
+                              ...formData.music,
+                              trackTitle: 'Die With A Smile — Lady Gaga & Bruno Mars',
+                              songUrl: '/sounds/wedding-song.mp3'
+                            }
+                          });
+                          setHasUnsavedChanges(true);
+                        }}
+                      >
+                        <RotateCcw size={13} /> Restaurar Canción Original
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -623,9 +928,30 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                 <div className="card-section-header">
                   <div className="icon-badge-round"><Calendar size={20} color="var(--burgundy-700)" /></div>
                   <div>
-                    <h2 className="font-serif section-title">Ceremonia Civil — Viernes 8 de Octubre, 2027</h2>
-                    <p className="section-desc">Datos oficiales del Registro Civil, horarios puntuales e indicaciones para los testigos y familiares.</p>
+                    <h2 className="font-serif section-title">Ceremonia Civil</h2>
+                    <p className="section-desc">Datos oficiales del Registro Civil, fecha, horario, mapas e indicaciones para los invitados.</p>
                   </div>
+                </div>
+
+                <div className="switch-card" style={{ marginBottom: '1.2rem' }}>
+                  <div className="switch-info">
+                    <strong className="switch-title">Mostrar Ceremonia Civil en la Invitación</strong>
+                    <p className="switch-desc">Si lo desactivás, se ocultará el bloque del Civil en la invitación, calendario y formulario RSVP.</p>
+                  </div>
+                  <label className="toggle-switch">
+                    <input
+                      type="checkbox"
+                      checked={formData.civil.enabled !== false}
+                      onChange={(e) => {
+                        setFormData({
+                          ...formData,
+                          civil: { ...formData.civil, enabled: e.target.checked }
+                        });
+                        setHasUnsavedChanges(true);
+                      }}
+                    />
+                    <span className="slider"></span>
+                  </label>
                 </div>
 
                 <div className="form-row">
@@ -674,7 +1000,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         });
                         setHasUnsavedChanges(true);
                       }}
-                      placeholder="Ej. Registro Civil Central"
+                      placeholder="Ej. Registro Civil de Ituzaingó"
                     />
                   </div>
                   <div className="form-group">
@@ -690,7 +1016,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         });
                         setHasUnsavedChanges(true);
                       }}
-                      placeholder="Ej. Constitución 980, San Fernando, Buenos Aires"
+                      placeholder="Ej. Ituzaingó, Buenos Aires"
                     />
                   </div>
                 </div>
@@ -756,7 +1082,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       });
                       setHasUnsavedChanges(true);
                     }}
-                    placeholder="Estacionamiento medido en la cuadra o garaje privado cercano..."
+                    placeholder="Estacionamiento cercano o recomendaciones de acceso..."
                   />
                 </div>
               </div>
@@ -770,9 +1096,30 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                 <div className="card-section-header">
                   <div className="icon-badge-round"><MapPin size={20} color="var(--burgundy-700)" /></div>
                   <div>
-                    <h2 className="font-serif section-title">Ceremonia &amp; Gran Fiesta — Sábado 9 de Octubre, 2027</h2>
-                    <p className="section-desc">Ubicación de la quinta/salón, horarios de recepción, links GPS y datos de seguridad.</p>
+                    <h2 className="font-serif section-title">Recepción &amp; Gran Fiesta</h2>
+                    <p className="section-desc">Ubicación del salón o quinta, fecha, horario de recepción, links GPS y datos de acceso.</p>
                   </div>
+                </div>
+
+                <div className="switch-card" style={{ marginBottom: '1.2rem' }}>
+                  <div className="switch-info">
+                    <strong className="switch-title">Mostrar Recepción &amp; Fiesta en la Invitación</strong>
+                    <p className="switch-desc">Permite mostrar u ocultar el bloque de la fiesta en la invitación pública.</p>
+                  </div>
+                  <label className="toggle-switch">
+                    <input
+                      type="checkbox"
+                      checked={formData.party.enabled !== false}
+                      onChange={(e) => {
+                        setFormData({
+                          ...formData,
+                          party: { ...formData.party, enabled: e.target.checked }
+                        });
+                        setHasUnsavedChanges(true);
+                      }}
+                    />
+                    <span className="slider"></span>
+                  </label>
                 </div>
 
                 <div className="form-row">
@@ -795,7 +1142,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                     <input
                       type="datetime-local"
                       required
-                      value={formData.party.date ? formData.party.date.substring(0, 16) : '2027-10-09T18:00'}
+                      value={formData.party.date ? formData.party.date.substring(0, 16) : '2027-10-09T21:00'}
                       onChange={(e) => {
                         setFormData({
                           ...formData,
@@ -809,7 +1156,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
 
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Nombre del Salón / Quinta / Palacio *</label>
+                    <label>Nombre del Salón / Quinta *</label>
                     <input
                       type="text"
                       required
@@ -821,7 +1168,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         });
                         setHasUnsavedChanges(true);
                       }}
-                      placeholder="Ej. Palacio San Souci / Jardines de la Reina"
+                      placeholder="Ej. Quinta / Salón en Ituzaingó"
                     />
                   </div>
                   <div className="form-group">
@@ -837,7 +1184,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         });
                         setHasUnsavedChanges(true);
                       }}
-                      placeholder="Ej. Av. Libertador 2450, San Fernando, Buenos Aires"
+                      placeholder="Ej. Ituzaingó, Buenos Aires"
                     />
                   </div>
                 </div>
@@ -887,7 +1234,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       });
                       setHasUnsavedChanges(true);
                     }}
-                    placeholder="Ingreso por el portón principal sobre Av. Libertador. Recepción al atardecer en los jardines..."
+                    placeholder="Recepción de bienvenida, código de acceso o referencia para los invitados..."
                   />
                 </div>
 
@@ -903,8 +1250,160 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       });
                       setHasUnsavedChanges(true);
                     }}
-                    placeholder="Estacionamiento privado gratuito con seguridad y servicio de valet parking..."
+                    placeholder="Estacionamiento privado gratuito dentro del predio con seguridad..."
                   />
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================== */}
+            {/* SECCIÓN 3B: ITINERARIO DE ACTIVIDADES (CIVIL & FIESTA) */}
+            {/* ============================================================== */}
+            {activeSubTab === 'itinerary' && (
+              <div className="settings-card card-luxury animate-fade-in">
+                <div className="card-section-header">
+                  <div className="icon-badge-round"><ListOrdered size={20} color="var(--burgundy-700)" /></div>
+                  <div>
+                    <h2 className="font-serif section-title">Itinerario de Actividades (En Vivo)</h2>
+                    <p className="section-desc">
+                      Editá horarios, títulos, ubicaciones, orden y visibilidad de cada momento del Civil y de la Fiesta. Los cambios se aplican al instante en la invitación.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="itinerary-day-switcher">
+                  <button
+                    type="button"
+                    className={`itinerary-day-btn ${itineraryDayFilter === 'party' ? 'active' : ''}`}
+                    onClick={() => setItineraryDayFilter('party')}
+                  >
+                    🎉 Itinerario Fiesta ({(data.timeline || []).filter((t) => t.day !== 'civil').length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`itinerary-day-btn ${itineraryDayFilter === 'civil' ? 'active' : ''}`}
+                    onClick={() => setItineraryDayFilter('civil')}
+                  >
+                    💍 Itinerario Civil ({(data.timeline || []).filter((t) => t.day === 'civil').length})
+                  </button>
+                </div>
+
+                <div className="itinerary-editor-list">
+                  {dayTimelineEvents.length === 0 ? (
+                    <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', textAlign: 'center', padding: '1rem' }}>
+                      Todavía no hay actividades cargadas para esta jornada. Agregá la primera abajo.
+                    </p>
+                  ) : (
+                    dayTimelineEvents.map((ev, idx) => (
+                      <div key={ev.id} className="itinerary-editor-row">
+                        <div className="itinerary-order-controls">
+                          <button
+                            type="button"
+                            className="btn-icon-mini"
+                            onClick={() => handleMoveItineraryItem(idx, -1)}
+                            disabled={idx === 0}
+                            title="Subir"
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon-mini"
+                            onClick={() => handleMoveItineraryItem(idx, 1)}
+                            disabled={idx === dayTimelineEvents.length - 1}
+                            title="Bajar"
+                          >
+                            <ArrowDown size={13} />
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          className="itinerary-time-input"
+                          value={ev.startTime || (ev.time ? ev.time.replace(/\s*hs$/i, '') : '')}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            updateTimelineEvent(ev.id, {
+                              startTime: val,
+                              time: val ? (val.includes('hs') ? val : `${val} hs`) : ''
+                            });
+                          }}
+                          placeholder="21:00"
+                          title="Horario"
+                        />
+
+                        <input
+                          type="text"
+                          className="itinerary-title-input"
+                          value={ev.title || ''}
+                          onChange={(e) => updateTimelineEvent(ev.id, { title: e.target.value })}
+                          placeholder="Nombre de la actividad"
+                        />
+
+                        <input
+                          type="text"
+                          className="itinerary-loc-input"
+                          value={ev.location || ''}
+                          onChange={(e) => updateTimelineEvent(ev.id, { location: e.target.value })}
+                          placeholder="Lugar (opcional)"
+                        />
+
+                        <label className="itinerary-public-check" title="Mostrar en la invitación pública">
+                          <input
+                            type="checkbox"
+                            checked={ev.isPublic !== false}
+                            onChange={(e) => updateTimelineEvent(ev.id, { isPublic: e.target.checked })}
+                          />
+                          <span>Público</span>
+                        </label>
+
+                        <button
+                          type="button"
+                          className="btn-icon-mini danger"
+                          onClick={() => {
+                            deleteTimelineEvent(ev.id);
+                            toast.info('Actividad eliminada del itinerario');
+                          }}
+                          title="Eliminar actividad"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="itinerary-add-box">
+                  <strong className="field-bold-label">
+                    Agregar nueva actividad a {itineraryDayFilter === 'civil' ? 'Civil' : 'Fiesta'}:
+                  </strong>
+                  <div className="itinerary-add-grid">
+                    <input
+                      type="text"
+                      placeholder="Horario (ej. 23:30)"
+                      value={newEventForm.startTime}
+                      onChange={(e) => setNewEventForm({ ...newEventForm, startTime: e.target.value })}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Actividad (ej. Carnaval Carioca)"
+                      value={newEventForm.title}
+                      onChange={(e) => setNewEventForm({ ...newEventForm, title: e.target.value })}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Ubicación (opcional)"
+                      value={newEventForm.location}
+                      onChange={(e) => setNewEventForm({ ...newEventForm, location: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      onClick={handleAddItineraryItem}
+                    >
+                      <Plus size={14} /> Agregar
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -1094,7 +1593,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                           });
                           setHasUnsavedChanges(true);
                         }}
-                        placeholder="Ej. BODA.JULIAN.YANET"
+                        placeholder="Ej. BODA.YANET.JULIAN"
                       />
                       <button
                         type="button"
@@ -1169,7 +1668,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                         });
                         setHasUnsavedChanges(true);
                       }}
-                      placeholder="Ej. Julián Sotelo & Yanet"
+                      placeholder="Ej. Yanet & Julián"
                     />
                   </div>
                 </div>
@@ -1340,129 +1839,143 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
             )}
 
             {/* ============================================================== */}
-            {/* SECCIÓN: USUARIOS NOVIOS & SINCRONIZACIÓN TOTAL */}
+            {/* SECCIÓN: USUARIOS NOVIOS, CLAVES & SINCRONIZACIÓN TOTAL */}
             {/* ============================================================== */}
             {activeSubTab === 'users' && (
               <div className="settings-card card-luxury animate-fade-in">
                 <div className="card-section-header">
                   <div className="icon-badge-round"><User size={20} color="var(--burgundy-700)" /></div>
                   <div>
-                    <h2 className="font-serif section-title">Usuarios Oficiales de los Novios (Julián &amp; Yanet)</h2>
-                    <p className="section-desc">Cuentas individuales de acceso con roles independientes y sincronización continua en la nube y local.</p>
+                    <h2 className="font-serif section-title">Usuarios Oficiales &amp; Claves ({formData.bride} &amp; {formData.groom})</h2>
+                    <p className="section-desc">Gestioná las cuentas personales, cambiá las claves de acceso cuando quieras y sincronizá en tiempo real.</p>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-                  
-                  {/* USUARIO JULIÁN */}
-                  <div className="card-luxury" style={{
-                    padding: '1.5rem',
-                    border: currentUser?.key === 'julian' ? '2px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
-                    background: currentUser?.key === 'julian' ? 'var(--burgundy-50)' : '#FFFDF9',
-                    position: 'relative'
-                  }}>
-                    {currentUser?.key === 'julian' && (
-                      <span style={{
-                        position: 'absolute',
-                        top: '12px',
-                        right: '12px',
-                        background: 'var(--burgundy-700)',
-                        color: '#FFF',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        padding: '0.2rem 0.6rem',
-                        borderRadius: '999px'
-                      }}>
-                        Sesión Activa 🟢
-                      </span>
-                    )}
+                  {[
+                    {
+                      key: 'yanet',
+                      emoji: '👰',
+                      displayName: formData.bride || 'Yanet',
+                      role: 'La Novia • Administradora General',
+                      email: 'yanet@boda.com',
+                      activeLabel: '✓ Estás conectada como ' + (formData.bride || 'Yanet'),
+                      switchLabel: 'Cambiar a ' + (formData.bride || 'Yanet')
+                    },
+                    {
+                      key: 'julian',
+                      emoji: '🤵',
+                      displayName: formData.groom || 'Julián',
+                      role: 'El Novio • Administrador General',
+                      email: 'julian@boda.com',
+                      activeLabel: '✓ Estás conectado como ' + (formData.groom || 'Julián'),
+                      switchLabel: 'Cambiar a ' + (formData.groom || 'Julián')
+                    }
+                  ].map((u) => {
+                    const isActiveUser = currentUser?.key === u.key;
+                    const storedPass = data.couple?.userPasswords?.[u.key] || '2027';
+                    const isVisible = showPasswords[u.key];
+                    return (
+                      <div
+                        key={u.key}
+                        className="card-luxury"
+                        style={{
+                          padding: '1.5rem',
+                          border: isActiveUser ? '2px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
+                          background: isActiveUser ? 'var(--burgundy-50)' : '#FFFDF9',
+                          position: 'relative'
+                        }}
+                      >
+                        {isActiveUser && (
+                          <span style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            background: 'var(--burgundy-700)',
+                            color: '#FFF',
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            padding: '0.2rem 0.6rem',
+                            borderRadius: '999px'
+                          }}>
+                            Sesión Activa 🟢
+                          </span>
+                        )}
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
-                      <span style={{ fontSize: '2.5rem' }}>🤵</span>
-                      <div>
-                        <h3 className="font-serif" style={{ margin: 0, color: 'var(--burgundy-900)' }}>Julián Sotelo</h3>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--gold-600)', fontWeight: 600 }}>El Novio • Administrador General</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
+                          <span style={{ fontSize: '2.4rem' }}>{u.emoji}</span>
+                          <div>
+                            <h3 className="font-serif" style={{ margin: 0, color: 'var(--burgundy-900)' }}>{u.displayName}</h3>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--burgundy-700)', fontWeight: 600 }}>{u.role}</span>
+                          </div>
+                        </div>
+
+                        <div style={{ background: '#FFF', padding: '0.85rem', borderRadius: '6px', border: '1px solid rgba(184, 107, 88, 0.25)', marginBottom: '1rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
+                            <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
+                            <strong style={{ color: 'var(--burgundy-800)' }}>{u.email}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem' }}>
+                            <span style={{ color: 'var(--text-muted)' }}>Clave actual:</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <code style={{ background: 'var(--burgundy-50)', padding: '0.12rem 0.45rem', borderRadius: '4px' }}>
+                                {isVisible ? storedPass : '••••'}
+                              </code>
+                              <button
+                                type="button"
+                                className="btn-icon-mini"
+                                onClick={() => setShowPasswords((p) => ({ ...p, [u.key]: !p[u.key] }))}
+                                title={isVisible ? 'Ocultar clave' : 'Mostrar clave'}
+                              >
+                                {isVisible ? <EyeOff size={13} /> : <Eye size={13} />}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* CAMBIO DE CLAVE PERSONAL */}
+                        <div style={{ display: 'flex', gap: '6px', marginBottom: '1rem' }}>
+                          <input
+                            type="password"
+                            placeholder="Nueva clave..."
+                            value={passwordInputs[u.key] || ''}
+                            onChange={(e) => setPasswordInputs((p) => ({ ...p, [u.key]: e.target.value }))}
+                            style={{ flex: 1, padding: '0.45rem 0.7rem', fontSize: '0.82rem' }}
+                          />
+                          <button
+                            type="button"
+                            className="btn-secondary btn-sm"
+                            onClick={() => {
+                              const nextPass = (passwordInputs[u.key] || '').trim();
+                              if (nextPass.length < 4) {
+                                toast.error('La clave debe tener al menos 4 caracteres');
+                                return;
+                              }
+                              const res = updateUserPassword(u.key, nextPass);
+                              if (res?.success) {
+                                setPasswordInputs((p) => ({ ...p, [u.key]: '' }));
+                                toast.success(`Clave de ${u.displayName} actualizada`);
+                              }
+                            }}
+                          >
+                            <KeyRound size={13} /> Cambiar
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          style={{ width: '100%', justifyContent: 'center' }}
+                          onClick={() => {
+                            switchUser && switchUser(u.key);
+                            toast.success(`Sesión activa establecida para ${u.displayName}`);
+                          }}
+                        >
+                          {isActiveUser ? u.activeLabel : u.switchLabel}
+                        </button>
                       </div>
-                    </div>
-
-                    <div style={{ background: '#FFF', padding: '0.85rem', borderRadius: '6px', border: '1px solid rgba(196, 160, 98, 0.25)', marginBottom: '1.2rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
-                        <strong style={{ color: 'var(--burgundy-800)' }}>julian@boda.com</strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Clave de acceso:</span>
-                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>2027</code>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      style={{ width: '100%', justifyContent: 'center' }}
-                      onClick={() => {
-                        switchUser && switchUser('julian');
-                        toast.success('Sesión activa establecida para Julián');
-                      }}
-                    >
-                      {currentUser?.key === 'julian' ? '✓ Estás conectado como Julián' : 'Iniciar Sesión como Julián'}
-                    </button>
-                  </div>
-
-                  {/* USUARIO YANET */}
-                  <div className="card-luxury" style={{
-                    padding: '1.5rem',
-                    border: currentUser?.key === 'yanet' ? '2px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
-                    background: currentUser?.key === 'yanet' ? 'var(--burgundy-50)' : '#FFFDF9',
-                    position: 'relative'
-                  }}>
-                    {currentUser?.key === 'yanet' && (
-                      <span style={{
-                        position: 'absolute',
-                        top: '12px',
-                        right: '12px',
-                        background: 'var(--burgundy-700)',
-                        color: '#FFF',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        padding: '0.2rem 0.6rem',
-                        borderRadius: '999px'
-                      }}>
-                        Sesión Activa 🟢
-                      </span>
-                    )}
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
-                      <span style={{ fontSize: '2.5rem' }}>👰</span>
-                      <div>
-                        <h3 className="font-serif" style={{ margin: 0, color: 'var(--burgundy-900)' }}>Yanet</h3>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--gold-600)', fontWeight: 600 }}>La Novia • Administradora General</span>
-                      </div>
-                    </div>
-
-                    <div style={{ background: '#FFF', padding: '0.85rem', borderRadius: '6px', border: '1px solid rgba(196, 160, 98, 0.25)', marginBottom: '1.2rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.5rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Email de usuario:</span>
-                        <strong style={{ color: 'var(--burgundy-800)' }}>yanet@boda.com</strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Clave de acceso:</span>
-                        <code style={{ background: 'var(--burgundy-50)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>2027</code>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      style={{ width: '100%', justifyContent: 'center' }}
-                      onClick={() => {
-                        switchUser && switchUser('yanet');
-                        toast.success('Sesión activa establecida para Yanet');
-                      }}
-                    >
-                      {currentUser?.key === 'yanet' ? '✓ Estás conectada como Yanet' : 'Iniciar Sesión como Yanet'}
-                    </button>
-                  </div>
+                    );
+                  })}
                 </div>
 
                 {/* MOTOR DE SINCRONIZACIÓN EN TIEMPO REAL */}
@@ -1832,6 +2345,127 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
           width: 100%;
           height: 100%;
           object-fit: cover;
+        }
+
+        .photo-empty-crest {
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(145deg, #FAF7F2 0%, #EFE5D8 100%);
+          color: var(--burgundy-800);
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-size: 1.45rem;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+        }
+
+        /* EDITOR DE ITINERARIO */
+        .itinerary-day-switcher {
+          display: flex;
+          gap: 0.7rem;
+          margin-bottom: 1.2rem;
+          flex-wrap: wrap;
+        }
+
+        .itinerary-day-btn {
+          padding: 0.55rem 1.1rem;
+          border-radius: 999px;
+          border: 1px solid var(--border-gold-subtle);
+          background: #FFF;
+          color: var(--burgundy-900);
+          font-size: 0.84rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .itinerary-day-btn.active {
+          background: var(--burgundy-700);
+          color: #FFF;
+          border-color: var(--burgundy-700);
+        }
+
+        .itinerary-editor-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.65rem;
+          margin-bottom: 1.4rem;
+        }
+
+        .itinerary-editor-row {
+          display: grid;
+          grid-template-columns: auto 88px 1.2fr 1fr auto auto;
+          gap: 0.55rem;
+          align-items: center;
+          padding: 0.65rem 0.75rem;
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          border-radius: var(--radius-md);
+        }
+
+        .itinerary-order-controls {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+
+        .btn-icon-mini {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 26px;
+          height: 26px;
+          border-radius: 6px;
+          border: 1px solid rgba(91, 19, 34, 0.2);
+          background: #FFF;
+          color: var(--burgundy-800);
+          cursor: pointer;
+        }
+
+        .btn-icon-mini:disabled {
+          opacity: 0.35;
+          cursor: not-allowed;
+        }
+
+        .btn-icon-mini.danger {
+          color: #DC2626;
+          border-color: rgba(220, 38, 38, 0.28);
+        }
+
+        .itinerary-public-check {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 0.74rem;
+          color: var(--text-secondary);
+          white-space: nowrap;
+          cursor: pointer;
+        }
+
+        .itinerary-add-box {
+          padding: 1.1rem;
+          background: var(--surface-card-subtle);
+          border: 1px dashed rgba(91, 19, 34, 0.28);
+          border-radius: var(--radius-md);
+        }
+
+        .itinerary-add-grid {
+          display: grid;
+          grid-template-columns: 120px 1.2fr 1fr auto;
+          gap: 0.6rem;
+          align-items: center;
+        }
+
+        @media (max-width: 780px) {
+          .itinerary-editor-row,
+          .itinerary-add-grid {
+            grid-template-columns: 1fr;
+          }
+          .itinerary-order-controls {
+            flex-direction: row;
+          }
         }
 
         /* COLORES A EVITAR */
