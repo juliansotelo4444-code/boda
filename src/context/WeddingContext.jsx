@@ -280,6 +280,7 @@ export const WeddingProvider = ({ children }) => {
   const dataRef = useRef(data);
   const tabIdRef = useRef(`tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   const skipNextBroadcastRef = useRef(false);
+  const hasUserMutatedRef = useRef(false);
 
   useEffect(() => {
     dataRef.current = data;
@@ -400,7 +401,7 @@ export const WeddingProvider = ({ children }) => {
     let isMounted = true;
     loadWeddingData(initialWeddingData)
       .then((persisted) => {
-        if (isMounted && persisted && persisted.couple) {
+        if (isMounted && !hasUserMutatedRef.current && persisted && persisted.couple) {
           skipNextBroadcastRef.current = true;
           setData((prev) => normalizeWeddingData({
             ...prev,
@@ -1066,17 +1067,27 @@ export const WeddingProvider = ({ children }) => {
   };
 
   const updatePhotoStatus = (photoId, status) => {
-    setData(prev => ({
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const nextState = {
       ...prev,
-      photos: (prev.photos || []).map(ph => ph.id === photoId ? { ...ph, status } : ph)
-    }));
+      photos: (prev.photos || []).map(ph => String(ph.id) === String(photoId) ? { ...ph, status } : ph)
+    };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
   };
 
   const deletePhoto = (photoId) => {
-    setData(prev => ({
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const nextState = {
       ...prev,
-      photos: (prev.photos || []).filter(ph => ph.id !== photoId)
-    }));
+      photos: (prev.photos || []).filter(ph => String(ph.id) !== String(photoId))
+    };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
   };
 
   const togglePhotoLike = (photoId) => {
@@ -1088,42 +1099,68 @@ export const WeddingProvider = ({ children }) => {
 
   // --- MURO DE BUENOS DESEOS (GUESTBOOK CON MODERACIÓN) ---
   const addWish = (wish) => {
-    let createdWish = null;
-    setData(prev => {
-      const requireMod = Boolean(prev.couple?.moderateWishesBeforePublish);
-      createdWish = {
-        id: `gb_${Date.now()}`,
-        author: wish.author?.trim() || 'Invitado Especial',
-        relation: wish.relation?.trim() || 'Con mucho cariño',
-        message: wish.message?.trim() || '',
-        status: wish.status || (requireMod ? 'pending' : 'approved'),
-        hearts: 1,
-        createdAt: new Date().toISOString(),
-      };
-      return { ...prev, guestbook: [createdWish, ...(prev.guestbook || [])] };
-    });
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const requireMod = Boolean(prev.couple?.moderateWishesBeforePublish);
+    const createdWish = {
+      id: `gb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      author: wish.author?.trim() || 'Invitado Especial',
+      relation: wish.relation?.trim() || 'Con mucho cariño',
+      message: wish.message?.trim() || '',
+      status: wish.status || (requireMod ? 'pending' : 'approved'),
+      hearts: 1,
+      createdAt: new Date().toISOString(),
+    };
+    const nextState = { ...prev, guestbook: [createdWish, ...(prev.guestbook || [])] };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
     return createdWish;
   };
 
   const moderateWish = (id, status) => {
-    setData(prev => ({
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const nextState = {
       ...prev,
-      guestbook: (prev.guestbook || []).map(w => w.id === id ? { ...w, status } : w)
-    }));
+      guestbook: (prev.guestbook || []).map(w => String(w.id) === String(id) ? { ...w, status } : w)
+    };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
   };
 
   const deleteWish = (id) => {
-    setData(prev => ({
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const nextState = {
       ...prev,
-      guestbook: (prev.guestbook || []).filter(w => w.id !== id)
-    }));
+      guestbook: (prev.guestbook || []).filter(w => String(w.id) !== String(id))
+    };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
+  };
+
+  const clearAllWishes = () => {
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const nextState = { ...prev, guestbook: [] };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
   };
 
   const heartWish = (id) => {
-    setData(prev => ({
+    hasUserMutatedRef.current = true;
+    const prev = dataRef.current;
+    const nextState = {
       ...prev,
-      guestbook: (prev.guestbook || []).map(w => w.id === id ? { ...w, hearts: (w.hearts || 0) + 1 } : w)
-    }));
+      guestbook: (prev.guestbook || []).map(w => String(w.id) === String(id) ? { ...w, hearts: (w.hearts || 0) + 1 } : w)
+    };
+    dataRef.current = nextState;
+    setData(nextState);
+    saveWeddingData(nextState);
   };
 
   // --- CANCIONES ---
@@ -1357,6 +1394,7 @@ export const WeddingProvider = ({ children }) => {
       addWish,
       moderateWish,
       deleteWish,
+      clearAllWishes,
       heartWish,
       addSong,
       deleteSong,

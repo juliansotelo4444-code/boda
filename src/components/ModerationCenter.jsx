@@ -11,11 +11,14 @@ export const ModerationCenter = () => {
     deletePhoto,
     moderateWish,
     deleteWish,
+    clearAllWishes,
   } = useWedding();
   const { toast } = useToast();
 
   const [activeSubTab, setActiveSubTab] = useState('wishes'); // 'wishes' | 'photos'
   const [statusFilter, setStatusFilter] = useState('todos'); // 'todos' | 'approved' | 'pending' | 'hidden'
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [confirmClearAllWishes, setConfirmClearAllWishes] = useState(false);
 
   const wishes = data.guestbook || [];
   const photos = data.photos || [];
@@ -114,18 +117,56 @@ export const ModerationCenter = () => {
         </div>
 
         {activeSubTab === 'wishes' ? (
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', color: 'var(--burgundy-800)' }}>
-            <input
-              type="checkbox"
-              checked={Boolean(data.couple?.moderateWishesBeforePublish)}
-              onChange={(e) => {
-                updateCouple({ moderateWishesBeforePublish: e.target.checked });
-                toast.info(e.target.checked ? 'Los nuevos deseos requerirán tu aprobación' : 'Los deseos se publicarán automáticamente');
-              }}
-              style={{ width: '16px', height: '16px', accentColor: 'var(--burgundy-700)' }}
-            />
-            Revisar deseos antes de publicar en la web
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', color: 'var(--burgundy-800)' }}>
+              <input
+                type="checkbox"
+                checked={Boolean(data.couple?.moderateWishesBeforePublish)}
+                onChange={(e) => {
+                  updateCouple({ moderateWishesBeforePublish: e.target.checked });
+                  toast.info(e.target.checked ? 'Los nuevos deseos requerirán tu aprobación' : 'Los deseos se publicarán automáticamente');
+                }}
+                style={{ width: '16px', height: '16px', accentColor: 'var(--burgundy-700)' }}
+              />
+              Revisar deseos antes de publicar en la web
+            </label>
+
+            {wishes.length > 0 && (
+              confirmClearAllWishes ? (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <button
+                    type="button"
+                    className="btn-primary btn-sm"
+                    style={{ background: '#DC2626', borderColor: '#DC2626' }}
+                    onClick={() => {
+                      clearAllWishes();
+                      setConfirmClearAllWishes(false);
+                      setConfirmDeleteId(null);
+                      toast.success('Todos los buenos deseos fueron eliminados');
+                    }}
+                  >
+                    Confirmar vaciar ({wishes.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline-subtle btn-sm"
+                    onClick={() => setConfirmClearAllWishes(false)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-outline-subtle btn-sm"
+                  style={{ color: '#DC2626', borderColor: 'rgba(220, 38, 38, 0.3)' }}
+                  onClick={() => setConfirmClearAllWishes(true)}
+                >
+                  <Trash2 size={13} /> Eliminar todos
+                </button>
+              )
+            )}
+          </div>
         ) : (
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', color: 'var(--burgundy-800)' }}>
             <input
@@ -203,19 +244,39 @@ export const ModerationCenter = () => {
                         <EyeOff size={14} /> Ocultar
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="btn-icon-subtle danger"
-                      title="Eliminar permanentemente"
-                      onClick={() => {
-                        if (window.confirm(`¿Eliminar el mensaje de "${wish.author}"?`)) {
-                          deleteWish(wish.id);
-                          toast.info('Mensaje eliminado');
-                        }
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    {confirmDeleteId === `wish:${wish.id}` ? (
+                      <div style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          style={{ background: '#DC2626', borderColor: '#DC2626', padding: '0.32rem 0.68rem' }}
+                          onClick={() => {
+                            deleteWish(wish.id);
+                            setConfirmDeleteId(null);
+                            toast.success('Mensaje eliminado permanentemente');
+                          }}
+                        >
+                          Borrar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-outline-subtle btn-sm"
+                          style={{ padding: '0.32rem 0.6rem' }}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-icon-subtle danger"
+                        title="Eliminar permanentemente"
+                        onClick={() => setConfirmDeleteId(`wish:${wish.id}`)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -291,19 +352,39 @@ export const ModerationCenter = () => {
                           <EyeOff size={14} /> Ocultar
                         </button>
                       )}
-                      <button
-                        type="button"
-                        className="btn-icon-subtle danger"
-                        title="Eliminar"
-                        onClick={() => {
-                          if (window.confirm(`¿Eliminar este recuerdo de "${photo.uploader}"?`)) {
-                            deletePhoto(photo.id);
-                            toast.info('Recuerdo eliminado');
-                          }
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {confirmDeleteId === `photo:${photo.id}` ? (
+                        <div style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn-primary btn-sm"
+                            style={{ background: '#DC2626', borderColor: '#DC2626', padding: '0.32rem 0.68rem' }}
+                            onClick={() => {
+                              deletePhoto(photo.id);
+                              setConfirmDeleteId(null);
+                              toast.success('Recuerdo eliminado');
+                            }}
+                          >
+                            Borrar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-outline-subtle btn-sm"
+                            style={{ padding: '0.32rem 0.6rem' }}
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-icon-subtle danger"
+                          title="Eliminar"
+                          onClick={() => setConfirmDeleteId(`photo:${photo.id}`)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

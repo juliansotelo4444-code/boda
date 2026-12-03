@@ -214,26 +214,7 @@ export const initialWeddingData = {
     }
   ],
 
-  guestbook: [
-    {
-      id: "gb-1",
-      author: "Familia & Testigos",
-      relation: "Círculo Íntimo",
-      message: "¡Qué emoción acompañarlos en estos dos días mágicos! Que el amor de hoy los guíe en Bariloche y toda la vida.",
-      status: "approved",
-      hearts: 5,
-      createdAt: "2026-11-20T15:00:00.000Z"
-    },
-    {
-      id: "gb-2",
-      author: "Los Amigos de Siempre",
-      relation: "Amigos del Alma",
-      message: "Ya tenemos los trajes listos para el Civil del 8 y la pista del 9. ¡A brindar y bailar hasta que salga el sol!",
-      status: "approved",
-      hearts: 4,
-      createdAt: "2026-11-22T18:30:00.000Z"
-    }
-  ],
+  guestbook: [],
 
   budgetItems: [],
 

@@ -29,18 +29,43 @@ const openDB = () => {
 };
 
 /**
- * Guarda los datos de la boda en IndexedDB y en LocalStorage de forma resiliente
+ * Guarda los datos de la boda de forma síncrona en LocalStorage y persistente en IndexedDB
  * @param {object} data
  */
 export const saveWeddingData = async (data) => {
   if (!data) return;
 
-  // 1. Guardar en IndexedDB (sin límites de cuota de 5MB)
+  const stamped = {
+    ...data,
+    _savedAt: Date.now()
+  };
+
+  // 1. Guardar primero de forma SÍNCRONA en LocalStorage para que un F5 inmediato nunca pierda cambios/borrados
+  try {
+    const serialized = JSON.stringify(stamped);
+    localStorage.setItem(LOCAL_STORAGE_KEY, serialized);
+  } catch (err) {
+    console.warn('[Storage] Cuota de LocalStorage excedida, guardando copia ligera:', err.message);
+    try {
+      const lightweightCopy = {
+        ...stamped,
+        photos: (stamped.photos || []).slice(0, 10).map(p => ({
+          ...p,
+          url: p.url && p.url.length > 500 ? '' : p.url
+        }))
+      };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lightweightCopy));
+    } catch {
+      // Ignorar si falla el fallback
+    }
+  }
+
+  // 2. Guardar en IndexedDB (sin límites de cuota de 5MB)
   try {
     const db = await openDB();
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
-    store.put(data, KEY_NAME);
+    store.put(stamped, KEY_NAME);
     await new Promise((res, rej) => {
       tx.oncomplete = () => res();
       tx.onerror = () => rej(tx.error);
@@ -48,66 +73,54 @@ export const saveWeddingData = async (data) => {
   } catch (err) {
     console.warn('[Storage] Error guardando en IndexedDB:', err.message);
   }
-
-  // 2. Guardar en LocalStorage con control de cuota
-  try {
-    const serialized = JSON.stringify(data);
-    localStorage.setItem(LOCAL_STORAGE_KEY, serialized);
-  } catch (err) {
-    console.warn('[Storage] Cuota de LocalStorage excedida, los datos persisten en IndexedDB:', err.message);
-    try {
-      // Si excede la cuota en localStorage, guardar una copia ligera sin las fotos pesadas
-      const lightweightCopy = {
-        ...data,
-        photos: (data.photos || []).slice(0, 10).map(p => ({
-          ...p,
-          url: p.url && p.url.length > 500 ? '/assets/couple.jpg' : p.url
-        }))
-      };
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lightweightCopy));
-    } catch (fallbackErr) {
-      // Ignorar si falla el fallback
-    }
-  }
 };
 
 /**
- * Carga los datos de la boda primero desde IndexedDB, con fallback a LocalStorage
+ * Carga los datos de la boda comparando IndexedDB y LocalStorage y eligiendo la versión más reciente
  * @param {object} defaultData
  * @returns {Promise<object>}
  */
 export const loadWeddingData = async (defaultData) => {
-  // Intentar cargar desde IndexedDB
+  let idbData = null;
+  let lsData = null;
+
   try {
     const db = await openDB();
     const tx = db.transaction(STORE_NAME, 'readonly');
     const store = tx.objectStore(STORE_NAME);
     const getRequest = store.get(KEY_NAME);
 
-    const idbData = await new Promise((resolve, reject) => {
+    const res = await new Promise((resolve, reject) => {
       getRequest.onsuccess = () => resolve(getRequest.result);
       getRequest.onerror = () => reject(getRequest.error);
     });
 
-    if (idbData && typeof idbData === 'object' && idbData.couple) {
-      return idbData;
+    if (res && typeof res === 'object' && res.couple) {
+      idbData = res;
     }
   } catch (err) {
     console.warn('[Storage] IndexedDB no disponible para lectura, usando LocalStorage:', err.message);
   }
 
-  // Fallback a LocalStorage
   try {
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object' && parsed.couple) {
-        return parsed;
+        lsData = parsed;
       }
     }
   } catch (err) {
     console.warn('[Storage] Error leyendo de LocalStorage:', err.message);
   }
 
+  if (idbData && lsData) {
+    const idbTs = Number(idbData._savedAt) || 0;
+    const lsTs = Number(lsData._savedAt) || 0;
+    return lsTs > idbTs ? lsData : idbData;
+  }
+
+  if (idbData) return idbData;
+  if (lsData) return lsData;
   return defaultData;
 };
