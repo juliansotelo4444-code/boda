@@ -90,7 +90,7 @@ export const AiAssistant = () => {
           <span className="module-kicker">PLANIFICACIÓN ASISTIDA POR INTELIGENCIA ARTIFICIAL</span>
           <h2 className="module-title font-serif">Asistente Creativo de Bodas</h2>
           <p className="ai-sub">
-            Inspiración instantánea para textos, decoración, música y detalles personalizados para la boda de Julián y Yanet.
+            Inspiración instantánea para textos, decoración, música y detalles personalizados para la boda de {bride} y {groom}.
           </p>
         </div>
       </div>

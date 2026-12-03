@@ -38,10 +38,14 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const [isEditWeddingModalOpen, setIsEditWeddingModalOpen] = useState(false);
   const [countdownTarget, setCountdownTarget] = useState('party'); // 'civil' | 'party'
 
-  const groom = data.couple?.groom || 'Julián';
   const bride = data.couple?.bride || 'Yanet';
+  const groom = data.couple?.groom || 'Julián';
   const civilDateStr = data.couple?.civil?.date || '2027-10-08T11:30:00';
-  const partyDateStr = data.couple?.party?.date || data.couple?.date || '2027-10-09T18:00:00';
+  const partyDateStr = data.couple?.party?.date || data.couple?.date || '2027-10-09T21:00:00';
+  const customHeroImage =
+    data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+      ? data.couple.heroImageUrl
+      : '';
 
   const [civilLeft, setCivilLeft] = useState(() => calcCountdown(civilDateStr));
   const [partyLeft, setPartyLeft] = useState(() => calcCountdown(partyDateStr));
@@ -59,7 +63,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const activeTime = countdownTarget === 'civil' ? civilLeft : partyLeft;
 
   // Cálculos de presupuesto
-  const totalBudget = data.couple?.totalBudget || 25000;
+  const totalBudget = data.couple?.totalBudget ?? 25000000;
   const totalAgreed = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
   const totalPaid = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.paid || 0), 0);
   const totalPending = totalAgreed - totalPaid;
@@ -99,11 +103,17 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
       {/* HERO BANNER EDITORIAL DELICADO */}
       <section
         className="hero-wedding-card"
-        style={{
-          backgroundImage: `url(${data.couple?.heroImageUrl || '/assets/hero-bg.jpg'})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }}
+        style={
+          customHeroImage
+            ? {
+                backgroundImage: `url(${customHeroImage})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center'
+              }
+            : {
+                background: 'linear-gradient(145deg, #440C18 0%, #5B1322 52%, #3B0914 100%)'
+              }
+        }
       >
         <div className="hero-overlay"></div>
         <div className="hero-content">
@@ -266,7 +276,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               <span className="chip confirmed">Civil 8 Oct: {confirmedCivil} pax</span>
               <span className="chip confirmed">Fiesta 9 Oct: {confirmedParty} pax</span>
               <span className="chip pending">⏳ {pendingGuests} Pendientes</span>
-              <span className="chip tables-stat">🪑 {data.tables.length} Mesas</span>
+              <span className="chip tables-stat">🪑 {(data.tables || []).length} Mesas</span>
             </div>
           </div>
         </div>
@@ -302,7 +312,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
                   <div className="task-info">
                     <span className="task-name">{task.title}</span>
                     <div className="task-meta">
-                      <span className={`badge-priority ${task.priority.toLowerCase()}`}>{task.priority}</span>
+                      <span className={`badge-priority ${(task.priority || 'Media').toLowerCase()}`}>{task.priority || 'Media'}</span>
                       <span>👤 {task.assignedTo}</span>
                       <span>📅 {task.dueDate}</span>
                     </div>

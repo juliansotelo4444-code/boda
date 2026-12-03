@@ -1,210 +1,785 @@
-import React, { useState } from 'react';
-import { Share2, Copy, Check, Eye, QrCode } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import {
+  Share2,
+  Copy,
+  Check,
+  Eye,
+  QrCode,
+  Heart,
+  Music,
+  Calendar,
+  ListOrdered,
+  Gift,
+  Save,
+  Upload,
+  Trash2,
+  Plus,
+  RotateCcw,
+  Smartphone,
+  Sparkles
+} from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+import { compressAvatar } from '../utils/imageCompressor';
 import { QrPassModal } from './QrPassModal';
+import { PublicWeddingWeb } from './PublicWeddingWeb';
 
 export const InvitationsWebBuilder = ({ setViewMode }) => {
-  const { data, updateCouple } = useWedding();
+  const {
+    data,
+    updateCouple,
+    addTimelineEvent,
+    updateTimelineEvent,
+    deleteTimelineEvent,
+    syncAllData
+  } = useWedding();
   const { toast } = useToast();
+
+  const [activeEditorTab, setActiveEditorTab] = useState('cover'); // 'cover' | 'music' | 'events' | 'itinerary' | 'share'
+  const [itineraryDay, setItineraryDay] = useState('party');
+  const [newActivity, setNewActivity] = useState({ startTime: '22:00', title: '', location: '' });
   const [copiedLink, setCopiedLink] = useState(false);
-  const [savedText, setSavedText] = useState(false);
-  const [invitationText, setInvitationText] = useState(
-    data.couple?.invitationMessage ||
-      'Nos llena de felicidad invitarte a compartir con nosotros estos dos días inolvidables: nuestro Civil el 8 de Octubre y la Gran Fiesta el 9 de Octubre.'
-  );
-  const [invitationStyle, setInvitationStyle] = useState('blush-editorial'); // 'blush-editorial' | 'burgundy-classic'
-  const [customGuestName, setCustomGuestName] = useState('Familia Rossi');
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [customGuestName, setCustomGuestName] = useState('');
   const [customSeats, setCustomSeats] = useState(2);
   const [showQrModal, setShowQrModal] = useState(false);
 
-  const bride = data.couple?.bride || 'Yanet';
-  const groom = data.couple?.groom || 'Julián';
-  const monogram = `${bride.charAt(0).toUpperCase()} & ${groom.charAt(0).toUpperCase()}`;
-  const shareUrl = `${window.location.origin}/?invitado=${encodeURIComponent(customGuestName)}&vista=publica`;
+  const avatarInputRef = useRef(null);
+  const audioInputRef = useRef(null);
+
+  const couple = data.couple || {};
+  const bride = couple.bride || 'Yanet';
+  const groom = couple.groom || 'Julián';
+  const civil = couple.civil || {};
+  const party = couple.party || {};
+  const music = couple.music || {
+    enabled: true,
+    trackTitle: 'Die With A Smile — Lady Gaga & Bruno Mars',
+    songUrl: '/sounds/wedding-song.mp3'
+  };
+  const dressCode =
+    typeof couple.dressCode === 'string'
+      ? { title: couple.dressCode, description: '' }
+      : couple.dressCode || {};
+  const gifts = couple.gifts || {};
+
+  const hasCustomAvatar = Boolean(
+    couple.avatarUrl &&
+      !couple.avatarUrl.includes('/assets/couple.jpg') &&
+      !couple.avatarUrl.includes('/assets/hero-bg.jpg')
+  );
+
+  const shareGuestLabel = customGuestName.trim() || 'Invitado Especial';
+  const shareUrl = customGuestName.trim()
+    ? `${window.location.origin}/?invitado=${encodeURIComponent(customGuestName.trim())}&vista=publica`
+    : `${window.location.origin}/?vista=publica`;
+
+  const previewPassGuest = {
+    name: shareGuestLabel,
+    maxAllowedSeats: Number(customSeats) || 2,
+    companions: Math.max(0, (Number(customSeats) || 1) - 1),
+    attendingCivil: civil.enabled !== false,
+    attendingParty: party.enabled !== false,
+    passCode: `YJ-${shareGuestLabel.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'VIP'}7`
+  };
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressAvatar(file);
+      updateCouple({ avatarUrl: compressed, heroImageUrl: compressed });
+      toast.success('Retrato actualizado en vivo en la invitación');
+    } catch {
+      toast.error('No se pudo procesar la foto');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleAudioUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('El archivo MP3 supera los 10 MB.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result;
+      if (dataUrl) {
+        updateCouple({
+          music: {
+            ...music,
+            songUrl: dataUrl,
+            trackTitle: file.name.replace(/\.[^/.]+$/, '')
+          }
+        });
+        toast.success(`Canción "${file.name}" aplicada en la invitación`);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handlePublishLive = async () => {
+    setIsPublishing(true);
+    try {
+      const res = await syncAllData();
+      if (res?.success) {
+        toast.success('¡Invitación pública guardada y sincronizada en vivo!');
+      } else {
+        toast.info('Cambios guardados localmente en tu invitación pública');
+      }
+    } catch {
+      toast.error('No se pudo sincronizar con el servidor');
+    } finally {
+      setIsPublishing(false);
+    }
+  };
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareUrl);
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
     setCopiedLink(true);
-    toast.success('Enlace personalizado copiado');
+    toast.success('Enlace de la invitación pública copiado');
     setTimeout(() => setCopiedLink(false), 2400);
   };
 
-  const previewPassGuest = {
-    name: customGuestName || 'Invitado Especial',
-    maxAllowedSeats: Number(customSeats) || 2,
-    companions: Math.max(0, (Number(customSeats) || 1) - 1),
-    attendingCivil: true,
-    attendingParty: true,
-    passCode: `JY-${(customGuestName || 'VIP').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'VIP'}7`
+  const dayEvents = (data.timeline || [])
+    .filter((ev) => (itineraryDay === 'civil' ? ev.day === 'civil' : ev.day !== 'civil'))
+    .sort((a, b) => (a.orderIndex ?? 999) - (b.orderIndex ?? 999));
+
+  const handleAddActivity = () => {
+    if (!newActivity.title.trim()) {
+      toast.error('Ingresá el nombre de la actividad');
+      return;
+    }
+    const t = (newActivity.startTime || '21:00').trim();
+    addTimelineEvent({
+      day: itineraryDay,
+      startTime: t,
+      time: t.includes('hs') ? t : `${t} hs`,
+      title: newActivity.title.trim(),
+      location: newActivity.location.trim(),
+      isPublic: true,
+      orderIndex: dayEvents.length + 1
+    });
+    setNewActivity({ startTime: itineraryDay === 'civil' ? '12:00' : '22:30', title: '', location: '' });
+    toast.success('Actividad agregada a la invitación');
   };
+
+  const editorTabs = [
+    { id: 'cover', label: 'Portada & Foto', icon: Heart },
+    { id: 'music', label: 'Música & Historia', icon: Music },
+    { id: 'events', label: 'Civil & Fiesta', icon: Calendar },
+    { id: 'itinerary', label: 'Itinerario & Estilo', icon: ListOrdered },
+    { id: 'share', label: 'Regalos, Cierre & Envío', icon: Gift }
+  ];
 
   return (
     <div className="invitations-module-container animate-fade-in">
+      {/* CABECERA */}
       <div className="module-top-bar">
         <div>
-          <span className="module-kicker">DISEÑO EDITORIAL &amp; PASES DIGITALES</span>
-          <h2 className="module-title font-serif">Invitación Digital &amp; Pases QR</h2>
+          <span className="module-kicker">EDITOR EN VIVO DE LA INVITACIÓN OFICIAL</span>
+          <h2 className="module-title font-serif">Invitación Digital Pública &amp; Pases QR</h2>
           <p className="subtitle-text">
-            Personaliza el mensaje oficial, genera pases QR por familia y comparte el enlace directo de Civil (8 Oct) y Fiesta (9 Oct).
+            Todo lo que editás acá modifica directamente la <strong>Web Pública</strong> que verán tus invitados. La vista previa de la derecha es la invitación real en tiempo real.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn-outline btn-sm" onClick={() => setShowQrModal(true)}>
-            <QrCode size={15} /> Previsualizar Pase QR
+        <div className="inv-builder-header-actions">
+          <button
+            type="button"
+            className="btn-outline btn-sm"
+            onClick={() => setShowQrModal(true)}
+          >
+            <QrCode size={15} /> Pase QR
           </button>
-          <button type="button" className="btn-secondary btn-sm" onClick={() => setViewMode('public')}>
-            <Eye size={15} /> Ver Web Pública
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => setViewMode('public')}
+          >
+            <Eye size={15} /> Abrir Web Pública
+          </button>
+          <button
+            type="button"
+            className="btn-primary btn-sm"
+            onClick={handlePublishLive}
+            disabled={isPublishing}
+          >
+            <Save size={15} /> {isPublishing ? 'Publicando...' : 'Publicar Cambios'}
           </button>
         </div>
       </div>
 
-      <div className="invitation-editor-grid">
+      <div className="invitation-live-workspace">
+        {/* COLUMNA IZQUIERDA: CONTROLES DIRECTOS SOBRE LA WEB PÚBLICA */}
         <div className="editor-controls card-luxury">
-          <h3 className="controls-title font-serif">Personalizar Tarjeta</h3>
-
-          <div className="form-group">
-            <label>Estilo de Tarjeta:</label>
-            <div className="style-selector-pills">
-              <button
-                type="button"
-                className={`style-pill ${invitationStyle === 'blush-editorial' ? 'active' : ''}`}
-                onClick={() => setInvitationStyle('blush-editorial')}
-              >
-                🌸 Marfil &amp; Oro Seda
-              </button>
-              <button
-                type="button"
-                className={`style-pill ${invitationStyle === 'burgundy-classic' ? 'active' : ''}`}
-                onClick={() => setInvitationStyle('burgundy-classic')}
-              >
-                🍷 Borgoña Terciopelo
-              </button>
-            </div>
+          <div className="editor-tabs-bar" role="tablist">
+            {editorTabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeEditorTab === tab.id}
+                  className={`editor-tab-pill ${activeEditorTab === tab.id ? 'active' : ''}`}
+                  onClick={() => setActiveEditorTab(tab.id)}
+                >
+                  <Icon size={14} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label>Nombre del Invitado / Familia:</label>
-              <input
-                type="text"
-                className="input-luxury"
-                value={customGuestName}
-                onChange={(e) => setCustomGuestName(e.target.value)}
-                placeholder="Ej. Familia Rodríguez"
-              />
-            </div>
-            <div className="form-group">
-              <label>Lugares en el Pase:</label>
-              <input
-                type="number"
-                min="1"
-                max="12"
-                className="input-luxury"
-                value={customSeats}
-                onChange={(e) => setCustomSeats(Number(e.target.value) || 1)}
-              />
-            </div>
-          </div>
+          {/* TAB 1: PORTADA & FOTO */}
+          {activeEditorTab === 'cover' && (
+            <div className="editor-pane animate-fade-in">
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Nombre de la Novia</label>
+                  <input
+                    type="text"
+                    value={bride}
+                    onChange={(e) => updateCouple({ bride: e.target.value })}
+                    placeholder="Yanet"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Nombre del Novio</label>
+                  <input
+                    type="text"
+                    value={groom}
+                    onChange={(e) => updateCouple({ groom: e.target.value })}
+                    placeholder="Julián"
+                  />
+                </div>
+              </div>
 
-          <div className="form-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-              <label style={{ margin: 0 }}>Texto Principal de la Dedicatoria:</label>
-              <button
-                type="button"
-                onClick={() => {
-                  updateCouple({ invitationMessage: invitationText });
-                  setSavedText(true);
-                  toast.success('Dedicatoria guardada en la configuración global');
-                  setTimeout(() => setSavedText(false), 2000);
-                }}
-                style={{
-                  background: 'none',
-                  color: 'var(--burgundy-700)',
-                  fontSize: '0.76rem',
-                  fontWeight: 700
-                }}
-              >
-                {savedText ? '✓ Guardado' : '💾 Guardar predeterminado'}
-              </button>
-            </div>
-            <textarea
-              className="input-luxury"
-              rows="4"
-              value={invitationText}
-              onChange={(e) => setInvitationText(e.target.value)}
-            />
-          </div>
+              <div className="form-group">
+                <label>Texto del Botón de Portada</label>
+                <input
+                  type="text"
+                  value={couple.coverButtonText ?? 'Abrir invitación con música'}
+                  onChange={(e) => updateCouple({ coverButtonText: e.target.value })}
+                  placeholder="Abrir invitación con música"
+                />
+              </div>
 
-          <div className="share-box-section">
-            <span className="share-label">Enlace personalizado para compartir:</span>
-            <div className="share-link-input-wrap">
-              <input type="text" readOnly value={shareUrl} />
-              <button type="button" className="btn-primary btn-sm" onClick={handleCopyLink}>
-                {copiedLink ? <Check size={14} /> : <Copy size={14} />}
-                {copiedLink ? 'Copiado' : 'Copiar'}
-              </button>
-            </div>
+              <div className="form-group">
+                <label>Frase de Bienvenida (antes del monograma {bride[0]} | {groom[0]})</label>
+                <textarea
+                  rows={3}
+                  value={couple.invitationMessage ?? ''}
+                  onChange={(e) => updateCouple({ invitationMessage: e.target.value })}
+                  placeholder="Love never fails. Con inmensa alegría queremos invitarte a celebrar el comienzo de nuestra vida juntos."
+                />
+              </div>
 
-            <div className="quick-share-buttons">
-              <a
-                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                  `¡Hola ${customGuestName}! ${bride} y ${groom} te invitan a celebrar su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (${customSeats} lugares reservados). Mira los detalles y confirma aquí: ${shareUrl}`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-whatsapp"
-              >
-                <Share2 size={15} /> Compartir por WhatsApp
-              </a>
+              <div className="editor-photo-card">
+                <div className="editor-photo-info">
+                  <strong>Foto de Retrato en la Invitación</strong>
+                  <small>
+                    {hasCustomAvatar
+                      ? 'Foto personalizada activa en la web pública.'
+                      : 'Sin foto cargada: se muestra el marco editorial con monograma.'}
+                  </small>
+                </div>
+                <div className="editor-photo-actions">
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleAvatarUpload}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={() => avatarInputRef.current?.click()}
+                  >
+                    <Upload size={14} /> {hasCustomAvatar ? 'Cambiar Foto' : 'Subir Foto'}
+                  </button>
+                  {hasCustomAvatar && (
+                    <button
+                      type="button"
+                      className="btn-outline-subtle btn-sm"
+                      onClick={() => {
+                        updateCouple({ avatarUrl: '', heroImageUrl: '' });
+                        toast.info('Foto quitada de la invitación');
+                      }}
+                    >
+                      <Trash2 size={13} /> Quitar
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* TAB 2: MÚSICA & HISTORIA */}
+          {activeEditorTab === 'music' && (
+            <div className="editor-pane animate-fade-in">
+              <div className="editor-toggle-row">
+                <div>
+                  <strong>Reproductor Musical ("Dale play a nuestra canción")</strong>
+                  <small>Mostrá u ocultá la canción de fondo en la invitación pública.</small>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={music.enabled !== false}
+                  onChange={(e) => updateCouple({ music: { ...music, enabled: e.target.checked } })}
+                  style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Título y Artista de la Canción</label>
+                <input
+                  type="text"
+                  value={music.trackTitle || ''}
+                  onChange={(e) => updateCouple({ music: { ...music, trackTitle: e.target.value } })}
+                  placeholder="Die With A Smile — Lady Gaga & Bruno Mars"
+                />
+              </div>
+
+              <div className="editor-audio-actions">
+                <input
+                  ref={audioInputRef}
+                  type="file"
+                  accept="audio/*"
+                  style={{ display: 'none' }}
+                  onChange={handleAudioUpload}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => audioInputRef.current?.click()}
+                >
+                  <Music size={14} /> Subir MP3 Propio
+                </button>
+                {music.songUrl !== '/sounds/wedding-song.mp3' && (
+                  <button
+                    type="button"
+                    className="btn-outline-subtle btn-sm"
+                    onClick={() => {
+                      updateCouple({
+                        music: {
+                          ...music,
+                          trackTitle: 'Die With A Smile — Lady Gaga & Bruno Mars',
+                          songUrl: '/sounds/wedding-song.mp3'
+                        }
+                      });
+                      toast.info('Canción original restaurada');
+                    }}
+                  >
+                    <RotateCcw size={13} /> Restaurar Original
+                  </button>
+                )}
+              </div>
+
+              <div className="form-group" style={{ marginTop: '1.1rem' }}>
+                <label>Título de la Sección Historia</label>
+                <input
+                  type="text"
+                  value={couple.storyHeadline ?? 'Nuestra Historia'}
+                  onChange={(e) => updateCouple({ storyHeadline: e.target.value })}
+                  placeholder="Nuestra Historia"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Relato de Nuestra Historia</label>
+                <textarea
+                  rows={5}
+                  value={couple.storyNarrative ?? ''}
+                  onChange={(e) => updateCouple({ storyNarrative: e.target.value })}
+                  placeholder="Contá la historia de amor que leerán tus invitados..."
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: CIVIL & FIESTA */}
+          {activeEditorTab === 'events' && (
+            <div className="editor-pane animate-fade-in">
+              {/* BLOQUE CIVIL */}
+              <div className="editor-subcard">
+                <div className="editor-toggle-row" style={{ marginBottom: '0.85rem' }}>
+                  <strong>💍 Ceremonia Civil</strong>
+                  <label className="inline-check-label">
+                    <input
+                      type="checkbox"
+                      checked={civil.enabled !== false}
+                      onChange={(e) => updateCouple({ civil: { ...civil, enabled: e.target.checked } })}
+                    />
+                    Mostrar en invitación
+                  </label>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Título</label>
+                    <input
+                      type="text"
+                      value={civil.title || 'Ceremonia Civil'}
+                      onChange={(e) => updateCouple({ civil: { ...civil, title: e.target.value } })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Fecha y Hora</label>
+                    <input
+                      type="datetime-local"
+                      value={(civil.date || '2027-10-08T11:30').substring(0, 16)}
+                      onChange={(e) => updateCouple({ civil: { ...civil, date: e.target.value } })}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Lugar / Registro Civil</label>
+                    <input
+                      type="text"
+                      value={civil.venue || ''}
+                      onChange={(e) => updateCouple({ civil: { ...civil, venue: e.target.value } })}
+                      placeholder="Registro Civil de Ituzaingó"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Dirección</label>
+                    <input
+                      type="text"
+                      value={civil.address || ''}
+                      onChange={(e) => updateCouple({ civil: { ...civil, address: e.target.value } })}
+                      placeholder="Ituzaingó, Buenos Aires"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Link Google Maps</label>
+                  <input
+                    type="url"
+                    value={civil.mapsUrl || civil.mapUrl || ''}
+                    onChange={(e) =>
+                      updateCouple({ civil: { ...civil, mapsUrl: e.target.value, mapUrl: e.target.value } })
+                    }
+                    placeholder="https://maps.google.com/?q=..."
+                  />
+                </div>
+              </div>
+
+              {/* BLOQUE FIESTA */}
+              <div className="editor-subcard" style={{ marginTop: '1rem' }}>
+                <div className="editor-toggle-row" style={{ marginBottom: '0.85rem' }}>
+                  <strong>🥂 Recepción &amp; Fiesta</strong>
+                  <label className="inline-check-label">
+                    <input
+                      type="checkbox"
+                      checked={party.enabled !== false}
+                      onChange={(e) => updateCouple({ party: { ...party, enabled: e.target.checked } })}
+                    />
+                    Mostrar en invitación
+                  </label>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Título</label>
+                    <input
+                      type="text"
+                      value={party.title || 'Recepción & Fiesta'}
+                      onChange={(e) => updateCouple({ party: { ...party, title: e.target.value } })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Fecha y Hora</label>
+                    <input
+                      type="datetime-local"
+                      value={(party.date || '2027-10-09T21:00').substring(0, 16)}
+                      onChange={(e) =>
+                        updateCouple({ date: e.target.value, party: { ...party, date: e.target.value } })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Salón / Quinta</label>
+                    <input
+                      type="text"
+                      value={party.venue || ''}
+                      onChange={(e) =>
+                        updateCouple({ venue: e.target.value, party: { ...party, venue: e.target.value } })
+                      }
+                      placeholder="Ituzaingó · Buenos Aires"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Dirección</label>
+                    <input
+                      type="text"
+                      value={party.address || ''}
+                      onChange={(e) =>
+                        updateCouple({ address: e.target.value, party: { ...party, address: e.target.value } })
+                      }
+                      placeholder="Ituzaingó, Buenos Aires"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Link Google Maps</label>
+                  <input
+                    type="url"
+                    value={party.mapsUrl || party.mapUrl || ''}
+                    onChange={(e) =>
+                      updateCouple({ party: { ...party, mapsUrl: e.target.value, mapUrl: e.target.value } })
+                    }
+                    placeholder="https://maps.google.com/?q=..."
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: ITINERARIO & VESTIMENTA */}
+          {activeEditorTab === 'itinerary' && (
+            <div className="editor-pane animate-fade-in">
+              <div className="editor-subcard">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <strong>🕒 Itinerario en Vivo</strong>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button
+                      type="button"
+                      className={`mini-pill-btn ${itineraryDay === 'party' ? 'active' : ''}`}
+                      onClick={() => setItineraryDay('party')}
+                    >
+                      Fiesta
+                    </button>
+                    <button
+                      type="button"
+                      className={`mini-pill-btn ${itineraryDay === 'civil' ? 'active' : ''}`}
+                      onClick={() => setItineraryDay('civil')}
+                    >
+                      Civil
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mini-itin-list">
+                  {dayEvents.map((ev) => (
+                    <div key={ev.id} className="mini-itin-row">
+                      <input
+                        type="text"
+                        style={{ width: '78px' }}
+                        value={ev.startTime || (ev.time ? ev.time.replace(/\s*hs$/i, '') : '')}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          updateTimelineEvent(ev.id, {
+                            startTime: v,
+                            time: v ? (v.includes('hs') ? v : `${v} hs`) : ''
+                          });
+                        }}
+                        placeholder="21:00"
+                      />
+                      <input
+                        type="text"
+                        style={{ flex: 1 }}
+                        value={ev.title || ''}
+                        onChange={(e) => updateTimelineEvent(ev.id, { title: e.target.value })}
+                        placeholder="Actividad"
+                      />
+                      <button
+                        type="button"
+                        className="btn-icon-subtle danger"
+                        onClick={() => deleteTimelineEvent(ev.id)}
+                        title="Eliminar"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mini-itin-add">
+                  <input
+                    type="text"
+                    style={{ width: '82px' }}
+                    placeholder="23:30"
+                    value={newActivity.startTime}
+                    onChange={(e) => setNewActivity({ ...newActivity, startTime: e.target.value })}
+                  />
+                  <input
+                    type="text"
+                    style={{ flex: 1 }}
+                    placeholder="Nueva actividad (ej. Brindis)"
+                    value={newActivity.title}
+                    onChange={(e) => setNewActivity({ ...newActivity, title: e.target.value })}
+                  />
+                  <button type="button" className="btn-primary btn-sm" onClick={handleAddActivity}>
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="editor-subcard" style={{ marginTop: '1rem' }}>
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem' }}>
+                  <Sparkles size={15} color="var(--burgundy-700)" /> Código de Vestimenta (Dress Code)
+                </strong>
+                <div className="form-group">
+                  <label>Estilo / Título</label>
+                  <input
+                    type="text"
+                    value={dressCode.title || ''}
+                    onChange={(e) => updateCouple({ dressCode: { ...dressCode, title: e.target.value } })}
+                    placeholder="Elegante / Formal"
+                  />
+                </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Nota para los invitados</label>
+                  <textarea
+                    rows={2}
+                    value={dressCode.description || dressCode.tips || ''}
+                    onChange={(e) => updateCouple({ dressCode: { ...dressCode, description: e.target.value } })}
+                    placeholder="Los invitamos a vestir de gala..."
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: REGALOS, CIERRE & ENVÍO PERSONALIZADO */}
+          {activeEditorTab === 'share' && (
+            <div className="editor-pane animate-fade-in">
+              <div className="editor-subcard">
+                <strong style={{ display: 'block', marginBottom: '0.75rem' }}>🎁 Regalos, RSVP &amp; Despedida</strong>
+                <div className="form-group">
+                  <label>Mensaje de Regalos</label>
+                  <textarea
+                    rows={2}
+                    value={gifts.intro || ''}
+                    onChange={(e) => updateCouple({ gifts: { ...gifts, intro: e.target.value } })}
+                    placeholder="Tu presencia es nuestro mejor regalo..."
+                  />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Alias Bancario</label>
+                    <input
+                      type="text"
+                      value={gifts.alias || couple.giftAlias || ''}
+                      onChange={(e) =>
+                        updateCouple({
+                          giftAlias: e.target.value.toUpperCase(),
+                          gifts: { ...gifts, alias: e.target.value.toUpperCase() }
+                        })
+                      }
+                      placeholder="BODA.YANET.JULIAN"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Fecha Límite RSVP</label>
+                    <input
+                      type="text"
+                      value={couple.rsvpDeadline || ''}
+                      onChange={(e) => updateCouple({ rsvpDeadline: e.target.value })}
+                      placeholder="1 de Septiembre de 2027"
+                    />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label>Frase Superior de Cierre</label>
+                    <input
+                      type="text"
+                      value={couple.thankYouKicker ?? 'Esperamos contar con tu presencia'}
+                      onChange={(e) => updateCouple({ thankYouKicker: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label>Firma en Caligrafía</label>
+                    <input
+                      type="text"
+                      value={couple.thankYouScript ?? '¡Muchas Gracias!'}
+                      onChange={(e) => updateCouple({ thankYouScript: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="share-box-section">
+                <span className="share-label">💌 Enviar Invitación Personalizada a un Invitado / Familia</span>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Nombre del Invitado (aparece en la portada)</label>
+                    <input
+                      type="text"
+                      value={customGuestName}
+                      onChange={(e) => setCustomGuestName(e.target.value)}
+                      placeholder="Ej. Familia Rossi (opcional)"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Lugares en el Pase QR</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="12"
+                      value={customSeats}
+                      onChange={(e) => setCustomSeats(Number(e.target.value) || 1)}
+                    />
+                  </div>
+                </div>
+
+                <div className="share-link-input-wrap">
+                  <input type="text" readOnly value={shareUrl} />
+                  <button type="button" className="btn-primary btn-sm" onClick={handleCopyLink}>
+                    {copiedLink ? <Check size={14} /> : <Copy size={14} />}
+                    {copiedLink ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
+
+                <div className="quick-share-buttons">
+                  <a
+                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                      `¡Hola${customGuestName.trim() ? ' ' + customGuestName.trim() : ''}! ${bride} y ${groom} te invitan a celebrar su boda. Mirá la invitación oficial y confirmá tu asistencia acá: ${shareUrl}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-whatsapp"
+                  >
+                    <Share2 size={15} /> Compartir Invitación por WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* PREVIEW EN VIVO */}
-        <div className="invitation-preview-container">
-          <div className={`digital-card-envelope ${invitationStyle}`}>
-            <div className="card-ornament top-ornament">✦ ✦ ✦</div>
-            <span className="card-kicker">INVITACIÓN OFICIAL DE BODA</span>
+        {/* COLUMNA DERECHA: VISTA PREVIA EN VIVO DE LA WEB PÚBLICA REAL */}
+        <div className="live-public-preview-column">
+          <div className="preview-device-bar">
+            <span className="preview-live-dot" />
+            <Smartphone size={15} color="var(--burgundy-700)" />
+            <strong>Vista Previa Real de tu Web Pública</strong>
+            <span className="preview-live-hint">Se actualiza al instante</span>
+          </div>
 
-            <h1 className="card-couple-names font-display">
-              <em>{bride} &amp; {groom}</em>
-            </h1>
-
-            <div className="card-monogram">{monogram}</div>
-
-            <div className="card-honored-guest">
-              <span className="guest-prefix">Nos complace invitar especialmente a:</span>
-              <strong className="guest-name-preview">{customGuestName || 'Estimado Invitado'}</strong>
-              <span className="guest-seats-pill">{customSeats} {customSeats === 1 ? 'Lugar reservado' : 'Lugares reservados'}</span>
+          <div className="preview-phone-shell">
+            <div className="preview-phone-scroll">
+              <PublicWeddingWeb
+                previewMode={true}
+                initialGuestName={customGuestName}
+              />
             </div>
-
-            <p className="card-message-body font-display">
-              "{invitationText}"
-            </p>
-
-            <div className="card-dual-dates">
-              <div className="dual-date-pill">
-                <span className="dd-kicker">CIVIL</span>
-                <strong className="dd-day">08 OCT</strong>
-                <span className="dd-loc">{data.couple?.civil?.venue || 'Registro Civil'}</span>
-              </div>
-              <div className="dual-date-divider">•</div>
-              <div className="dual-date-pill">
-                <span className="dd-kicker">LA FIESTA</span>
-                <strong className="dd-day">09 OCT</strong>
-                <span className="dd-loc">{data.couple?.party?.venue || data.couple?.venue}</span>
-              </div>
-            </div>
-
-            <div className="card-footer-buttons">
-              <button type="button" className="btn-primary" onClick={() => setViewMode('public')}>
-                Confirmar Asistencia (RSVP)
-              </button>
-            </div>
-
-            <div className="card-ornament bottom-ornament">✦ ✦ ✦</div>
           </div>
         </div>
       </div>
@@ -217,46 +792,173 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
 
       <style>{`
         .invitations-module-container {
-          max-width: 1360px;
+          max-width: 1380px;
           margin: 0 auto;
           padding: 2rem 1.25rem 4rem 1.25rem;
         }
-        .subtitle-text { color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.92rem; }
-        .invitation-editor-grid {
+        .subtitle-text {
+          color: var(--text-secondary);
+          margin-top: 0.25rem;
+          font-size: 0.9rem;
+          max-width: 680px;
+        }
+        .inv-builder-header-actions {
+          display: flex;
+          gap: 0.6rem;
+          flex-wrap: wrap;
+          align-items: center;
+        }
+        .invitation-live-workspace {
           display: grid;
-          grid-template-columns: 450px 1fr;
+          grid-template-columns: minmax(0, 1fr) 460px;
           gap: 2rem;
-          margin-top: 1.5rem;
+          margin-top: 1.4rem;
           align-items: start;
         }
-        .editor-controls { padding: 1.75rem; }
-        .controls-title { font-size: 1.28rem; margin-bottom: 1.15rem; color: var(--burgundy-800); }
-        .style-selector-pills { display: flex; gap: 0.5rem; }
-        .style-pill {
-          flex: 1;
-          padding: 0.58rem 0.75rem;
-          border-radius: 9999px;
-          border: 1px solid var(--border-gold-subtle);
-          background: var(--surface-card-subtle);
-          font-size: 0.8rem;
-          font-weight: 600;
-          color: var(--text-primary);
+        .editor-controls {
+          padding: 1.5rem;
         }
-        .style-pill.active {
+        .editor-tabs-bar {
+          display: flex;
+          gap: 0.45rem;
+          flex-wrap: wrap;
+          margin-bottom: 1.35rem;
+          padding-bottom: 1rem;
+          border-bottom: 1px solid var(--border-gold-subtle);
+        }
+        .editor-tab-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          padding: 0.5rem 0.88rem;
+          border-radius: 9999px;
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          color: var(--text-secondary);
+          font-size: 0.78rem;
+          font-weight: 600;
+        }
+        .editor-tab-pill:hover {
+          background: var(--burgundy-50);
+          color: var(--burgundy-700);
+        }
+        .editor-tab-pill.active {
           background: var(--burgundy-700);
-          color: #FCFBF9;
+          color: #FAF6F0;
           border-color: var(--burgundy-700);
         }
-        .share-box-section { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-gold-subtle); }
-        .share-label { font-size: 0.78rem; font-weight: 700; color: var(--burgundy-700); display: block; margin-bottom: 0.5rem; }
-        .share-link-input-wrap { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+        .editor-pane {
+          display: flex;
+          flex-direction: column;
+        }
+        .editor-subcard {
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          border-radius: 14px;
+          padding: 1.1rem;
+        }
+        .editor-photo-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          flex-wrap: wrap;
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          border-radius: 14px;
+          padding: 1rem 1.1rem;
+          margin-top: 0.4rem;
+        }
+        .editor-photo-info strong,
+        .editor-toggle-row strong {
+          display: block;
+          font-size: 0.88rem;
+          color: var(--burgundy-900);
+        }
+        .editor-photo-info small,
+        .editor-toggle-row small {
+          display: block;
+          font-size: 0.76rem;
+          color: var(--text-secondary);
+          margin-top: 0.15rem;
+        }
+        .editor-photo-actions,
+        .editor-audio-actions {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+        }
+        .editor-toggle-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 1rem;
+          margin-bottom: 1rem;
+        }
+        .inline-check-label {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: var(--burgundy-800);
+          cursor: pointer;
+        }
+        .inline-check-label input {
+          width: 16px !important;
+          height: 16px !important;
+          padding: 0 !important;
+        }
+        .mini-pill-btn {
+          padding: 0.32rem 0.78rem;
+          border-radius: 9999px;
+          border: 1px solid var(--border-gold-subtle);
+          background: #FFF;
+          color: var(--burgundy-800);
+          font-size: 0.75rem;
+          font-weight: 600;
+        }
+        .mini-pill-btn.active {
+          background: var(--burgundy-700);
+          color: #FFF;
+          border-color: var(--burgundy-700);
+        }
+        .mini-itin-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.45rem;
+          margin-bottom: 0.85rem;
+        }
+        .mini-itin-row,
+        .mini-itin-add {
+          display: flex;
+          align-items: center;
+          gap: 0.45rem;
+        }
+        .share-box-section {
+          margin-top: 1.25rem;
+          padding-top: 1.25rem;
+          border-top: 1px solid var(--border-gold-subtle);
+        }
+        .share-label {
+          font-size: 0.82rem;
+          font-weight: 700;
+          color: var(--burgundy-800);
+          display: block;
+          margin-bottom: 0.7rem;
+        }
+        .share-link-input-wrap {
+          display: flex;
+          gap: 0.5rem;
+          margin-bottom: 0.75rem;
+        }
         .share-link-input-wrap input {
           flex: 1;
-          padding: 0.5rem 0.75rem;
-          border: 1px solid var(--border-gold-subtle);
-          border-radius: 10px;
-          font-size: 0.8rem;
-          background: white;
+          font-size: 0.78rem;
+        }
+        .quick-share-buttons {
+          display: flex;
+          gap: 0.6rem;
         }
         .btn-whatsapp {
           display: inline-flex;
@@ -265,99 +967,78 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
           gap: 0.5rem;
           width: 100%;
           background: #25D366;
-          color: white;
-          padding: 0.7rem;
+          color: #FFFFFF;
+          padding: 0.72rem 1rem;
           border-radius: 9999px;
           font-weight: 700;
-          font-size: 0.88rem;
+          font-size: 0.86rem;
           text-decoration: none;
-          box-shadow: 0 4px 12px rgba(37, 211, 102, 0.22);
+          box-shadow: 0 4px 12px rgba(37, 211, 102, 0.24);
         }
-        .invitation-preview-container { display: flex; align-items: center; justify-content: center; }
-        .digital-card-envelope {
-          width: 100%;
-          max-width: 520px;
-          border-radius: 24px;
-          padding: 2.8rem 2.2rem;
-          text-align: center;
-          position: relative;
-          box-shadow: var(--shadow-lg);
-          transition: all 0.3s ease;
+        .btn-whatsapp:hover {
+          background: #1FB858;
         }
-        .digital-card-envelope.blush-editorial {
-          background: linear-gradient(155deg, #FFFFFF 0%, #FAF3EB 60%, #F8ECEF 100%);
-          color: var(--text-primary);
-          border: 1.5px solid rgba(196, 160, 98, 0.55);
-        }
-        .digital-card-envelope.burgundy-classic {
-          background: linear-gradient(145deg, #4F1020 0%, #3A0A16 100%);
-          color: #FCFBF9;
-          border: 1.5px solid var(--gold-500);
-        }
-        .digital-card-envelope.burgundy-classic .card-couple-names,
-        .digital-card-envelope.burgundy-classic .card-message-body,
-        .digital-card-envelope.burgundy-classic .dd-day {
-          color: #FFF9EE;
-        }
-        .digital-card-envelope.burgundy-classic .guest-name-preview { color: var(--champagne-200); }
-        .card-ornament { color: var(--gold-500); letter-spacing: 0.45em; font-size: 0.85rem; }
-        .top-ornament { margin-bottom: 1rem; }
-        .bottom-ornament { margin-top: 1.4rem; }
-        .card-kicker { font-size: 0.68rem; letter-spacing: 0.24em; font-weight: 700; color: var(--gold-600); display: block; margin-bottom: 0.45rem; }
-        .card-couple-names { font-size: clamp(2.1rem, 4vw, 3rem); margin-bottom: 0.65rem; color: var(--burgundy-800); line-height: 1.05; }
-        .card-monogram {
-          width: 46px;
-          height: 46px;
-          border-radius: 50%;
-          border: 1px solid var(--gold-500);
-          margin: 0 auto 1.2rem auto;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-family: var(--font-display);
-          font-size: 1.15rem;
-          color: var(--gold-600);
-          font-style: italic;
-        }
-        .card-honored-guest {
-          background: rgba(196, 160, 98, 0.1);
-          padding: 0.85rem 1.1rem;
-          border-radius: 14px;
-          margin-bottom: 1.25rem;
-          border: 1px dashed rgba(196, 160, 98, 0.45);
-        }
-        .guest-prefix { font-size: 0.72rem; display: block; opacity: 0.82; margin-bottom: 0.2rem; }
-        .guest-name-preview { font-size: 1.22rem; font-family: var(--font-serif); display: block; color: var(--burgundy-800); }
-        .guest-seats-pill {
-          display: inline-block;
-          margin-top: 0.35rem;
-          font-size: 0.72rem;
-          font-weight: 600;
-          padding: 0.15rem 0.6rem;
-          border-radius: 9999px;
-          background: rgba(255, 255, 255, 0.75);
-          color: var(--burgundy-700);
-        }
-        .card-message-body { font-size: 1.18rem; font-style: italic; line-height: 1.5; margin-bottom: 1.5rem; }
-        .card-dual-dates {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 1rem;
-          border-top: 1px solid var(--border-gold-subtle);
-          border-bottom: 1px solid var(--border-gold-subtle);
-          padding: 0.85rem 0.5rem;
-          margin-bottom: 1.4rem;
-        }
-        .dual-date-pill { flex: 1; }
-        .dd-kicker { display: block; font-size: 0.65rem; letter-spacing: 0.16em; color: var(--gold-600); font-weight: 700; }
-        .dd-day { display: block; font-family: var(--font-serif); font-size: 1.25rem; color: var(--burgundy-800); margin: 0.15rem 0; }
-        .dd-loc { display: block; font-size: 0.74rem; opacity: 0.85; }
-        .dual-date-divider { color: var(--gold-500); font-size: 1.2rem; }
 
-        @media (max-width: 920px) {
-          .invitation-editor-grid { grid-template-columns: 1fr; }
-          .digital-card-envelope { padding: 2rem 1.35rem; }
+        /* COLUMNA DERECHA: MARCO DE VISTA PREVIA REAL */
+        .live-public-preview-column {
+          position: sticky;
+          top: 96px;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+        .preview-device-bar {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.65rem 1rem;
+          background: rgba(255, 255, 255, 0.92);
+          border: 1px solid var(--border-gold-subtle);
+          border-radius: 14px;
+          font-size: 0.82rem;
+          color: var(--burgundy-900);
+        }
+        .preview-live-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #16A34A;
+          box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+          flex-shrink: 0;
+        }
+        .preview-live-hint {
+          margin-left: auto;
+          font-size: 0.72rem;
+          color: var(--text-muted);
+        }
+        .preview-phone-shell {
+          background: #2B1218;
+          padding: 10px;
+          border-radius: 28px;
+          box-shadow: 0 24px 55px rgba(45, 10, 18, 0.28);
+          border: 2px solid rgba(184, 107, 88, 0.45);
+        }
+        .preview-phone-scroll {
+          height: 76vh;
+          max-height: 760px;
+          overflow-y: auto;
+          border-radius: 20px;
+          background: #FAF7F2;
+          scrollbar-width: thin;
+        }
+
+        @media (max-width: 1060px) {
+          .invitation-live-workspace {
+            grid-template-columns: 1fr;
+          }
+          .live-public-preview-column {
+            position: static;
+          }
+          .preview-phone-shell {
+            max-width: 460px;
+            width: 100%;
+            margin: 0 auto;
+          }
         }
       `}</style>
     </div>

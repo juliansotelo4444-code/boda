@@ -151,7 +151,7 @@ export const GuestManagement = () => {
       const q = searchTerm.toLowerCase();
       const matchesSearch =
         !searchTerm ||
-        g.name.toLowerCase().includes(q) ||
+        (g.name || '').toLowerCase().includes(q) ||
         (g.phone && g.phone.toLowerCase().includes(q)) ||
         (g.notes && g.notes.toLowerCase().includes(q)) ||
         (g.passCode && g.passCode.toLowerCase().includes(q));
@@ -516,8 +516,8 @@ export const GuestManagement = () => {
                           {guest.menu && guest.menu !== 'Tradicional' && (
                             <span className="guest-diet-mini">🍴 {guest.menu}</span>
                           )}
-                          <span className={`guest-status-dot ${guest.status.toLowerCase()}`}>
-                            {guest.status}
+                          <span className={`guest-status-dot ${(guest.status || 'Pendiente').toLowerCase()}`}>
+                            {guest.status || 'Pendiente'}
                           </span>
                         </div>
                       </div>
@@ -1173,7 +1173,7 @@ export const GuestManagement = () => {
                           <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}> / {maxSeats} cupos</span>
                         </td>
                         <td>
-                          <span className={`status-badge-pill ${guest.status.toLowerCase()}`}>
+                          <span className={`status-badge-pill ${(guest.status || 'Pendiente').toLowerCase()}`}>
                             {guest.status === 'Confirmado' && <CheckCircle size={12} />}
                             {guest.status === 'Pendiente' && <Clock size={12} />}
                             {guest.status === 'Rechazado' && <XCircle size={12} />}
@@ -1490,7 +1490,7 @@ export const GuestManagement = () => {
                     checked={newGuestForm.attendingParty}
                     onChange={(e) => setNewGuestForm({ ...newGuestForm, attendingParty: e.target.checked })}
                   />
-                  <span>Fiesta (9 Oct, 18:00 hs)</span>
+                  <span>Fiesta (9 Oct, 21:00 hs)</span>
                 </label>
               </div>
 

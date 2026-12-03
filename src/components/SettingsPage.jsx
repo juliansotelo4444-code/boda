@@ -419,14 +419,10 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
   const handleMoveItineraryItem = (index, direction) => {
     const targetIdx = index + direction;
     if (targetIdx < 0 || targetIdx >= dayTimelineEvents.length) return;
-    const reorderedDay = [...dayTimelineEvents];
-    const [moved] = reorderedDay.splice(index, 1);
-    reorderedDay.splice(targetIdx, 0, moved);
-    const updatedDay = reorderedDay.map((ev, i) => ({ ...ev, orderIndex: i + 1 }));
-    const otherDay = (data.timeline || []).filter((item) =>
-      itineraryDayFilter === 'civil' ? item.day !== 'civil' : item.day === 'civil'
-    );
-    reorderTimelineEvents([...otherDay, ...updatedDay]);
+    const orderedIds = dayTimelineEvents.map((ev) => ev.id);
+    const [moved] = orderedIds.splice(index, 1);
+    orderedIds.splice(targetIdx, 0, moved);
+    reorderTimelineEvents(itineraryDayFilter, orderedIds);
   };
 
   // Exportar Backup JSON de toda la boda
@@ -2095,7 +2091,18 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
 
       <style>{`
         .settings-page-wrapper {
-          padding-bottom: 4rem;
+          max-width: 1360px;
+          margin: 0 auto;
+          padding: 2rem 1.25rem 4rem 1.25rem;
+        }
+
+        .settings-main-panel {
+          min-width: 0;
+        }
+
+        .settings-form {
+          display: flex;
+          flex-direction: column;
         }
 
         .settings-top-header {

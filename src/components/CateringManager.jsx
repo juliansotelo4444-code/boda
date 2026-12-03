@@ -50,8 +50,8 @@ export const CateringManager = () => {
   }, { total: 0, confirmedTotal: 0, traditional: 0, celiac: 0, vegetarian: 0, vegan: 0, kids: 0 });
 
   const sectionsConfig = [
-    { id: 'cocktail', title: '1. Recepción & Finger Food', icon: '🥂', kicker: 'Jardines de Entrada (18:00 - 20:00)' },
-    { id: 'mainCourses', title: '2. Platos Principales', icon: '🥩', kicker: 'Cena de Salón (20:30)' },
+    { id: 'cocktail', title: '1. Recepción & Finger Food', icon: '🥂', kicker: 'Recepción de Bienvenida (21:00 - 22:00)' },
+    { id: 'mainCourses', title: '2. Platos Principales', icon: '🥩', kicker: 'Cena de Gala (22:30)' },
     { id: 'desserts', title: '3. Postre Emplatado', icon: '🍨', kicker: 'Cierre del Menú Principal' },
     { id: 'sweetTable', title: '4. Mesa Dulce & Torta Nupcial', icon: '🎂', kicker: 'Junto a la Pista de Baile' },
     { id: 'lateNight', title: '5. Fin de Fiesta (Trasnoche)', icon: '🍔', kicker: 'Recarga de energía de madrugada (03:00)' },
@@ -221,7 +221,7 @@ export const CateringManager = () => {
               Aún no hay platos agregados en este paso
             </h4>
             <p style={{ fontSize: '0.9rem', maxWidth: '420px', margin: '0 auto 1.5rem auto' }}>
-              Define los platos o tragos que servirán en el banquete para tener todo acordado con el catering del Palacio.
+              Define los platos o tragos que servirán en el banquete para tener todo acordado con el catering del salón.
             </p>
             <button className="btn-primary" onClick={() => setShowAddModal(true)}>
               <Plus size={16} /> Agregar Primer Plato

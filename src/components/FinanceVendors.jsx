@@ -407,7 +407,7 @@ export const FinanceVendors = () => {
                 <input
                   type="text"
                   required
-                  placeholder="Ej. Catering Palacio San Souci"
+                  placeholder="Ej. Catering & Salón Ituzaingó"
                   value={newExpenseForm.vendor}
                   onChange={e => setNewExpenseForm({ ...newExpenseForm, vendor: e.target.value })}
                 />

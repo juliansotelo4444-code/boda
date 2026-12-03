@@ -607,7 +607,7 @@ export const TodoList = () => {
                         <input
                           type="text"
                           required
-                          placeholder="18:00"
+                          placeholder="21:00"
                           value={current.startTime}
                           onChange={(e) => setCurrent({ startTime: e.target.value })}
                         />

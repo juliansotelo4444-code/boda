@@ -9,8 +9,16 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState(initialTab);
 
-  const [avatarPreview, setAvatarPreview] = useState(data.couple?.avatarUrl || '/assets/couple.jpg');
-  const [heroPreview, setHeroPreview] = useState(data.couple?.heroImageUrl || '/assets/hero-bg.jpg');
+  const [avatarPreview, setAvatarPreview] = useState(
+    data.couple?.avatarUrl && !data.couple.avatarUrl.includes('/assets/couple.jpg')
+      ? data.couple.avatarUrl
+      : ''
+  );
+  const [heroPreview, setHeroPreview] = useState(
+    data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+      ? data.couple.heroImageUrl
+      : ''
+  );
   const [urlInput, setUrlInput] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -20,8 +28,16 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
   // Sincronizar previews cada vez que se abre el modal
   useEffect(() => {
     if (isOpen) {
-      setAvatarPreview(data.couple?.avatarUrl || '/assets/couple.jpg');
-      setHeroPreview(data.couple?.heroImageUrl || '/assets/hero-bg.jpg');
+      setAvatarPreview(
+        data.couple?.avatarUrl && !data.couple.avatarUrl.includes('/assets/couple.jpg')
+          ? data.couple.avatarUrl
+          : ''
+      );
+      setHeroPreview(
+        data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+          ? data.couple.heroImageUrl
+          : ''
+      );
       setActiveTab(initialTab);
     }
   }, [isOpen, data.couple?.avatarUrl, data.couple?.heroImageUrl, initialTab]);
@@ -142,12 +158,24 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
               <span style={{ fontSize: '0.85rem' }}>Optimizando fotografía...</span>
             </div>
           ) : activeTab === 'avatar' ? (
-            <div style={{ width: '124px', height: '124px', margin: '0 auto', borderRadius: '50%', overflow: 'hidden', border: '3px solid var(--gold-500)', boxShadow: '0 8px 24px rgba(110, 20, 40, 0.14)' }}>
-              <img src={avatarPreview} alt="Perfil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <div style={{ width: '124px', height: '124px', margin: '0 auto', borderRadius: '50%', overflow: 'hidden', border: '3px solid var(--gold-500)', boxShadow: '0 8px 24px rgba(110, 20, 40, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAF7F2' }}>
+              {avatarPreview ? (
+                <img src={avatarPreview} alt="Perfil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: 'var(--burgundy-700)', fontWeight: 600 }}>
+                  {(data.couple?.bride || 'Y')[0]} | {(data.couple?.groom || 'J')[0]}
+                </span>
+              )}
             </div>
           ) : (
-            <div style={{ width: '100%', height: '155px', borderRadius: '12px', overflow: 'hidden', border: '2px solid var(--gold-500)' }}>
-              <img src={heroPreview} alt="Portada" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <div style={{ width: '100%', height: '155px', borderRadius: '12px', overflow: 'hidden', border: '2px solid var(--gold-500)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(145deg, #440C18 0%, #5B1322 100%)', color: '#FAF6F0' }}>
+              {heroPreview ? (
+                <img src={heroPreview} alt="Portada" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', letterSpacing: '0.08em' }}>
+                  Fondo Editorial Bordó (Sin foto adicional)
+                </span>
+              )}
             </div>
           )}
         </div>

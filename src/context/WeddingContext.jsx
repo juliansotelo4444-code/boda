@@ -899,11 +899,17 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  const reorderTimelineEvents = (day, orderedIds) => {
+  const reorderTimelineEvents = (dayOrEvents, orderedIds) => {
     setData(prev => {
-      const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+      if (Array.isArray(dayOrEvents)) {
+        return { ...prev, timeline: dayOrEvents };
+      }
+      const day = dayOrEvents;
+      const ids = Array.isArray(orderedIds) ? orderedIds : [];
+      const orderMap = new Map(ids.map((id, idx) => [id, idx]));
       const updated = (prev.timeline || []).map(ev => {
-        if (ev.day === day && orderMap.has(ev.id)) {
+        const evDay = ev.day || 'party';
+        if (evDay === day && orderMap.has(ev.id)) {
           return { ...ev, orderIndex: orderMap.get(ev.id) };
         }
         return ev;

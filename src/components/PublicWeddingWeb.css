@@ -19,6 +19,18 @@
     radial-gradient(ellipse at 80% 85%, rgba(218, 204, 189, 0.5) 0%, transparent 55%);
 }
 
+.inv-page-shell.inv-preview-embedded {
+  min-height: auto;
+  padding: 0;
+  background: #FAF7F2;
+}
+
+.inv-page-shell.inv-preview-embedded .inv-card-strip {
+  max-width: 100%;
+  border: none;
+  box-shadow: none;
+}
+
 /* Tarjetón vertical principal — exacto al formato del modelo */
 .inv-card-strip {
   width: 100%;

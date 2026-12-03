@@ -173,6 +173,7 @@ export const PublicWeddingWeb = ({
   initialGuestName = '',
   initialPassCode = '',
   autoOpenAdminLogin = false,
+  previewMode = false,
   onAdminAccess
 }) => {
   const { data, addGuest, addSong, voteSong, loginUser, updateCouple } = useWedding();
@@ -548,9 +549,9 @@ export const PublicWeddingWeb = ({
   };
 
   return (
-    <div className="inv-page-shell paper-cotton-champagne">
+    <div className={`inv-page-shell paper-cotton-champagne ${previewMode ? 'inv-preview-embedded' : ''}`}>
       {/* MINI REPRODUCTOR DISCRETO FLOTANTE */}
-      {musicEnabled && (
+      {musicEnabled && !previewMode && (
         <FloatingMusicPlayer
           isPlaying={audio.isPlaying}
           isMuted={audio.isMuted}
