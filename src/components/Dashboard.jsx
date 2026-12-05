@@ -10,7 +10,10 @@ import {
   Compass,
   Eye,
   Mail,
-  Settings
+  Settings,
+  Users,
+  DollarSign,
+  CheckSquare
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
@@ -37,6 +40,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isEditWeddingModalOpen, setIsEditWeddingModalOpen] = useState(false);
   const [countdownTarget, setCountdownTarget] = useState('party'); // 'civil' | 'party'
+  const [confirmDeleteTaskId, setConfirmDeleteTaskId] = useState(null);
 
   const bride = data.couple?.bride || 'Yanet';
   const groom = data.couple?.groom || 'Julián';
@@ -186,6 +190,45 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
       <ProfilePhotoModal isOpen={isPhotoModalOpen} onClose={() => setIsPhotoModalOpen(false)} />
       <EditWeddingModal isOpen={isEditWeddingModalOpen} onClose={() => setIsEditWeddingModalOpen(false)} />
 
+      {/* FRANJA EJECUTIVA DE 4 KPIs RÁPIDOS */}
+      <div className="dashboard-kpi-strip">
+        <button type="button" className="card-luxury kpi-tile" onClick={() => setActiveTab('guests')}>
+          <div className="kpi-icon-circle"><Users size={18} /></div>
+          <div className="kpi-copy">
+            <span className="kpi-label">Invitados Confirmados</span>
+            <strong className="kpi-value">{confirmedGuests} <small>/ {totalGuests} pax</small></strong>
+          </div>
+          <ArrowRight size={15} className="kpi-arrow" />
+        </button>
+
+        <button type="button" className="card-luxury kpi-tile" onClick={() => setActiveTab('finances')}>
+          <div className="kpi-icon-circle"><DollarSign size={18} /></div>
+          <div className="kpi-copy">
+            <span className="kpi-label">Presupuesto Pagado</span>
+            <strong className="kpi-value">{paidPercentage}% <small>(${totalPaid.toLocaleString('es-AR')})</small></strong>
+          </div>
+          <ArrowRight size={15} className="kpi-arrow" />
+        </button>
+
+        <button type="button" className="card-luxury kpi-tile" onClick={() => setActiveTab('tasks')}>
+          <div className="kpi-icon-circle"><CheckSquare size={18} /></div>
+          <div className="kpi-copy">
+            <span className="kpi-label">Preparativos Pendientes</span>
+            <strong className="kpi-value">{(data.tasks || []).filter((t) => !t.completed).length} <small>tareas</small></strong>
+          </div>
+          <ArrowRight size={15} className="kpi-arrow" />
+        </button>
+
+        <button type="button" className="card-luxury kpi-tile" onClick={() => setActiveTab('moderation')}>
+          <div className="kpi-icon-circle"><MessageCircleHeart size={18} /></div>
+          <div className="kpi-copy">
+            <span className="kpi-label">Deseos &amp; Bariloche</span>
+            <strong className="kpi-value">{wishesCount} <small>deseos · {honeymoonGifts.length} regalos</small></strong>
+          </div>
+          <ArrowRight size={15} className="kpi-arrow" />
+        </button>
+      </div>
+
       {/* GRILLA DE WIDGETS */}
       <div className="widgets-grid">
         {/* WIDGET 1: PRESUPUESTO */}
@@ -317,19 +360,39 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
                       <span>📅 {task.dueDate}</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn-icon-subtle danger"
-                    onClick={() => {
-                      if (window.confirm(`¿Eliminar la tarea "${task.title}"?`)) {
-                        deleteTask(task.id);
-                        toast.info('Tarea eliminada');
-                      }
-                    }}
-                    title="Eliminar tarea"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  {confirmDeleteTaskId === task.id ? (
+                    <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="btn-primary btn-sm"
+                        style={{ background: '#DC2626', borderColor: '#DC2626', padding: '0.22rem 0.55rem', fontSize: '0.7rem' }}
+                        onClick={() => {
+                          deleteTask(task.id);
+                          setConfirmDeleteTaskId(null);
+                          toast.info('Tarea eliminada');
+                        }}
+                      >
+                        Borrar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-outline-subtle btn-sm"
+                        style={{ padding: '0.22rem 0.48rem', fontSize: '0.7rem' }}
+                        onClick={() => setConfirmDeleteTaskId(null)}
+                      >
+                        No
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-icon-subtle danger"
+                      onClick={() => setConfirmDeleteTaskId(task.id)}
+                      title="Eliminar tarea"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
                 </div>
               ))
             )}
@@ -391,19 +454,98 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
         }
         .hero-wedding-card {
           position: relative;
-          border-radius: 24px;
-          padding: 3rem 1.75rem;
-          margin-bottom: 2.2rem;
+          border-radius: 26px;
+          padding: 3.1rem 1.85rem;
+          margin-bottom: 1.5rem;
           color: #FCFBF9;
           overflow: hidden;
-          box-shadow: 0 18px 45px rgba(79, 16, 32, 0.18);
-          border: 1px solid rgba(196, 160, 98, 0.45);
+          box-shadow:
+            0 24px 56px -14px rgba(58, 10, 22, 0.34),
+            0 8px 20px -6px rgba(58, 10, 22, 0.2);
+          border: 1px solid rgba(239, 229, 216, 0.3);
+        }
+        .hero-wedding-card::after {
+          content: '';
+          position: absolute;
+          inset: 12px;
+          border-radius: 18px;
+          border: 1px solid rgba(246, 239, 230, 0.18);
+          pointer-events: none;
+          z-index: 1;
         }
         .hero-overlay {
           position: absolute;
           inset: 0;
-          background: linear-gradient(155deg, rgba(58, 10, 22, 0.82) 0%, rgba(110, 20, 40, 0.68) 55%, rgba(45, 35, 37, 0.78) 100%);
+          background:
+            radial-gradient(ellipse at 50% 0%, rgba(154, 42, 66, 0.34) 0%, transparent 62%),
+            linear-gradient(155deg, rgba(58, 10, 22, 0.84) 0%, rgba(91, 19, 34, 0.72) 55%, rgba(36, 7, 14, 0.86) 100%);
           backdrop-filter: blur(2px);
+        }
+        .dashboard-kpi-strip {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1rem;
+          margin-bottom: 1.6rem;
+        }
+        .kpi-tile {
+          padding: 1.05rem 1.2rem;
+          display: flex;
+          align-items: center;
+          gap: 0.9rem;
+          text-align: left;
+          width: 100%;
+          cursor: pointer;
+        }
+        .kpi-tile:hover {
+          transform: translateY(-2px);
+        }
+        .kpi-icon-circle {
+          width: 42px;
+          height: 42px;
+          border-radius: 14px;
+          background: linear-gradient(145deg, var(--burgundy-50) 0%, #F4E6E9 100%);
+          border: 1px solid rgba(91, 19, 34, 0.14);
+          color: var(--burgundy-700);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .kpi-copy {
+          flex: 1;
+          min-width: 0;
+        }
+        .kpi-label {
+          display: block;
+          font-size: 0.7rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--text-muted);
+          margin-bottom: 0.15rem;
+        }
+        .kpi-value {
+          display: block;
+          font-family: var(--font-serif);
+          font-size: 1.28rem;
+          color: var(--burgundy-900);
+          line-height: 1.15;
+          font-variant-numeric: tabular-nums;
+        }
+        .kpi-value small {
+          font-family: var(--font-sans);
+          font-size: 0.74rem;
+          font-weight: 500;
+          color: var(--text-secondary);
+        }
+        .kpi-arrow {
+          color: var(--gold-500);
+          flex-shrink: 0;
+          transition: transform 0.2s ease;
+        }
+        .kpi-tile:hover .kpi-arrow {
+          transform: translateX(3px);
+          color: var(--burgundy-700);
         }
         .hero-content {
           position: relative;
@@ -432,10 +574,12 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
           margin-bottom: 0.45rem;
         }
         .highlight-script {
-          font-family: var(--font-display);
-          font-style: italic;
-          color: var(--champagne-300);
+          font-family: 'Great Vibes', var(--font-display), Georgia, serif;
+          font-style: normal;
+          font-size: 1.28em;
+          color: #F6E6D4;
           font-weight: 400;
+          margin-left: 0.15rem;
         }
         .hero-subtext {
           font-size: clamp(0.86rem, 2vw, 1.02rem);
@@ -638,10 +782,16 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
           border-radius: 9999px;
         }
 
+        @media (max-width: 1080px) {
+          .dashboard-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+        }
         @media (max-width: 900px) {
           .widgets-grid { grid-template-columns: 1fr; }
           .countdown-grid { grid-template-columns: repeat(2, 1fr); }
           .budget-visual-wrap { flex-direction: column; text-align: center; }
+        }
+        @media (max-width: 560px) {
+          .dashboard-kpi-strip { grid-template-columns: 1fr; }
         }
       `}</style>
     </div>

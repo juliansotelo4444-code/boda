@@ -43,6 +43,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
   const [customGuestName, setCustomGuestName] = useState('');
   const [customSeats, setCustomSeats] = useState(2);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState('mobile'); // 'mobile' (390px) | 'card' (460px)
 
   const avatarInputRef = useRef(null);
   const audioInputRef = useRef(null);
@@ -769,11 +770,30 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
           <div className="preview-device-bar">
             <span className="preview-live-dot" />
             <Smartphone size={15} color="var(--burgundy-700)" />
-            <strong>Vista Previa Real de tu Web Pública</strong>
-            <span className="preview-live-hint">Se actualiza al instante</span>
+            <strong>Vista Previa Real</strong>
+            <div className="preview-width-switch">
+              <button
+                type="button"
+                className={previewWidth === 'mobile' ? 'active' : ''}
+                onClick={() => setPreviewWidth('mobile')}
+              >
+                Móvil
+              </button>
+              <button
+                type="button"
+                className={previewWidth === 'card' ? 'active' : ''}
+                onClick={() => setPreviewWidth('card')}
+              >
+                Tarjetón
+              </button>
+            </div>
           </div>
 
-          <div className="preview-phone-shell">
+          <div
+            className="preview-phone-shell"
+            style={{ maxWidth: previewWidth === 'mobile' ? '396px' : '468px', width: '100%', margin: '0 auto' }}
+          >
+            <div className="preview-device-notch" aria-hidden="true" />
             <div className="preview-phone-scroll">
               <PublicWeddingWeb
                 previewMode={true}
@@ -1006,17 +1026,43 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
           box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
           flex-shrink: 0;
         }
-        .preview-live-hint {
+        .preview-width-switch {
           margin-left: auto;
-          font-size: 0.72rem;
-          color: var(--text-muted);
+          display: inline-flex;
+          background: #F4ECE2;
+          padding: 3px;
+          border-radius: 9999px;
+          border: 1px solid rgba(184, 107, 88, 0.25);
+          gap: 2px;
+        }
+        .preview-width-switch button {
+          padding: 0.22rem 0.65rem;
+          border-radius: 9999px;
+          font-size: 0.7rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          background: transparent;
+        }
+        .preview-width-switch button.active {
+          background: var(--burgundy-700);
+          color: #FAF6F0;
         }
         .preview-phone-shell {
-          background: #2B1218;
-          padding: 10px;
-          border-radius: 28px;
-          box-shadow: 0 24px 55px rgba(45, 10, 18, 0.28);
+          background: linear-gradient(160deg, #35141C 0%, #1E090E 100%);
+          padding: 12px 10px 10px 10px;
+          border-radius: 32px;
+          box-shadow:
+            0 28px 60px -12px rgba(45, 10, 18, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
           border: 2px solid rgba(184, 107, 88, 0.45);
+          transition: max-width 0.28s ease;
+        }
+        .preview-device-notch {
+          width: 72px;
+          height: 5px;
+          border-radius: 999px;
+          background: rgba(246, 239, 230, 0.26);
+          margin: 0 auto 9px auto;
         }
         .preview-phone-scroll {
           height: 76vh;

@@ -48,17 +48,17 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
   const monogram = `${bride.charAt(0).toUpperCase()} & ${groom.charAt(0).toUpperCase()}`;
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'guests', label: 'Invitados & Mesas', icon: Users },
-    { id: 'catering', label: 'Menú & Banquete', icon: Utensils },
-    { id: 'tasks', label: 'Itinerario & Tareas', icon: CheckSquare },
+    { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
+    { id: 'guests', label: 'Invitados', icon: Users },
+    { id: 'catering', label: 'Menú', icon: Utensils },
+    { id: 'tasks', label: 'Itinerario', icon: CheckSquare },
     { id: 'finances', label: 'Presupuesto', icon: DollarSign },
-    { id: 'album', label: 'Álbum en Vivo', icon: ImageIcon },
-    { id: 'moderation', label: 'Moderación & Deseos', icon: ShieldCheck, badge: totalPendingMod },
+    { id: 'album', label: 'Álbum', icon: ImageIcon },
+    { id: 'moderation', label: 'Moderación', icon: ShieldCheck, badge: totalPendingMod },
     { id: 'invitations', label: 'Invitación & QR', icon: Mail },
     { id: 'honeymoon', label: 'Luna de Miel', icon: Compass },
     { id: 'ai', label: 'Asistente IA', icon: Sparkles },
-    { id: 'settings', label: 'Configuración Integral', icon: Settings }
+    { id: 'settings', label: 'Configuración', icon: Settings }
   ];
 
   const handleTabClick = (tabId) => {
@@ -482,19 +482,19 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
 
       <style>{`
         .navbar-delicate {
-          background: rgba(252, 251, 249, 0.92);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border-bottom: 1px solid rgba(196, 160, 98, 0.28);
+          background: rgba(255, 253, 250, 0.94);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border-bottom: 1px solid rgba(184, 107, 88, 0.24);
           position: sticky;
           top: 0;
           z-index: 1000;
-          box-shadow: 0 6px 24px rgba(110, 20, 40, 0.045);
+          box-shadow: 0 8px 28px -10px rgba(68, 12, 24, 0.1);
         }
         .navbar-top-admin {
           max-width: 1440px;
           margin: 0 auto;
-          padding: 0.72rem 1.5rem;
+          padding: 0.78rem 1.5rem;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -503,36 +503,39 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
         .brand-wrap-delicate {
           display: flex;
           align-items: center;
-          gap: 0.75rem;
+          gap: 0.82rem;
           min-width: 0;
         }
         .monogram-circle {
-          width: 40px;
-          height: 40px;
+          width: 42px;
+          height: 42px;
           border-radius: 50%;
-          border: 1px solid rgba(196, 160, 98, 0.55);
-          background: linear-gradient(135deg, #FFFDF9 0%, #F8ECEF 100%);
+          border: 1.5px solid rgba(184, 107, 88, 0.52);
+          background: linear-gradient(145deg, #FFFDF9 0%, #FAF0F2 100%);
+          box-shadow:
+            0 4px 12px rgba(91, 19, 34, 0.08),
+            inset 0 0 0 3px rgba(255, 253, 250, 0.9);
           display: flex;
           align-items: center;
           justify-content: center;
           font-family: var(--font-display);
           font-style: italic;
           font-weight: 700;
-          font-size: 1rem;
+          font-size: 0.98rem;
           color: var(--burgundy-700);
           flex-shrink: 0;
         }
         .brand-kicker-admin {
           display: block;
           font-size: 0.6rem;
-          letter-spacing: 0.22em;
+          letter-spacing: 0.24em;
           color: var(--gold-600);
-          font-weight: 600;
+          font-weight: 700;
         }
         .brand-title-admin {
-          font-size: 1.35rem;
+          font-size: 1.38rem;
           margin: 0;
-          color: var(--burgundy-800);
+          color: var(--burgundy-900);
           display: flex;
           align-items: center;
           gap: 0.55rem;
@@ -541,27 +544,28 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
         }
         .date-pill-mini {
           font-family: var(--font-sans);
-          font-size: 0.68rem;
+          font-size: 0.67rem;
           font-weight: 600;
           color: var(--burgundy-700);
           background: var(--burgundy-50);
-          border: 1px solid rgba(110, 20, 40, 0.14);
-          padding: 0.15rem 0.55rem;
+          border: 1px solid rgba(91, 19, 34, 0.16);
+          padding: 0.18rem 0.62rem;
           border-radius: 9999px;
           font-style: normal;
         }
         .view-mode-toggle-delicate {
-          background: #F6F1EA;
+          background: #F4ECE2;
           padding: 4px;
           border-radius: 9999px;
-          border: 1px solid rgba(196, 160, 98, 0.3);
+          border: 1px solid rgba(184, 107, 88, 0.28);
           display: flex;
           gap: 4px;
+          box-shadow: inset 0 1px 3px rgba(68, 12, 24, 0.06);
         }
         .toggle-pill-btn {
-          padding: 0.42rem 1rem;
+          padding: 0.44rem 1.05rem;
           border-radius: 9999px;
-          font-size: 0.8rem;
+          font-size: 0.79rem;
           font-weight: 600;
           color: var(--text-secondary);
           background: transparent;
@@ -570,32 +574,37 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           gap: 0.4rem;
           white-space: nowrap;
         }
+        .toggle-pill-btn:hover:not(.active) {
+          color: var(--burgundy-700);
+        }
         .toggle-pill-btn.active {
-          background: linear-gradient(135deg, var(--burgundy-700) 0%, var(--burgundy-800) 100%);
+          background: linear-gradient(145deg, #6E182B 0%, var(--burgundy-700) 100%);
           color: #FCFBF9;
-          box-shadow: 0 4px 12px rgba(110, 20, 40, 0.2);
+          box-shadow: 0 4px 12px rgba(91, 19, 34, 0.24);
         }
         .header-actions-delicate {
           display: flex;
           align-items: center;
-          gap: 0.65rem;
+          gap: 0.6rem;
         }
         .action-chip-btn {
           background: #FFFFFF;
-          border: 1px solid var(--border-gold-subtle);
+          border: 1px solid rgba(184, 107, 88, 0.28);
           color: var(--text-secondary);
-          padding: 0.42rem 0.82rem;
+          padding: 0.42rem 0.85rem;
           border-radius: 9999px;
           font-size: 0.78rem;
-          font-weight: 500;
+          font-weight: 600;
           display: inline-flex;
           align-items: center;
-          gap: 0.35rem;
+          gap: 0.36rem;
+          box-shadow: 0 2px 6px rgba(68, 12, 24, 0.04);
         }
         .action-chip-btn:hover {
           background: var(--burgundy-50);
           color: var(--burgundy-700);
-          border-color: var(--border-gold-bright);
+          border-color: rgba(184, 107, 88, 0.55);
+          transform: translateY(-1px);
         }
         .avatar-trigger-delicate {
           position: relative;
@@ -609,7 +618,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           border-radius: 50%;
           object-fit: cover;
           border: 2px solid var(--gold-500);
-          box-shadow: 0 4px 10px rgba(110, 20, 40, 0.1);
+          box-shadow: 0 4px 10px rgba(91, 19, 34, 0.14);
         }
         .avatar-cam-dot {
           position: absolute;
@@ -631,59 +640,63 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           height: 38px;
           border-radius: 50%;
           background: var(--burgundy-50);
-          border: 1px solid rgba(110, 20, 40, 0.18);
+          border: 1px solid rgba(91, 19, 34, 0.2);
           color: var(--burgundy-700);
           align-items: center;
           justify-content: center;
         }
         .nav-tabs-delicate {
-          border-top: 1px solid rgba(196, 160, 98, 0.16);
-          background: rgba(255, 255, 255, 0.72);
+          border-top: 1px solid rgba(184, 107, 88, 0.16);
+          background: linear-gradient(180deg, rgba(250, 246, 240, 0.85) 0%, rgba(255, 253, 250, 0.96) 100%);
         }
         .nav-tabs-scroll-delicate {
           max-width: 1440px;
           margin: 0 auto;
-          padding: 0 1.25rem;
+          padding: 0.45rem 1rem;
           display: flex;
           align-items: center;
-          gap: 0.25rem;
-          overflow-x: auto;
-          scrollbar-width: none;
-        }
-        .nav-tabs-scroll-delicate::-webkit-scrollbar {
-          display: none;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 0.28rem;
         }
         .nav-tab-delicate {
           background: transparent;
           color: var(--text-secondary);
-          padding: 0.68rem 0.92rem;
-          font-size: 0.81rem;
-          font-weight: 500;
+          padding: 0.44rem 0.76rem;
+          border-radius: 9999px;
+          font-size: 0.77rem;
+          font-weight: 600;
           display: inline-flex;
           align-items: center;
-          gap: 0.42rem;
+          gap: 0.36rem;
           white-space: nowrap;
-          border-bottom: 2px solid transparent;
+          border: 1px solid transparent;
           position: relative;
         }
-        .nav-tab-delicate:hover {
+        .nav-tab-delicate:hover:not(.active) {
           color: var(--burgundy-700);
-          background: rgba(248, 236, 239, 0.45);
+          background: rgba(91, 19, 34, 0.06);
+          border-color: rgba(184, 107, 88, 0.22);
         }
         .nav-tab-delicate.active {
-          color: var(--burgundy-700);
+          color: #FAF6F0;
           font-weight: 600;
-          border-bottom-color: var(--burgundy-700);
-          background: linear-gradient(180deg, transparent 0%, rgba(248, 236, 239, 0.55) 100%);
+          background: linear-gradient(145deg, #6E182B 0%, var(--burgundy-700) 100%);
+          border-color: rgba(68, 12, 24, 0.35);
+          box-shadow: 0 4px 12px rgba(91, 19, 34, 0.22);
         }
         .nav-badge-count {
-          background: var(--burgundy-700);
-          color: #FCFBF9;
-          font-size: 0.68rem;
+          background: #FAF6F0;
+          color: var(--burgundy-700);
+          font-size: 0.66rem;
           font-weight: 700;
-          padding: 0.08rem 0.42rem;
+          padding: 0.08rem 0.44rem;
           border-radius: 9999px;
-          line-height: 1.2;
+          line-height: 1.25;
+        }
+        .nav-tab-delicate:not(.active) .nav-badge-count {
+          background: var(--burgundy-700);
+          color: #FAF6F0;
         }
         .mobile-extra-actions {
           display: none;

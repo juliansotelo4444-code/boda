@@ -2109,9 +2109,10 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 1.8rem 2.2rem;
-          margin-bottom: 2rem;
-          background: linear-gradient(180deg, #FFFFFF 0%, #FAF8F5 100%);
+          padding: 1.75rem 2.1rem;
+          margin-bottom: 1.75rem;
+          background: linear-gradient(135deg, #FFFFFF 0%, #FAF4EC 100%);
+          border-top: 3px solid var(--burgundy-700);
           flex-wrap: wrap;
           gap: 1.2rem;
         }

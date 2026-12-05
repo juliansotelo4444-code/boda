@@ -82,17 +82,29 @@ html {
 body {
   font-family: var(--font-sans);
   font-weight: 400;
-  background-color: #F6EFE6;
+  background-color: #F6F0E8;
   background-image:
-    radial-gradient(ellipse at 50% 18%, rgba(252, 249, 245, 0.9) 0%, transparent 62%),
-    radial-gradient(ellipse at bottom left, rgba(239, 229, 216, 0.65) 0%, transparent 55%);
+    radial-gradient(ellipse at 18% 0%, rgba(255, 253, 250, 0.92) 0%, transparent 52%),
+    radial-gradient(ellipse at 86% 14%, rgba(91, 19, 34, 0.04) 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 100%, rgba(235, 222, 207, 0.72) 0%, transparent 58%);
   background-attachment: fixed;
   color: var(--text-primary);
-  line-height: 1.65;
+  line-height: 1.62;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
   overflow-x: clip;
+}
+
+/* Números tabulares para contadores, montos y fechas */
+.countdown-number,
+.stat-val,
+.stat-number,
+.donut-percentage,
+.item-cost,
+.metric-value,
+.inv-cd-num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tipografía de títulos y acentos */
@@ -100,8 +112,8 @@ h1, h2, h3, h4, .font-serif {
   font-family: var(--font-serif);
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.24;
-  letter-spacing: -0.01em;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
 }
 
 .font-display {
@@ -110,10 +122,12 @@ h1, h2, h3, h4, .font-serif {
 
 .editorial-kicker,
 .module-kicker {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--gold-600);
@@ -121,17 +135,20 @@ h1, h2, h3, h4, .font-serif {
 
 .module-title {
   font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 3vw, 2.05rem);
-  color: var(--burgundy-700);
-  margin: 0.25rem 0 0 0;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  color: var(--burgundy-900);
+  margin: 0.22rem 0 0 0;
+  letter-spacing: -0.015em;
 }
 
 .module-top-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1.25rem;
   margin-bottom: 1.85rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid rgba(184, 107, 88, 0.22);
   flex-wrap: wrap;
 }
 
@@ -180,26 +197,36 @@ button {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--burgundy-700) 0%, var(--burgundy-800) 100%);
+  background: linear-gradient(145deg, #6E182B 0%, var(--burgundy-700) 52%, #470C18 100%);
   color: #FCFBF9;
   padding: 0.72rem 1.45rem;
   border-radius: var(--radius-pill);
   font-weight: 600;
-  font-size: 0.88rem;
-  letter-spacing: 0.015em;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: 0 6px 20px rgba(110, 20, 40, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 6px 18px rgba(91, 19, 34, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(68, 12, 24, 0.45);
   text-decoration: none;
 }
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-1.5px);
-  box-shadow: 0 10px 26px rgba(110, 20, 40, 0.24);
-  background: linear-gradient(135deg, var(--burgundy-600) 0%, var(--burgundy-700) 100%);
+  box-shadow:
+    0 11px 26px rgba(91, 19, 34, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  background: linear-gradient(145deg, #7E1D33 0%, var(--burgundy-600) 55%, var(--burgundy-700) 100%);
+}
+
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-outline:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
 }
 
 .btn-primary:disabled {
@@ -208,25 +235,28 @@ button {
 }
 
 .btn-secondary {
-  background: linear-gradient(135deg, #F6EFE6 0%, #EFE5D8 100%);
+  background: linear-gradient(180deg, #FFFDFB 0%, #F5ECE1 100%);
   color: var(--burgundy-800);
   padding: 0.72rem 1.4rem;
   border-radius: var(--radius-pill);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: var(--shadow-sm);
-  border: 1px solid rgba(184, 107, 88, 0.38);
+  box-shadow:
+    0 3px 10px rgba(91, 19, 34, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(184, 107, 88, 0.36);
   text-decoration: none;
 }
 
 .btn-secondary:hover:not(:disabled) {
   transform: translateY(-1.5px);
-  box-shadow: var(--shadow-gold);
-  background: linear-gradient(135deg, #FCF9F5 0%, #EFE5D8 100%);
+  box-shadow: 0 8px 20px rgba(184, 107, 88, 0.18);
+  border-color: rgba(184, 107, 88, 0.6);
+  background: linear-gradient(180deg, #FFFFFF 0%, #EFE5D8 100%);
 }
 
 .btn-outline {
@@ -336,22 +366,52 @@ button {
   border-color: #FCA5A5;
 }
 
-/* Superficies y Tarjetas Porcelana */
+/* Superficies y Tarjetas Porcelana Editorial */
 .card-luxury {
-  background: var(--surface-card);
+  background: linear-gradient(180deg, rgba(255, 254, 252, 0.98) 0%, rgba(253, 249, 244, 0.95) 100%);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-gold-subtle);
+  border: 1px solid rgba(184, 107, 88, 0.22);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  transition: all var(--transition-smooth);
+  box-shadow:
+    0 1px 2px rgba(45, 16, 22, 0.04),
+    0 10px 28px -8px rgba(91, 19, 34, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: transform var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
   position: relative;
   overflow: hidden;
 }
 
 .card-luxury:hover {
-  box-shadow: var(--shadow-lg);
-  border-color: var(--border-gold-bright);
+  box-shadow:
+    0 2px 6px rgba(45, 16, 22, 0.05),
+    0 18px 40px -12px rgba(91, 19, 34, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  border-color: rgba(184, 107, 88, 0.42);
+}
+
+/* Tablas limpias y consistentes dentro del Panel de Novios */
+.portal-novios-view table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.portal-novios-view thead th {
+  background: linear-gradient(180deg, #FAF5EE 0%, #F4EAE0 100%);
+  color: var(--burgundy-800);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(184, 107, 88, 0.26);
+}
+
+.portal-novios-view tbody tr {
+  transition: background-color 0.16s ease;
+}
+
+.portal-novios-view tbody tr:hover {
+  background-color: rgba(250, 243, 245, 0.55);
 }
 
 .card-burgundy {

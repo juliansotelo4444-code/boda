@@ -7,16 +7,16 @@
 .inv-page-shell {
   min-height: 100vh;
   width: 100%;
-  padding: 28px 16px 48px 16px;
+  padding: 32px 16px 56px 16px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  background-color: #EFE8DE;
+  background-color: #EDE4D8;
   background-image:
-    radial-gradient(ellipse at 30% 15%, rgba(255, 253, 249, 0.72) 0%, transparent 60%),
-    radial-gradient(ellipse at 80% 85%, rgba(218, 204, 189, 0.5) 0%, transparent 55%);
+    radial-gradient(ellipse at 26% 12%, rgba(255, 253, 249, 0.8) 0%, transparent 56%),
+    radial-gradient(ellipse at 78% 88%, rgba(184, 107, 88, 0.14) 0%, transparent 54%);
 }
 
 .inv-page-shell.inv-preview-embedded {
@@ -29,6 +29,7 @@
   max-width: 100%;
   border: none;
   box-shadow: none;
+  border-radius: 0;
 }
 
 /* Tarjetón vertical principal — exacto al formato del modelo */
@@ -36,10 +37,12 @@
   width: 100%;
   max-width: 460px;
   background-color: #FAF7F2;
+  border-radius: 6px;
   box-shadow:
-    0 24px 60px -12px rgba(45, 8, 16, 0.28),
-    0 8px 22px -6px rgba(45, 8, 16, 0.16);
-  border: 1px solid rgba(91, 19, 34, 0.12);
+    0 2px 6px rgba(45, 8, 16, 0.12),
+    0 28px 64px -14px rgba(45, 8, 16, 0.3),
+    0 10px 26px -8px rgba(45, 8, 16, 0.18);
+  border: 1px solid rgba(91, 19, 34, 0.14);
   overflow: hidden;
   position: relative;
 }
@@ -91,9 +94,11 @@
 .inv-cover-flap-wrap {
   position: relative;
   width: 100%;
-  padding: 46px 24px 66px 24px;
+  padding: 48px 24px 68px 24px;
   box-sizing: border-box;
-  background: linear-gradient(175deg, #6E1B2D 0%, #591221 68%, #470C18 100%);
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(142, 38, 61, 0.42) 0%, transparent 65%),
+    linear-gradient(175deg, #701C2F 0%, #5B1322 66%, #450B17 100%);
   clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: top center;
@@ -1122,10 +1127,11 @@
   overflow-y: auto;
   background: #FAF7F2;
   border: 1px solid rgba(91, 19, 34, 0.25);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(20, 2, 7, 0.45);
+  border-radius: 16px;
+  box-shadow: 0 28px 64px rgba(20, 2, 7, 0.48);
   color: #3A1D23;
   position: relative;
+  animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .inv-modal-sheet.wide {
