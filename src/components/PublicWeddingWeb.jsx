@@ -202,8 +202,9 @@ export const PublicWeddingWeb = ({
   );
   const coupleAvatar = hasCustomAvatar ? data.couple.avatarUrl : null;
 
-  // Sistema de audio unificado (Die With A Smile + Foley)
+  // Sistema de audio unificado (solo activo en la invitación pública real)
   const audio = useInvitationAudio({
+    enabled: musicEnabled && !previewMode,
     songUrl: data.couple?.music?.songUrl || '/sounds/wedding-song.mp3',
     trackTitle: data.couple?.music?.trackTitle || 'Die With A Smile — Lady Gaga & Bruno Mars',
     crackUrl: data.couple?.music?.foleyCrackUrl || '/sounds/wax-crack.mp3',
@@ -300,17 +301,15 @@ export const PublicWeddingWeb = ({
     return 'Ituzaingó, Buenos Aires';
   }, [partyEnabled, partyInfo.address, civilInfo.address]);
 
-  // Cuenta regresiva (Fiesta o Civil)
-  const [countdownTarget, setCountdownTarget] = useState(partyEnabled ? 'party' : 'civil');
+  // Cuenta regresiva (Fiesta o Civil) — derivado sin cascading renders
+  const [selectedCountdownTarget, setCountdownTarget] = useState('party');
+  const countdownTarget =
+    selectedCountdownTarget === 'party' && !partyEnabled && civilEnabled
+      ? 'civil'
+      : selectedCountdownTarget === 'civil' && !civilEnabled && partyEnabled
+        ? 'party'
+        : selectedCountdownTarget;
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-  useEffect(() => {
-    if (countdownTarget === 'party' && !partyEnabled && civilEnabled) {
-      setCountdownTarget('civil');
-    } else if (countdownTarget === 'civil' && !civilEnabled && partyEnabled) {
-      setCountdownTarget('party');
-    }
-  }, [countdownTarget, civilEnabled, partyEnabled]);
 
   useEffect(() => {
     const calc = () => {
@@ -333,16 +332,14 @@ export const PublicWeddingWeb = ({
     return () => clearInterval(timer);
   }, [countdownTarget, partyParts.dateObj, civilParts.dateObj]);
 
-  // Itinerario filtrado (Fiesta o Civil)
-  const [timelineTab, setTimelineTab] = useState(partyEnabled ? 'party' : 'civil');
-
-  useEffect(() => {
-    if (timelineTab === 'party' && !partyEnabled && civilEnabled) {
-      setTimelineTab('civil');
-    } else if (timelineTab === 'civil' && !civilEnabled && partyEnabled) {
-      setTimelineTab('party');
-    }
-  }, [timelineTab, civilEnabled, partyEnabled]);
+  // Itinerario filtrado (Fiesta o Civil) — derivado sin cascading renders
+  const [selectedTimelineTab, setTimelineTab] = useState('party');
+  const timelineTab =
+    selectedTimelineTab === 'party' && !partyEnabled && civilEnabled
+      ? 'civil'
+      : selectedTimelineTab === 'civil' && !civilEnabled && partyEnabled
+        ? 'party'
+        : selectedTimelineTab;
 
   const filteredTimeline = useMemo(() => {
     const list = (data.timeline || []).filter((item) => item.isPublic !== false);
@@ -373,20 +370,31 @@ export const PublicWeddingWeb = ({
   }, [data.timeline, timelineTab]);
 
   // Modal de Pase Digital QR
-  const [passGuest, setPassGuest] = useState(null);
+  const [manualPassGuest, setManualPassGuest] = useState(null);
+  const [dismissedInitialPass, setDismissedInitialPass] = useState(false);
   const [passLookupOpen, setPassLookupOpen] = useState(false);
   const [lookupQuery, setLookupQuery] = useState('');
 
-  useEffect(() => {
-    if (initialPassCode && data.guests?.length) {
-      const match = data.guests.find(
+  const initialMatchedGuest = useMemo(() => {
+    if (!initialPassCode || dismissedInitialPass || !data.guests?.length) return null;
+    return (
+      data.guests.find(
         (g) =>
           (g.passCode && g.passCode.toUpperCase() === initialPassCode.toUpperCase()) ||
           (g.id && String(g.id) === String(initialPassCode))
-      );
-      if (match) setPassGuest(match);
+      ) || null
+    );
+  }, [initialPassCode, dismissedInitialPass, data.guests]);
+
+  const passGuest = manualPassGuest || initialMatchedGuest;
+  const setPassGuest = (guestObj) => {
+    if (!guestObj) {
+      setManualPassGuest(null);
+      setDismissedInitialPass(true);
+    } else {
+      setManualPassGuest(guestObj);
     }
-  }, [initialPassCode, data.guests]);
+  };
 
   const handleLookupPass = (e) => {
     e.preventDefault();

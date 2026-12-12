@@ -1,19 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { WeddingProvider, useWedding } from './context/WeddingContext';
 import { ToastProvider } from './context/ToastContext';
-import { Navbar } from './components/Navbar';
-import { Dashboard } from './components/Dashboard';
-import { GuestManagement } from './components/GuestManagement';
-import { CateringManager } from './components/CateringManager';
-import { CollaborativeAlbum } from './components/CollaborativeAlbum';
-import { InvitationsWebBuilder } from './components/InvitationsWebBuilder';
-import { TodoList } from './components/TodoList';
-import { FinanceVendors } from './components/FinanceVendors';
-import { HoneymoonPlanner } from './components/HoneymoonPlanner';
-import { ModerationCenter } from './components/ModerationCenter';
-import { AiAssistant } from './components/AiAssistant';
-import { SettingsPage } from './components/SettingsPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicWeddingWeb } from './components/PublicWeddingWeb';
+
+// Carga diferida (code-splitting) del Panel de Novios para que los invitados
+// descarguen únicamente la invitación pública ultraliviana.
+const Navbar = lazy(() => import('./components/Navbar').then((m) => ({ default: m.Navbar })));
+const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
+const GuestManagement = lazy(() => import('./components/GuestManagement').then((m) => ({ default: m.GuestManagement })));
+const CateringManager = lazy(() => import('./components/CateringManager').then((m) => ({ default: m.CateringManager })));
+const CollaborativeAlbum = lazy(() => import('./components/CollaborativeAlbum').then((m) => ({ default: m.CollaborativeAlbum })));
+const InvitationsWebBuilder = lazy(() => import('./components/InvitationsWebBuilder').then((m) => ({ default: m.InvitationsWebBuilder })));
+const TodoList = lazy(() => import('./components/TodoList').then((m) => ({ default: m.TodoList })));
+const FinanceVendors = lazy(() => import('./components/FinanceVendors').then((m) => ({ default: m.FinanceVendors })));
+const HoneymoonPlanner = lazy(() => import('./components/HoneymoonPlanner').then((m) => ({ default: m.HoneymoonPlanner })));
+const ModerationCenter = lazy(() => import('./components/ModerationCenter').then((m) => ({ default: m.ModerationCenter })));
+const AiAssistant = lazy(() => import('./components/AiAssistant').then((m) => ({ default: m.AiAssistant })));
+const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+
+const PanelLoaderFallback = () => (
+  <div style={{ maxWidth: '1280px', margin: '2rem auto', padding: '0 1.25rem' }}>
+    <div className="skeleton-box" style={{ height: '120px', marginBottom: '1.25rem' }} />
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+      <div className="skeleton-box" style={{ height: '210px' }} />
+      <div className="skeleton-box" style={{ height: '210px' }} />
+    </div>
+  </div>
+);
 
 function AppContent() {
   const { data } = useWedding();
@@ -66,7 +80,7 @@ function AppContent() {
     setViewMode(mode);
     try {
       localStorage.setItem('wedding_view_mode', mode);
-    } catch (e) {
+    } catch {
       // ignore
     }
   };
@@ -89,12 +103,14 @@ function AppContent() {
     <div className={`app-layout ${viewMode === 'public' ? 'portal-invitados-view' : 'portal-novios-view'}`}>
       {/* EL NAVBAR Y CONTROLES DE ADMINISTRACIÓN SOLO SE RENDERIZAN PARA LOS NOVIOS */}
       {viewMode === 'admin' && (
-        <Navbar
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          viewMode={viewMode}
-          setViewMode={handleSetViewMode}
-        />
+        <Suspense fallback={<div style={{ height: '108px', background: '#FAF6F0' }} />}>
+          <Navbar
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            viewMode={viewMode}
+            setViewMode={handleSetViewMode}
+          />
+        </Suspense>
       )}
 
       <main className="main-content-area">
@@ -104,13 +120,9 @@ function AppContent() {
             initialPassCode={urlContext.passCode}
             autoOpenAdminLogin={urlContext.shouldPromptLogin}
             onAdminAccess={() => handleSetViewMode('admin')}
-            onNavigateToAlbum={() => {
-              const el = document.getElementById('galeria-viva');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-            }}
           />
         ) : (
-          <>
+          <Suspense fallback={<PanelLoaderFallback />}>
             {activeTab === 'dashboard' && (
               <Dashboard
                 setActiveTab={setActiveTab}
@@ -131,7 +143,7 @@ function AppContent() {
             {activeTab === 'settings' && (
               <SettingsPage onNavigateToPublic={() => handleSetViewMode('public')} />
             )}
-          </>
+          </Suspense>
         )}
       </main>
 
@@ -146,7 +158,7 @@ function AppContent() {
               <span>Civil 8 de Octubre &amp; Fiesta 9 de Octubre de 2027</span>
             </p>
             <span className="footer-sub">
-              Panel Privado de Organización • Yanet &amp; Julián
+              Panel Privado de Organización • {bride} &amp; {groom}
             </span>
           </div>
         </footer>
@@ -164,7 +176,7 @@ function AppContent() {
         .app-footer-delicate {
           background: linear-gradient(180deg, rgba(250, 247, 244, 0.7) 0%, #F7EFE9 100%);
           color: var(--text-secondary);
-          border-top: 1px solid rgba(196, 160, 98, 0.25);
+          border-top: 1px solid rgba(184, 107, 88, 0.25);
           padding: 2.2rem 1.25rem;
           text-align: center;
           font-size: 0.86rem;
@@ -207,10 +219,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <WeddingProvider>
-        <AppContent />
-      </WeddingProvider>
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <WeddingProvider>
+          <AppContent />
+        </WeddingProvider>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }

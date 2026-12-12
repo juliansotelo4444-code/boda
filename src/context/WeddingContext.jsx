@@ -281,6 +281,8 @@ export const WeddingProvider = ({ children }) => {
   const tabIdRef = useRef(`tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   const skipNextBroadcastRef = useRef(false);
   const hasUserMutatedRef = useRef(false);
+  const broadcastChannelRef = useRef(null);
+  const saveDebounceTimerRef = useRef(null);
 
   useEffect(() => {
     dataRef.current = data;
@@ -367,12 +369,13 @@ export const WeddingProvider = ({ children }) => {
     return { success: true };
   };
 
-  // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL) ---
+  // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL PERSISTENTE) ---
   useEffect(() => {
     let bc = null;
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         bc = new BroadcastChannel('boda_realtime_sync_channel');
+        broadcastChannelRef.current = bc;
         bc.onmessage = (event) => {
           if (
             event.data?.type === 'SYNC_DATA_CHANGE' &&
@@ -392,6 +395,7 @@ export const WeddingProvider = ({ children }) => {
     }
 
     return () => {
+      broadcastChannelRef.current = null;
       if (bc) bc.close();
     };
   }, []);
@@ -490,27 +494,38 @@ export const WeddingProvider = ({ children }) => {
     };
   }, []);
 
-  // 3. Guardar automáticamente en IndexedDB y LocalStorage tras hidratar y emitir sincronización a otras pestañas
+  // 3. Guardar automáticamente con debounce (250ms) para evitar bloqueos al escribir en vivo
   useEffect(() => {
-    if (isHydrating) return;
-    saveWeddingData(data);
-    if (skipNextBroadcastRef.current) {
-      skipNextBroadcastRef.current = false;
-      return;
+    if (isHydrating) return undefined;
+
+    if (saveDebounceTimerRef.current) {
+      clearTimeout(saveDebounceTimerRef.current);
     }
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        const bc = new BroadcastChannel('boda_realtime_sync_channel');
-        bc.postMessage({
-          type: 'SYNC_DATA_CHANGE',
-          senderId: tabIdRef.current,
-          payload: data
-        });
-        bc.close();
+
+    saveDebounceTimerRef.current = setTimeout(() => {
+      saveWeddingData(data);
+      if (skipNextBroadcastRef.current) {
+        skipNextBroadcastRef.current = false;
+        return;
       }
-    } catch {
-      // ignore
-    }
+      try {
+        if (broadcastChannelRef.current) {
+          broadcastChannelRef.current.postMessage({
+            type: 'SYNC_DATA_CHANGE',
+            senderId: tabIdRef.current,
+            payload: data
+          });
+        }
+      } catch {
+        // ignore
+      }
+    }, 250);
+
+    return () => {
+      if (saveDebounceTimerRef.current) {
+        clearTimeout(saveDebounceTimerRef.current);
+      }
+    };
   }, [data, isHydrating]);
 
   // Función explícita para forzar sincronización total instantánea en la nube y local

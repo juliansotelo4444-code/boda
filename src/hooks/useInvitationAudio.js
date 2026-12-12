@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
  * - Música ambiental (85% del scroll o fin de clic): fade-in de 2s hasta 0.35 en bucle.
  */
 export const useInvitationAudio = ({
+  enabled = true,
   songUrl = '/sounds/wedding-song.mp3',
   trackTitle = 'Die With A Smile — Lady Gaga & Bruno Mars',
   crackUrl = '/sounds/wax-crack.mp3',
@@ -390,20 +391,32 @@ export const useInvitationAudio = ({
     [autoPlayThreshold, playCrackSound, playSlideSound, startMusic]
   );
 
-  // Instanciar los elementos HTMLAudio solo cuando cambian las URLs de audio
+  // Instanciar los elementos HTMLAudio solo cuando está habilitado y cambian las URLs
   useEffect(() => {
+    hasStartedMusicRef.current = false;
+    if (!enabled) {
+      stopSynthAmbient();
+      if (musicAudioRef.current) {
+        musicAudioRef.current.pause();
+        musicAudioRef.current = null;
+      }
+      crackAudioRef.current = null;
+      slideAudioRef.current = null;
+      return undefined;
+    }
+
     try {
       const music = new Audio(songUrl);
       music.loop = true;
-      music.preload = 'auto';
+      music.preload = 'metadata';
       musicAudioRef.current = music;
 
       const crack = new Audio(crackUrl);
-      crack.preload = 'auto';
+      crack.preload = 'none';
       crackAudioRef.current = crack;
 
       const slide = new Audio(slideUrl);
-      slide.preload = 'auto';
+      slide.preload = 'none';
       slideAudioRef.current = slide;
     } catch {
       // Navegador sin soporte Audio nativo
@@ -417,13 +430,17 @@ export const useInvitationAudio = ({
       stopSynthAmbient();
       if (musicAudioRef.current) {
         musicAudioRef.current.pause();
+        musicAudioRef.current.removeAttribute('src');
         musicAudioRef.current = null;
       }
+      crackAudioRef.current = null;
+      slideAudioRef.current = null;
     };
-  }, [crackUrl, slideUrl, songUrl, stopSynthAmbient]);
+  }, [enabled, crackUrl, slideUrl, songUrl, stopSynthAmbient]);
 
   // Listeners globales de primer gesto para desbloqueo de audio
   useEffect(() => {
+    if (!enabled) return undefined;
     const handleFirstGesture = () => {
       unlockAudio();
       window.removeEventListener('pointerdown', handleFirstGesture);
@@ -440,7 +457,7 @@ export const useInvitationAudio = ({
       window.removeEventListener('touchstart', handleFirstGesture);
       window.removeEventListener('keydown', handleFirstGesture);
     };
-  }, [unlockAudio]);
+  }, [enabled, unlockAudio]);
 
   return {
     isPlaying,

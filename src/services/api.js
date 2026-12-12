@@ -1,11 +1,13 @@
 // src/services/api.js
 // Cliente HTTP para conectar el frontend de la Boda con el Backend de Node/Express & Neon PostgreSQL
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const CONFIGURED_API_URL = import.meta.env.VITE_API_URL;
+const API_BASE = CONFIGURED_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '');
 
 class ApiService {
   constructor() {
     this.token = localStorage.getItem('boda_jwt_token') || null;
+    this.offlineUntil = 0;
   }
 
   setToken(token) {
@@ -26,12 +28,22 @@ class ApiService {
   }
 
   async request(endpoint, options = {}) {
+    if (!API_BASE) {
+      throw new Error('Backend no configurado (modo offline local)');
+    }
+    if (Date.now() < this.offlineUntil) {
+      throw new Error('Backend temporalmente no disponible (modo offline local)');
+    }
+
     const url = `${API_BASE}${endpoint}`;
     const headers = this.getHeaders();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 3000);
 
     try {
       const response = await fetch(url, {
         ...options,
+        signal: options.signal || controller.signal,
         headers: {
           ...headers,
           ...options.headers,
@@ -43,10 +55,16 @@ class ApiService {
         throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
 
+      this.offlineUntil = 0;
       return await response.json();
     } catch (err) {
-      console.warn(`[API] Fallo en ${endpoint}:`, err.message);
+      if (err?.name === 'AbortError' || err instanceof TypeError) {
+        // Evitar spam de red si el servidor local no está levantado
+        this.offlineUntil = Date.now() + 60_000;
+      }
       throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

@@ -20,6 +20,7 @@ const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:5173',
   'http://localhost:3000',
   'http://localhost:5174',
+  'http://localhost:5179',
 ];
 
 app.use(
@@ -67,7 +68,10 @@ app.use((_req, res) => {
 // Manejador global de errores no capturados
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('💥 Error inesperado:', err);
-  res.status(500).json({ error: 'Error interno del servidor', message: err?.message });
+  res.status(500).json({
+    error: 'Error interno del servidor',
+    ...(process.env.NODE_ENV !== 'production' ? { message: err?.message } : {}),
+  });
 });
 
 app.listen(PORT, () => {

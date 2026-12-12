@@ -23,14 +23,15 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
     if (identifier === 'julian') identifier = 'julian@boda.com';
     if (identifier === 'yanet') identifier = 'yanet@boda.com';
 
-    // Soporte para acceso directo con PIN maestro 2027
+    // Soporte para acceso directo con clave 2027
     if (password === '2027') {
-      const targetEmail = identifier || 'julian@boda.com';
+      const targetEmail = identifier || 'yanet@boda.com';
+      const isYanet = targetEmail.includes('yanet');
       let user = await prisma.adminUser.findFirst({
         where: {
           OR: [
             { email: targetEmail },
-            { email: 'julian@boda.com' },
+            { email: isYanet ? 'yanet@boda.com' : 'julian@boda.com' },
             { email: 'admin@boda.com' }
           ]
         }
@@ -38,9 +39,9 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
       if (!user) {
         user = {
-          id: 'singleton-julian',
+          id: isYanet ? 'singleton-yanet' : 'singleton-julian',
           email: targetEmail,
-          name: targetEmail.includes('yanet') ? 'Yanet' : 'Julián Sotelo',
+          name: isYanet ? 'Yanet' : 'Julián Sotelo',
           role: 'ADMIN',
           passwordHash: '',
           createdAt: new Date(),
