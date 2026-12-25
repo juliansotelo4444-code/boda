@@ -17,10 +17,11 @@ const escapeCsvCell = (value) => {
 export const exportGuestsToCsv = (guests = [], tables = [], filename = 'invitados-boda-julian-yanet.csv') => {
   const headers = [
     'Nombre / Familia',
+    'Integrantes de la Familia',
     'Teléfono',
     'Estado RSVP',
-    'Asiste Civil (8/10)',
-    'Asiste Fiesta (9/10)',
+    'Asiste Civil',
+    'Asiste Fiesta',
     'Lugares Asignados',
     'Acompañantes Confirmados',
     'Preferencia Menú / Dieta',
@@ -34,8 +35,12 @@ export const exportGuestsToCsv = (guests = [], tables = [], filename = 'invitado
     const maxSeats = g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0));
     const attendingCivil = g.attendingCivil === false ? 'No' : 'Sí';
     const attendingParty = g.attendingParty === false ? 'No' : 'Sí';
+    const membersList = Array.isArray(g.familyMembers) && g.familyMembers.length > 0
+      ? g.familyMembers.join(' / ')
+      : (g.companionNames || '');
     return [
       g.name || '',
+      membersList,
       g.phone || '',
       g.status || 'Pendiente',
       attendingCivil,

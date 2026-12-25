@@ -39,6 +39,22 @@ export const WEDDING_USERS = {
 const generatePassCode = () =>
   `YJ-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
+const normalizeFamilyMembers = (rawMembers, companionNames = '') => {
+  if (Array.isArray(rawMembers)) {
+    return rawMembers
+      .map((item) => (typeof item === 'string' ? item : item?.name || ''))
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  if (typeof companionNames === 'string' && companionNames.trim()) {
+    return companionNames
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+};
+
 const extractTimeFromDate = (dateStr, fallback = '') => {
   if (!dateStr || typeof dateStr !== 'string') return fallback;
   const match = dateStr.match(/T(\d{2}):(\d{2})/);
@@ -161,13 +177,22 @@ const normalizeWeddingData = (raw) => {
       : [],
   };
 
-  const normalizedGuests = (raw.guests || []).map((g) => ({
-    ...g,
-    passCode: g.passCode || generatePassCode(),
-    maxAllowedSeats: g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0)),
-    attendingCivil: g.attendingCivil ?? g.attendsCivil ?? true,
-    attendingParty: g.attendingParty ?? g.attendsParty ?? true,
-  }));
+  const normalizedGuests = (raw.guests || []).map((g) => {
+    const familyMembers = normalizeFamilyMembers(g.familyMembers, g.companionNames);
+    const companionsCount = g.companions !== undefined
+      ? (Number(g.companions) || 0)
+      : Math.max(0, familyMembers.length - 1);
+    return {
+      ...g,
+      familyMembers,
+      companionNames: familyMembers.join(', '),
+      companions: companionsCount,
+      passCode: g.passCode || generatePassCode(),
+      maxAllowedSeats: g.maxAllowedSeats ?? Math.max(1 + companionsCount, familyMembers.length),
+      attendingCivil: g.attendingCivil ?? g.attendsCivil ?? true,
+      attendingParty: g.attendingParty ?? g.attendsParty ?? true,
+    };
+  });
 
   const normalizedPhotos = (raw.photos || []).map((ph) => ({
     ...ph,
@@ -602,13 +627,18 @@ export const WeddingProvider = ({ children }) => {
 
   // --- GESTOR DE INVITADOS (RSVP PRO + PASES QR) ---
   const addGuest = (guest) => {
-    const companionsCount = Number(guest.companions) || 0;
+    const familyMembers = normalizeFamilyMembers(guest.familyMembers, guest.companionNames);
+    const companionsCount = guest.companions !== undefined
+      ? (Number(guest.companions) || 0)
+      : Math.max(0, familyMembers.length - 1);
     const newGuest = {
       ...guest,
       id: `g_${Date.now()}`,
       status: guest.status || 'Pendiente',
+      familyMembers,
+      companionNames: familyMembers.join(', '),
       companions: companionsCount,
-      maxAllowedSeats: Number(guest.maxAllowedSeats ?? (1 + companionsCount)),
+      maxAllowedSeats: Number(guest.maxAllowedSeats ?? Math.max(1 + companionsCount, familyMembers.length)),
       attendingCivil: guest.attendingCivil ?? guest.attendsCivil ?? true,
       attendingParty: guest.attendingParty ?? guest.attendsParty ?? true,
       passCode: guest.passCode || generatePassCode(),
@@ -621,7 +651,19 @@ export const WeddingProvider = ({ children }) => {
   const updateGuest = (id, updates) => {
     setData(prev => ({
       ...prev,
-      guests: prev.guests.map(g => g.id === id ? { ...g, ...updates } : g)
+      guests: prev.guests.map(g => {
+        if (g.id !== id) return g;
+        const nextUpdates = { ...updates };
+        if (updates.familyMembers !== undefined || updates.companionNames !== undefined) {
+          const members = normalizeFamilyMembers(
+            updates.familyMembers !== undefined ? updates.familyMembers : g.familyMembers,
+            updates.companionNames !== undefined ? updates.companionNames : g.companionNames
+          );
+          nextUpdates.familyMembers = members;
+          nextUpdates.companionNames = members.join(', ');
+        }
+        return { ...g, ...nextUpdates };
+      })
     }));
   };
 

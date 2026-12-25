@@ -127,7 +127,7 @@ export const PublicWeddingWeb = ({
   previewMode = false,
   onAdminAccess
 }) => {
-  const { data, addGuest, addSong, voteSong, loginUser, updateCouple } = useWedding();
+  const { data, addGuest, updateGuest, addSong, voteSong, loginUser, updateCouple } = useWedding();
   const toast = useToast();
 
   // Resolver invitado personalizado por código QR (?pase=...) o nombre (?invitado=...)
@@ -395,6 +395,7 @@ export const PublicWeddingWeb = ({
     const found = data.guests?.find(
       (g) =>
         g.name?.toLowerCase().includes(q) ||
+        (Array.isArray(g.familyMembers) && g.familyMembers.some((m) => m.toLowerCase().includes(q))) ||
         g.phone?.toLowerCase().includes(q) ||
         (g.passCode && g.passCode.toLowerCase().includes(q))
     );
@@ -410,6 +411,7 @@ export const PublicWeddingWeb = ({
   // RSVP Form
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [registeredGuest, setRegisteredGuest] = useState(null);
+  const [rsvpMemberInput, setRsvpMemberInput] = useState('');
   const [rsvpData, setRsvpData] = useState({
     name: guestDisplayName || '',
     phone: matchedGuestRecord?.phone || '',
@@ -417,11 +419,44 @@ export const PublicWeddingWeb = ({
     attendingCivil: matchedGuestRecord?.attendingCivil ?? true,
     attendingParty: matchedGuestRecord?.attendingParty ?? true,
     companions: guestSeats && guestSeats > 1 ? guestSeats - 1 : 0,
-    companionNames: '',
+    familyMembers: Array.isArray(matchedGuestRecord?.familyMembers) ? matchedGuestRecord.familyMembers : [],
+    companionNames: Array.isArray(matchedGuestRecord?.familyMembers)
+      ? matchedGuestRecord.familyMembers.join(', ')
+      : '',
     menu: matchedGuestRecord?.menu || 'Tradicional',
     allergies: '',
     notes: ''
   });
+
+  const handleAddRsvpMember = () => {
+    const parsed = String(rsvpMemberInput || '')
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parsed.length === 0) return;
+    setRsvpData((prev) => {
+      const nextMembers = [...(prev.familyMembers || []), ...parsed];
+      return {
+        ...prev,
+        familyMembers: nextMembers,
+        companionNames: nextMembers.join(', '),
+        companions: Math.max(Number(prev.companions) || 0, nextMembers.length - 1),
+      };
+    });
+    setRsvpMemberInput('');
+  };
+
+  const handleRemoveRsvpMember = (indexToRemove) => {
+    setRsvpData((prev) => {
+      const nextMembers = (prev.familyMembers || []).filter((_, idx) => idx !== indexToRemove);
+      return {
+        ...prev,
+        familyMembers: nextMembers,
+        companionNames: nextMembers.join(', '),
+        companions: nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : Number(prev.companions) || 0,
+      };
+    });
+  };
 
   const handleRsvpSubmit = (e) => {
     e.preventDefault();
@@ -429,16 +464,40 @@ export const PublicWeddingWeb = ({
       toast.error('Por favor ingresá tu nombre y apellido');
       return;
     }
+    const pendingMembers = String(rsvpMemberInput || '')
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const finalMembers = [...(rsvpData.familyMembers || []), ...pendingMembers];
+    const finalCompanions = finalMembers.length > 0
+      ? Math.max(Number(rsvpData.companions) || 0, finalMembers.length - 1)
+      : (Number(rsvpData.companions) || 0);
     const attendCivilFinal = civilEnabled ? Boolean(rsvpData.attendingCivil) : false;
     const attendPartyFinal = partyEnabled ? Boolean(rsvpData.attendingParty) : false;
-    const created = addGuest({
+    const payload = {
       ...rsvpData,
+      status: 'Confirmado',
+      familyMembers: finalMembers,
+      companionNames: finalMembers.join(', '),
+      companions: finalCompanions,
+      maxAllowedSeats: Math.max(guestSeats || 1, 1 + finalCompanions, finalMembers.length),
+      notes: rsvpData.allergies || rsvpData.notes || '',
       attendingCivil: attendCivilFinal,
       attendingParty: attendPartyFinal,
       attendsCivil: attendCivilFinal,
       attendsParty: attendPartyFinal
-    });
-    setRegisteredGuest(created);
+    };
+
+    let savedGuest = null;
+    if (matchedGuestRecord && matchedGuestRecord.id) {
+      updateGuest(matchedGuestRecord.id, payload);
+      savedGuest = { ...matchedGuestRecord, ...payload };
+    } else {
+      savedGuest = addGuest(payload);
+    }
+
+    setRsvpMemberInput('');
+    setRegisteredGuest(savedGuest);
     setRsvpSubmitted(true);
     toast.success(`¡Gracias ${rsvpData.name}! Tu asistencia fue confirmada.`);
   };
@@ -1098,7 +1157,31 @@ export const PublicWeddingWeb = ({
                 <button
                   type="button"
                   className="inv-btn-ivory-solid"
-                  onClick={() => setActiveModal('rsvp')}
+                  onClick={() => {
+                    if (matchedGuestRecord && !rsvpSubmitted) {
+                      const existingMembers = Array.isArray(matchedGuestRecord.familyMembers)
+                        ? matchedGuestRecord.familyMembers.filter(Boolean)
+                        : [];
+                      setRsvpData((prev) => ({
+                        ...prev,
+                        name: prev.name || matchedGuestRecord.name || guestDisplayName || '',
+                        phone: prev.phone || matchedGuestRecord.phone || '',
+                        familyMembers: prev.familyMembers?.length > 0 ? prev.familyMembers : existingMembers,
+                        companionNames:
+                          prev.familyMembers?.length > 0
+                            ? prev.familyMembers.join(', ')
+                            : existingMembers.join(', '),
+                        companions:
+                          prev.companions > 0
+                            ? prev.companions
+                            : Math.max(
+                                Number(matchedGuestRecord.companions) || 0,
+                                Math.max(0, existingMembers.length - 1)
+                              ),
+                      }));
+                    }
+                    setActiveModal('rsvp');
+                  }}
                 >
                   <Send size={13} /> Confirmar asistencia
                 </button>
@@ -1293,6 +1376,80 @@ export const PublicWeddingWeb = ({
                       value={rsvpData.companions}
                       onChange={(e) => setRsvpData({ ...rsvpData, companions: Number(e.target.value) })}
                     />
+                  </div>
+
+                  <div className="inv-form-group">
+                    <label>Integrantes de la familia / nombres (opcional)</label>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        placeholder="Ej. Carlos, Laura, Mateo..."
+                        value={rsvpMemberInput}
+                        onChange={(e) => setRsvpMemberInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddRsvpMember();
+                          }
+                        }}
+                        style={{ flex: 1 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddRsvpMember}
+                        style={{
+                          padding: '9px 12px',
+                          borderRadius: '10px',
+                          border: '1px solid rgba(91, 19, 34, 0.25)',
+                          background: '#FAF3F5',
+                          color: '#5B1322',
+                          fontWeight: 600,
+                          fontSize: '0.78rem',
+                          whiteSpace: 'nowrap',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        + Agregar
+                      </button>
+                    </div>
+                    {(rsvpData.familyMembers || []).length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+                        {rsvpData.familyMembers.map((memberName, idx) => (
+                          <span
+                            key={`rsvp-m-${idx}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              padding: '3px 8px 3px 10px',
+                              borderRadius: '999px',
+                              background: '#FAF5EE',
+                              border: '1px solid rgba(184, 107, 88, 0.35)',
+                              color: '#5B1322',
+                              fontSize: '0.78rem',
+                              fontWeight: 600
+                            }}
+                          >
+                            <span>{memberName}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRsvpMember(idx)}
+                              aria-label={`Quitar a ${memberName}`}
+                              style={{
+                                background: 'transparent',
+                                color: '#8E263D',
+                                padding: '0 2px',
+                                fontSize: '0.8rem',
+                                lineHeight: 1,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="inv-form-group">

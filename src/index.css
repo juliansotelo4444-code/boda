@@ -586,7 +586,43 @@ button {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  margin-top: 0.45rem;
+  width: 100%;
+}
+
+.subtabs-pill {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-gold-subtle);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  box-shadow: 0 3px 12px rgba(91, 19, 34, 0.05);
+}
+
+.subtab-btn {
+  padding: 0.48rem 1rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.subtab-btn:hover {
+  color: var(--burgundy-700);
+  background: var(--burgundy-50);
+}
+
+.subtab-btn.active {
+  background: var(--burgundy-700);
+  color: #FCFBF9;
+  box-shadow: 0 3px 10px rgba(91, 19, 34, 0.22);
 }
 
 .floorplan-main {

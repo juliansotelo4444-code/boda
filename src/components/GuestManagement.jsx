@@ -93,6 +93,7 @@ export const GuestManagement = () => {
     phone: '',
     maxAllowedSeats: 2,
     companions: 0,
+    familyMembers: [],
     attendingCivil: true,
     attendingParty: true,
     status: 'Pendiente',
@@ -100,6 +101,89 @@ export const GuestManagement = () => {
     notes: '',
     tableId: ''
   });
+  const [newMemberInput, setNewMemberInput] = useState('');
+  const [editMemberInput, setEditMemberInput] = useState('');
+
+  const parseMemberNames = (raw) =>
+    String(raw || '')
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const openEditGuestModal = (guest) => {
+    const members = Array.isArray(guest.familyMembers)
+      ? guest.familyMembers.filter(Boolean)
+      : parseMemberNames(guest.companionNames);
+    setEditMemberInput('');
+    setEditingGuest({
+      ...guest,
+      familyMembers: members,
+    });
+  };
+
+  const handleAddNewMember = () => {
+    const parsed = parseMemberNames(newMemberInput);
+    if (parsed.length === 0) return;
+    setNewGuestForm((prev) => {
+      const nextMembers = [...(prev.familyMembers || []), ...parsed];
+      const nextCompanions = Math.max(0, nextMembers.length - 1);
+      const nextSeats = Math.max(nextMembers.length, Number(prev.maxAllowedSeats) || 1);
+      return {
+        ...prev,
+        familyMembers: nextMembers,
+        companions: nextCompanions,
+        maxAllowedSeats: nextSeats,
+      };
+    });
+    setNewMemberInput('');
+  };
+
+  const handleRemoveNewMember = (indexToRemove) => {
+    setNewGuestForm((prev) => {
+      const nextMembers = (prev.familyMembers || []).filter((_, idx) => idx !== indexToRemove);
+      const nextCompanions = nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : 0;
+      const nextSeats = nextMembers.length > 0 ? nextMembers.length : Math.max(1, Number(prev.maxAllowedSeats) || 1);
+      return {
+        ...prev,
+        familyMembers: nextMembers,
+        companions: nextCompanions,
+        maxAllowedSeats: nextSeats,
+      };
+    });
+  };
+
+  const handleAddEditMember = () => {
+    const parsed = parseMemberNames(editMemberInput);
+    if (parsed.length === 0) return;
+    setEditingGuest((prev) => {
+      if (!prev) return prev;
+      const nextMembers = [...(prev.familyMembers || []), ...parsed];
+      const nextCompanions = Math.max(0, nextMembers.length - 1);
+      const nextSeats = Math.max(nextMembers.length, Number(prev.maxAllowedSeats) || 1);
+      return {
+        ...prev,
+        familyMembers: nextMembers,
+        companions: nextCompanions,
+        maxAllowedSeats: nextSeats,
+      };
+    });
+    setEditMemberInput('');
+  };
+
+  const handleRemoveEditMember = (indexToRemove) => {
+    setEditingGuest((prev) => {
+      if (!prev) return prev;
+      const nextMembers = (prev.familyMembers || []).filter((_, idx) => idx !== indexToRemove);
+      const nextCompanions = nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : 0;
+      const nextSeats = nextMembers.length > 0 ? nextMembers.length : Math.max(1, Number(prev.maxAllowedSeats) || 1);
+      return {
+        ...prev,
+        familyMembers: nextMembers,
+        companions: nextCompanions,
+        maxAllowedSeats: nextSeats,
+      };
+    });
+  };
 
   // Cálculos y estadísticas generales
   const guestsList = data.guests || [];
@@ -186,6 +270,7 @@ export const GuestManagement = () => {
       const matchesSearch =
         !searchTerm ||
         (g.name || '').toLowerCase().includes(q) ||
+        (Array.isArray(g.familyMembers) && g.familyMembers.some((m) => m.toLowerCase().includes(q))) ||
         (g.phone && g.phone.toLowerCase().includes(q)) ||
         (g.notes && g.notes.toLowerCase().includes(q)) ||
         (g.passCode && g.passCode.toLowerCase().includes(q));
@@ -367,16 +452,32 @@ export const GuestManagement = () => {
   const handleCreateGuest = (e) => {
     e.preventDefault();
     if (!newGuestForm.name.trim()) return;
+    const pendingMembers = parseMemberNames(newMemberInput);
+    const finalMembers = [...(newGuestForm.familyMembers || []), ...pendingMembers];
+    const finalCompanions = finalMembers.length > 0
+      ? Math.max(Number(newGuestForm.companions) || 0, finalMembers.length - 1)
+      : (Number(newGuestForm.companions) || 0);
+    const finalMaxSeats = Math.max(
+      Number(newGuestForm.maxAllowedSeats) || 1,
+      1 + finalCompanions,
+      finalMembers.length
+    );
+
     addGuest({
       ...newGuestForm,
-      maxAllowedSeats: Number(newGuestForm.maxAllowedSeats) || 1 + (Number(newGuestForm.companions) || 0)
+      familyMembers: finalMembers,
+      companionNames: finalMembers.join(', '),
+      companions: finalCompanions,
+      maxAllowedSeats: finalMaxSeats,
     });
     toast.success(`Invitado "${newGuestForm.name}" agregado con Pase QR`);
+    setNewMemberInput('');
     setNewGuestForm({
       name: '',
       phone: '',
       maxAllowedSeats: 2,
       companions: 0,
+      familyMembers: [],
       attendingCivil: true,
       attendingParty: true,
       status: 'Pendiente',
@@ -408,7 +509,7 @@ export const GuestManagement = () => {
           <span className="module-kicker">GESTIÓN NUPCIAL DE ESPACIOS &amp; RSVP</span>
           <h2 className="module-title font-serif">Mesas &amp; Lista de Invitados</h2>
           <p className="module-sub-desc">
-            Organiza los comensales, distribuye el salón y genera pases de acceso digitales para el 8 y 9 de octubre.
+            Organiza los comensales, distribuye el salón y genera pases de acceso digitales para el {meta.summary.dualProse}.
           </p>
         </div>
 
@@ -541,20 +642,54 @@ export const GuestManagement = () => {
               <div className="unassigned-guests-grid">
                 {unassignedGuests.map((guest) => {
                   const guestPax = 1 + (Number(guest.companions) || 0);
+                  const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
                   return (
                     <div key={guest.id} className="unassigned-guest-pill">
-                      <div className="unassigned-guest-info">
-                        <strong className="guest-pill-name">{guest.name}</strong>
-                        <div className="guest-pill-meta">
-                          <span className="guest-pax-count">👥 {guestPax} {guestPax === 1 ? 'persona' : 'personas'}</span>
-                          {guest.menu && guest.menu !== 'Tradicional' && (
-                            <span className="guest-diet-mini">🍴 {guest.menu}</span>
-                          )}
-                          <span className={`guest-status-dot ${(guest.status || 'Pendiente').toLowerCase()}`}>
-                            {guest.status || 'Pendiente'}
-                          </span>
+                      <div className="unassigned-guest-top">
+                        <div className="unassigned-guest-info">
+                          <strong className="guest-pill-name" title={guest.name}>{guest.name}</strong>
+                          <div className="guest-pill-meta">
+                            <span className="guest-pax-count">👥 {guestPax} {guestPax === 1 ? 'persona' : 'personas'}</span>
+                            {guest.menu && guest.menu !== 'Tradicional' && (
+                              <span className="guest-diet-mini">🍴 {guest.menu}</span>
+                            )}
+                            <span className={`guest-status-dot ${(guest.status || 'Pendiente').toLowerCase()}`}>
+                              {guest.status || 'Pendiente'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="unassigned-card-actions">
+                          <button
+                            type="button"
+                            className="btn-icon-subtle"
+                            style={{ width: '30px', height: '30px' }}
+                            title="Editar familia e integrantes"
+                            onClick={() => openEditGuestModal(guest)}
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon-subtle"
+                            style={{ width: '30px', height: '30px' }}
+                            title="Ver Pase QR"
+                            onClick={() => setQrGuest(guest)}
+                          >
+                            <QrCode size={13} />
+                          </button>
                         </div>
                       </div>
+
+                      {members.length > 0 && (
+                        <div className="family-members-chips-inline">
+                          {members.map((memberName, mIdx) => (
+                            <span key={`${guest.id}-m-${mIdx}`} className="family-member-chip">
+                              {memberName}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
                       {/* SELECTOR RÁPIDO PARA ASIGNAR A MESA */}
                       <div className="quick-assign-control">
@@ -709,10 +844,16 @@ export const GuestManagement = () => {
                         <div className="seated-list-scroll">
                           {occupancy.guests.map((guest) => {
                             const comp = Number(guest.companions) || 0;
+                            const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
                             return (
                               <div key={guest.id} className="seated-guest-item">
                                 <div className="seated-guest-details">
-                                  <strong className="seated-guest-name">{guest.name}</strong>
+                                  <strong className="seated-guest-name" title={guest.name}>{guest.name}</strong>
+                                  {members.length > 0 && (
+                                    <span className="seated-members-line" title={members.join(', ')}>
+                                      {members.join(' · ')}
+                                    </span>
+                                  )}
                                   <div className="seated-guest-tags">
                                     {comp > 0 && <span className="comp-badge">+{comp} comp.</span>}
                                     {guest.menu && guest.menu !== 'Tradicional' && (
@@ -728,7 +869,7 @@ export const GuestManagement = () => {
                                     title="Mover a otra mesa"
                                     onChange={(e) => {
                                       if (e.target.value) {
-                                        handleAssignGuest(guest.id, e.target.value);
+                                        handleAssignGuest(guest.id, e.target.value === 'unseat' ? null : e.target.value);
                                         e.target.value = '';
                                       }
                                     }}
@@ -748,15 +889,27 @@ export const GuestManagement = () => {
                                   <button
                                     type="button"
                                     className="btn-icon-subtle"
+                                    style={{ width: '28px', height: '28px' }}
+                                    title="Editar invitado e integrantes"
+                                    onClick={() => openEditGuestModal(guest)}
+                                  >
+                                    <Edit2 size={12} />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="btn-icon-subtle"
+                                    style={{ width: '28px', height: '28px' }}
                                     title="Ver Pase QR"
                                     onClick={() => setQrGuest(guest)}
                                   >
-                                    <QrCode size={13} />
+                                    <QrCode size={12} />
                                   </button>
 
                                   <button
                                     type="button"
                                     className="btn-icon-subtle danger"
+                                    style={{ width: '28px', height: '28px' }}
                                     title="Quitar de esta mesa"
                                     onClick={() => {
                                       assignGuestToTable(guest.id, null);
@@ -1009,41 +1162,47 @@ export const GuestManagement = () => {
                   {seatedGuestsSelected.length === 0 ? (
                     <p className="no-seated-notice">No hay comensales ubicados aún.</p>
                   ) : (
-                    seatedGuestsSelected.map((guest) => (
-                      <div key={guest.id} className="seated-guest-row">
-                        <div className="guest-row-info">
-                          <strong>{guest.name}</strong>
-                          {guest.companions > 0 && <span className="comp-tag">+{guest.companions}</span>}
-                          <div className="guest-menu-tag">🍴 {guest.menu}</div>
+                    seatedGuestsSelected.map((guest) => {
+                      const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
+                      return (
+                        <div key={guest.id} className="seated-guest-row">
+                          <div className="guest-row-info">
+                            <strong>{guest.name}</strong>
+                            {members.length > 0 && (
+                              <div className="seated-members-line">{members.join(' · ')}</div>
+                            )}
+                            {guest.companions > 0 && <span className="comp-tag">+{guest.companions} </span>}
+                            <span className="guest-menu-tag">🍴 {guest.menu}</span>
+                          </div>
+                          <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-icon-subtle"
+                              title="Ver Pase QR"
+                              onClick={() => setQrGuest(guest)}
+                            >
+                              <QrCode size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon-subtle"
+                              title="Editar invitado"
+                              onClick={() => openEditGuestModal(guest)}
+                            >
+                              <Edit2 size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon-subtle danger"
+                              title="Quitar de esta mesa"
+                              onClick={() => handleAssignGuest(guest.id, null)}
+                            >
+                              ✕
+                            </button>
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                          <button
-                            type="button"
-                            className="btn-icon-subtle"
-                            title="Ver Pase QR"
-                            onClick={() => setQrGuest(guest)}
-                          >
-                            <QrCode size={12} />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-icon-subtle"
-                            title="Editar invitado"
-                            onClick={() => setEditingGuest({ ...guest })}
-                          >
-                            <Edit2 size={12} />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-icon-subtle danger"
-                            title="Quitar de esta mesa"
-                            onClick={() => handleAssignGuest(guest.id, null)}
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
 
@@ -1092,7 +1251,7 @@ export const GuestManagement = () => {
               <Search size={17} className="search-icon" />
               <input
                 type="text"
-                placeholder="Buscar por nombre, nota o código QR..."
+                placeholder="Buscar por familia, integrante, nota o código QR..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="input-search"
@@ -1184,6 +1343,15 @@ export const GuestManagement = () => {
                         <td>
                           <div className="guest-name-cell">
                             <strong>{guest.name}</strong>
+                            {Array.isArray(guest.familyMembers) && guest.familyMembers.length > 0 && (
+                              <div className="family-members-chips-inline" style={{ marginTop: '0.3rem', marginBottom: '0.2rem' }}>
+                                {guest.familyMembers.map((memberName, mIdx) => (
+                                  <span key={`${guest.id}-tbl-m-${mIdx}`} className="family-member-chip">
+                                    {memberName}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                             <span className="guest-pass-code">{guest.passCode || 'JY-PASS'}</span>
                             {guest.notes && <span className="guest-note-hint"> • 💬 {guest.notes}</span>}
                           </div>
@@ -1267,8 +1435,8 @@ export const GuestManagement = () => {
                             <button
                               type="button"
                               className="btn-icon-subtle"
-                              title="Editar invitado"
-                              onClick={() => setEditingGuest({ ...guest })}
+                              title="Editar invitado e integrantes"
+                              onClick={() => openEditGuestModal(guest)}
                             >
                               <Edit2 size={15} />
                             </button>
@@ -1479,6 +1647,60 @@ export const GuestManagement = () => {
                 />
               </div>
 
+              {/* INTEGRANTES DE LA FAMILIA / GRUPO */}
+              <div className="family-members-builder">
+                <div className="family-builder-head">
+                  <label style={{ margin: 0 }}>Integrantes de la Familia / Grupo (opcional)</label>
+                  <span className="family-count-pill">
+                    {(newGuestForm.familyMembers || []).length} {(newGuestForm.familyMembers || []).length === 1 ? 'integrante' : 'integrantes'}
+                  </span>
+                </div>
+                <p className="family-builder-hint">
+                  Agregá el nombre de cada miembro (podés ingresar varios separados por coma). Los cupos se actualizan automáticamente.
+                </p>
+                <div className="family-member-input-row">
+                  <input
+                    type="text"
+                    placeholder="Ej. Carlos Rossi, Laura Rossi, Mateo..."
+                    value={newMemberInput}
+                    onChange={(e) => setNewMemberInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddNewMember();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm family-add-btn"
+                    onClick={handleAddNewMember}
+                  >
+                    <Plus size={14} /> Agregar
+                  </button>
+                </div>
+
+                {(newGuestForm.familyMembers || []).length > 0 && (
+                  <div className="family-members-list">
+                    {newGuestForm.familyMembers.map((memberName, idx) => (
+                      <span key={`new-m-${idx}`} className="family-member-tag-editable">
+                        <span className="member-index-num">{idx + 1}.</span>
+                        <span>{memberName}</span>
+                        <button
+                          type="button"
+                          className="member-remove-btn"
+                          onClick={() => handleRemoveNewMember(idx)}
+                          title={`Quitar a ${memberName}`}
+                          aria-label={`Quitar a ${memberName}`}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="form-row">
                 <div className="form-group">
                   <label>Teléfono (WhatsApp)</label>
@@ -1613,11 +1835,24 @@ export const GuestManagement = () => {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                const pendingMembers = parseMemberNames(editMemberInput);
+                const finalMembers = [...(editingGuest.familyMembers || []), ...pendingMembers];
+                const finalCompanions = finalMembers.length > 0
+                  ? Math.max(parseInt(editingGuest.companions, 10) || 0, finalMembers.length - 1)
+                  : (parseInt(editingGuest.companions, 10) || 0);
+                const finalMaxSeats = Math.max(
+                  parseInt(editingGuest.maxAllowedSeats, 10) || 1,
+                  1 + finalCompanions,
+                  finalMembers.length
+                );
+
                 updateGuest(editingGuest.id, {
                   name: editingGuest.name,
                   phone: editingGuest.phone,
-                  maxAllowedSeats: parseInt(editingGuest.maxAllowedSeats, 10) || 1,
-                  companions: parseInt(editingGuest.companions, 10) || 0,
+                  familyMembers: finalMembers,
+                  companionNames: finalMembers.join(', '),
+                  maxAllowedSeats: finalMaxSeats,
+                  companions: finalCompanions,
                   attendingCivil: editingGuest.attendingCivil !== false,
                   attendingParty: editingGuest.attendingParty !== false,
                   status: editingGuest.status,
@@ -1625,19 +1860,74 @@ export const GuestManagement = () => {
                   notes: editingGuest.notes,
                   tableId: editingGuest.tableId || null
                 });
+                setEditMemberInput('');
                 toast.success('Datos del invitado actualizados');
                 setEditingGuest(null);
               }}
               className="modal-body-luxury"
             >
               <div className="form-group">
-                <label>Nombre y Apellido *</label>
+                <label>Nombre y Apellido / Familia *</label>
                 <input
                   type="text"
                   required
                   value={editingGuest.name}
                   onChange={(e) => setEditingGuest({ ...editingGuest, name: e.target.value })}
                 />
+              </div>
+
+              {/* INTEGRANTES DE LA FAMILIA / GRUPO */}
+              <div className="family-members-builder">
+                <div className="family-builder-head">
+                  <label style={{ margin: 0 }}>Integrantes de la Familia / Grupo</label>
+                  <span className="family-count-pill">
+                    {(editingGuest.familyMembers || []).length} {(editingGuest.familyMembers || []).length === 1 ? 'integrante' : 'integrantes'}
+                  </span>
+                </div>
+                <p className="family-builder-hint">
+                  Agregá o quitá el nombre de cada miembro de esta familia (podés escribir varios separados por coma).
+                </p>
+                <div className="family-member-input-row">
+                  <input
+                    type="text"
+                    placeholder="Ej. Carlos Rossi, Laura Rossi..."
+                    value={editMemberInput}
+                    onChange={(e) => setEditMemberInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddEditMember();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm family-add-btn"
+                    onClick={handleAddEditMember}
+                  >
+                    <Plus size={14} /> Agregar
+                  </button>
+                </div>
+
+                {(editingGuest.familyMembers || []).length > 0 && (
+                  <div className="family-members-list">
+                    {editingGuest.familyMembers.map((memberName, idx) => (
+                      <span key={`edit-m-${idx}`} className="family-member-tag-editable">
+                        <span className="member-index-num">{idx + 1}.</span>
+                        <span>{memberName}</span>
+                        <button
+                          type="button"
+                          className="member-remove-btn"
+                          onClick={() => handleRemoveEditMember(idx)}
+                          title={`Quitar a ${memberName}`}
+                          aria-label={`Quitar a ${memberName}`}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="form-row">
@@ -1767,14 +2057,18 @@ export const GuestManagement = () => {
 
       <style>{`
         .guests-module-container {
-          padding-bottom: 3rem;
+          max-width: 1380px;
+          width: 100%;
+          margin: 0 auto;
+          padding: 2rem 1.25rem 4rem 1.25rem;
+          box-sizing: border-box;
         }
 
         .module-top-bar {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          gap: 1.5rem;
+          gap: 1.25rem;
           margin-bottom: 1.6rem;
           flex-wrap: wrap;
         }
@@ -1789,7 +2083,7 @@ export const GuestManagement = () => {
         }
 
         .module-title {
-          font-size: 2rem;
+          font-size: clamp(1.6rem, 3vw, 2rem);
           color: var(--burgundy-900);
           margin: 0;
           line-height: 1.2;
@@ -1811,16 +2105,22 @@ export const GuestManagement = () => {
         /* METRICS BANNER */
         .metrics-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
           gap: 1rem;
           margin-bottom: 2rem;
         }
 
         .metric-card {
-          padding: 1.1rem 1.3rem;
+          padding: 1.1rem 1.25rem;
           display: flex;
           align-items: center;
           gap: 0.9rem;
+          min-width: 0;
+        }
+
+        .metric-card > div:last-child {
+          min-width: 0;
+          flex: 1;
         }
 
         .metric-icon-box {
@@ -1845,7 +2145,7 @@ export const GuestManagement = () => {
 
         .metric-val {
           display: block;
-          font-size: 1.25rem;
+          font-size: 1.22rem;
           color: var(--burgundy-900);
           font-family: var(--font-serif);
           line-height: 1.2;
@@ -1867,7 +2167,7 @@ export const GuestManagement = () => {
 
         /* BANDEJA SIN MESA */
         .unassigned-tray-card {
-          padding: 1.6rem 1.8rem;
+          padding: 1.5rem 1.65rem;
           background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF8 100%);
           border: 1px solid var(--border-gold-subtle);
         }
@@ -1892,6 +2192,7 @@ export const GuestManagement = () => {
           justify-content: center;
           font-weight: 700;
           font-size: 1rem;
+          flex-shrink: 0;
           box-shadow: 0 4px 12px rgba(110, 20, 40, 0.2);
         }
 
@@ -1909,19 +2210,33 @@ export const GuestManagement = () => {
 
         .unassigned-guests-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-          gap: 0.85rem;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+          gap: 0.95rem;
         }
 
         .unassigned-guest-pill {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 0.75rem 1rem;
+          flex-direction: column;
+          align-items: stretch;
+          padding: 0.95rem 1.05rem;
           background: #FFF;
           border: 1px solid var(--border-gold-subtle);
           border-radius: var(--radius-md);
-          box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+          box-shadow: 0 3px 10px rgba(91, 19, 34, 0.04);
+          gap: 0.65rem;
+          min-width: 0;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .unassigned-guest-pill:hover {
+          border-color: var(--border-gold-bright);
+          box-shadow: 0 6px 18px rgba(91, 19, 34, 0.08);
+        }
+
+        .unassigned-guest-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
           gap: 0.6rem;
         }
 
@@ -1930,21 +2245,28 @@ export const GuestManagement = () => {
           min-width: 0;
         }
 
+        .unassigned-card-actions {
+          display: flex;
+          align-items: center;
+          gap: 0.3rem;
+          flex-shrink: 0;
+        }
+
         .guest-pill-name {
           display: block;
-          font-size: 0.88rem;
-          color: var(--text-primary);
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          font-size: 0.94rem;
+          font-weight: 700;
+          color: var(--burgundy-900);
+          line-height: 1.3;
+          word-break: break-word;
         }
 
         .guest-pill-meta {
           display: flex;
           align-items: center;
-          gap: 0.4rem;
-          margin-top: 0.25rem;
-          font-size: 0.73rem;
+          gap: 0.42rem;
+          margin-top: 0.3rem;
+          font-size: 0.74rem;
           color: var(--text-muted);
           flex-wrap: wrap;
         }
@@ -1957,23 +2279,56 @@ export const GuestManagement = () => {
         .guest-diet-mini {
           background: var(--champagne-100);
           color: var(--burgundy-900);
-          padding: 0.1rem 0.35rem;
-          border-radius: 4px;
-          font-size: 0.68rem;
+          padding: 0.12rem 0.42rem;
+          border-radius: 999px;
+          font-size: 0.69rem;
         }
 
         .guest-status-dot {
-          font-size: 0.68rem;
-          padding: 0.1rem 0.35rem;
-          border-radius: 4px;
+          font-size: 0.69rem;
+          padding: 0.12rem 0.46rem;
+          border-radius: 999px;
+          font-weight: 600;
         }
-        .guest-status-dot.confirmado { background: #ECFDF5; color: #047857; font-weight: 600; }
+        .guest-status-dot.confirmado { background: #ECFDF5; color: #047857; }
         .guest-status-dot.pendiente { background: #FFFBEB; color: #B45309; }
         .guest-status-dot.rechazado { background: #FEF2F2; color: #B91C1C; }
 
-        .quick-table-select {
-          font-size: 0.78rem;
-          padding: 0.35rem 0.5rem;
+        /* CHIPS DE INTEGRANTES DE FAMILIA */
+        .family-members-chips-inline {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.32rem;
+        }
+
+        .family-member-chip {
+          display: inline-flex;
+          align-items: center;
+          font-size: 0.72rem;
+          font-weight: 500;
+          color: var(--burgundy-800);
+          background: var(--champagne-100);
+          border: 1px solid rgba(184, 107, 88, 0.28);
+          padding: 0.14rem 0.52rem;
+          border-radius: 999px;
+          line-height: 1.35;
+        }
+
+        .seated-members-line {
+          display: block;
+          font-size: 0.72rem;
+          color: var(--text-secondary);
+          margin-top: 0.12rem;
+          line-height: 1.35;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .guests-module-container .quick-table-select {
+          width: 100%;
+          font-size: 0.8rem;
+          padding: 0.48rem 0.72rem;
           border-radius: var(--radius-sm);
           border: 1px solid var(--border-gold);
           background: var(--surface-card-subtle);
@@ -1982,18 +2337,119 @@ export const GuestManagement = () => {
           cursor: pointer;
         }
 
+        /* CONSTRUCTOR DE INTEGRANTES EN MODALES */
+        .family-members-builder {
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          border-radius: var(--radius-md);
+          padding: 0.85rem 0.95rem;
+          margin-bottom: 1rem;
+        }
+
+        .family-builder-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 0.5rem;
+          margin-bottom: 0.25rem;
+        }
+
+        .family-builder-head label {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: var(--burgundy-800);
+        }
+
+        .family-count-pill {
+          font-size: 0.7rem;
+          font-weight: 700;
+          color: var(--burgundy-700);
+          background: var(--burgundy-100);
+          padding: 0.14rem 0.55rem;
+          border-radius: 999px;
+        }
+
+        .family-builder-hint {
+          font-size: 0.74rem;
+          color: var(--text-muted);
+          margin: 0 0 0.65rem 0;
+          line-height: 1.4;
+        }
+
+        .family-member-input-row {
+          display: flex;
+          gap: 0.5rem;
+          align-items: stretch;
+        }
+
+        .family-member-input-row input {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .family-add-btn {
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+
+        .family-members-list {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.42rem;
+          margin-top: 0.75rem;
+          padding-top: 0.65rem;
+          border-top: 1px dashed rgba(184, 107, 88, 0.28);
+        }
+
+        .family-member-tag-editable {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          background: #FFFFFF;
+          border: 1px solid rgba(184, 107, 88, 0.38);
+          color: var(--burgundy-900);
+          font-size: 0.78rem;
+          font-weight: 600;
+          padding: 0.24rem 0.35rem 0.24rem 0.62rem;
+          border-radius: 999px;
+          box-shadow: 0 1px 3px rgba(91, 19, 34, 0.05);
+        }
+
+        .member-index-num {
+          color: var(--gold-600);
+          font-size: 0.72rem;
+          font-weight: 700;
+        }
+
+        .member-remove-btn {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: var(--burgundy-50);
+          color: var(--burgundy-700);
+          padding: 0;
+        }
+
+        .member-remove-btn:hover {
+          background: #FEE2E2;
+          color: #B91C1C;
+        }
+
         /* GRID DE MESAS */
         .tables-header-row {
           display: flex;
           justify-content: space-between;
           align-items: flex-end;
-          margin-top: 1rem;
+          margin-top: 0.5rem;
           flex-wrap: wrap;
           gap: 0.8rem;
         }
 
         .tables-section-title {
-          font-size: 1.6rem;
+          font-size: 1.55rem;
           color: var(--burgundy-900);
           margin: 0;
         }
@@ -2006,7 +2462,7 @@ export const GuestManagement = () => {
 
         .tables-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
           gap: 1.3rem;
         }
 
@@ -2197,11 +2653,14 @@ export const GuestManagement = () => {
           display: flex;
           align-items: center;
           gap: 0.3rem;
+          flex-shrink: 0;
         }
 
-        .move-guest-select {
-          font-size: 0.7rem;
-          padding: 0.2rem 0.35rem;
+        .guests-module-container .move-guest-select {
+          width: auto;
+          max-width: 112px;
+          font-size: 0.72rem;
+          padding: 0.26rem 0.45rem;
           border-radius: var(--radius-sm);
           border: 1px solid var(--border-gold-subtle);
           background: #FFF;
@@ -2218,10 +2677,12 @@ export const GuestManagement = () => {
           margin-top: auto;
         }
 
-        .assign-dropdown-card {
+        .guests-module-container .assign-dropdown-card {
           flex: 1;
-          font-size: 0.78rem;
-          padding: 0.45rem 0.6rem;
+          min-width: 0;
+          width: 100%;
+          font-size: 0.8rem;
+          padding: 0.48rem 0.65rem;
           border-radius: var(--radius-md);
           border: 1px solid var(--border-gold);
           background: var(--surface-card-subtle);
@@ -2491,14 +2952,14 @@ export const GuestManagement = () => {
           cursor: pointer;
         }
 
-        .input-step-count {
-          width: 42px;
+        .guests-module-container .input-step-count {
+          width: 48px;
           text-align: center;
           font-weight: 700;
-          font-size: 0.95rem;
+          font-size: 0.92rem;
           border: 1px solid var(--border-gold);
           border-radius: var(--radius-sm);
-          padding: 0.2rem;
+          padding: 0.25rem;
         }
 
         .capacity-error-callout {
@@ -2612,9 +3073,9 @@ export const GuestManagement = () => {
           color: var(--text-muted);
         }
 
-        .input-search {
+        .guests-module-container .input-search {
           width: 100%;
-          padding: 0.6rem 0.8rem 0.6rem 2.4rem;
+          padding: 0.62rem 0.9rem 0.62rem 2.45rem;
           border: 1px solid var(--border-gold-subtle);
           border-radius: var(--radius-pill);
           font-size: 0.85rem;
@@ -2649,13 +3110,21 @@ export const GuestManagement = () => {
           flex-wrap: wrap;
         }
 
-        .table-mini-select {
-          padding: 0.4rem 0.6rem;
+        .guests-module-container .table-mini-select {
+          width: auto;
+          min-width: 165px;
+          padding: 0.44rem 0.72rem;
           border: 1px solid var(--border-gold-subtle);
           border-radius: var(--radius-md);
           font-size: 0.8rem;
           background: #FFF;
           color: var(--text-primary);
+        }
+
+        .guests-module-container .guests-table .table-mini-select {
+          width: 100%;
+          min-width: 160px;
+          max-width: 220px;
         }
 
         .table-wrapper {

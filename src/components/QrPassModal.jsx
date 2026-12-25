@@ -73,12 +73,18 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
   const passCode = guest.passCode || `YJ-${String(guest.name || 'INV').slice(0, 3).toUpperCase()}7`;
   const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
   const assignedTable = (data.tables || []).find((t) => t.id === guest.tableId);
+  const familyMembers = Array.isArray(guest.familyMembers)
+    ? guest.familyMembers.filter(Boolean)
+    : typeof guest.companionNames === 'string' && guest.companionNames.trim()
+      ? guest.companionNames.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+      : [];
 
   const passUrl = `${window.location.origin}/?pase=${encodeURIComponent(passCode)}&invitado=${encodeURIComponent(guest.name || '')}&lugares=${seats}&vista=publica`;
   const qrPayload = JSON.stringify({
     boda: `${bride} & ${groom}`,
     codigo: passCode,
     invitado: guest.name,
+    integrantes: familyMembers,
     lugares: seats,
     civil: guest.attendingCivil !== false,
     fiesta: guest.attendingParty !== false,
@@ -141,6 +147,51 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
           <h3 className="font-serif" style={{ fontSize: '1.35rem', color: 'var(--text-primary)', margin: '0 0 0.4rem 0' }}>
             {guest.name}
           </h3>
+
+          {familyMembers.length > 0 && (
+            <div
+              style={{
+                background: '#FAF5EE',
+                border: '1px solid rgba(184, 107, 88, 0.28)',
+                borderRadius: '10px',
+                padding: '0.55rem 0.75rem',
+                marginBottom: '0.75rem',
+                textAlign: 'center',
+              }}
+            >
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: '0.64rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: 'var(--gold-600)',
+                  marginBottom: '0.3rem',
+                }}
+              >
+                Integrantes incluidos ({familyMembers.length})
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.3rem' }}>
+                {familyMembers.map((memberName, idx) => (
+                  <span
+                    key={`qr-m-${idx}`}
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: 'var(--burgundy-800)',
+                      background: '#FFFFFF',
+                      border: '1px solid rgba(184, 107, 88, 0.25)',
+                      padding: '0.12rem 0.5rem',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {memberName}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Badges de eventos incluidos */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
