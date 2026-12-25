@@ -292,6 +292,9 @@ const normalizeWeddingData = (raw) => {
     guestbook: normalizedGuestbook,
     timeline: normalizedTimeline,
     honeymoon: mergedHoneymoon,
+    physicalGifts: Array.isArray(raw.physicalGifts)
+      ? raw.physicalGifts
+      : initialWeddingData.physicalGifts,
     salonLayout: {
       elements: Array.isArray(raw.salonLayout?.elements)
         ? raw.salonLayout.elements
@@ -1534,6 +1537,87 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
+  // --- LISTA DE REGALOS FÍSICOS PARA EL HOGAR (ELECTRODOMÉSTICOS, VAJILLA, BLANQUERÍA) ---
+  const addPhysicalGift = (gift) => {
+    const newGift = {
+      id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      name: (gift.name || '').trim(),
+      category: gift.category || 'Electrodomésticos',
+      description: (gift.description || '').trim(),
+      estimatedPrice: gift.estimatedPrice !== undefined && gift.estimatedPrice !== '' ? Number(gift.estimatedPrice) || 0 : 0,
+      storeUrl: (gift.storeUrl || '').trim(),
+      icon: gift.icon || '🎁',
+      status: gift.status || 'available',
+      reservedBy: (gift.reservedBy || '').trim(),
+      reservedMessage: (gift.reservedMessage || '').trim(),
+      reservedAt: gift.status === 'reserved' || gift.status === 'received' ? new Date().toISOString() : '',
+    };
+    setData((prev) => ({
+      ...prev,
+      physicalGifts: [newGift, ...(prev.physicalGifts || [])],
+    }));
+    return newGift;
+  };
+
+  const updatePhysicalGift = (giftId, updates) => {
+    setData((prev) => ({
+      ...prev,
+      physicalGifts: (prev.physicalGifts || []).map((item) =>
+        item.id === giftId
+          ? {
+              ...item,
+              ...updates,
+              estimatedPrice:
+                updates.estimatedPrice !== undefined
+                  ? Number(updates.estimatedPrice) || 0
+                  : item.estimatedPrice,
+            }
+          : item
+      ),
+    }));
+  };
+
+  const deletePhysicalGift = (giftId) => {
+    setData((prev) => ({
+      ...prev,
+      physicalGifts: (prev.physicalGifts || []).filter((item) => item.id !== giftId),
+    }));
+  };
+
+  const reservePhysicalGift = (giftId, guestName, message = '') => {
+    setData((prev) => ({
+      ...prev,
+      physicalGifts: (prev.physicalGifts || []).map((item) =>
+        item.id === giftId
+          ? {
+              ...item,
+              status: 'reserved',
+              reservedBy: (guestName || '').trim() || 'Invitado con cariño',
+              reservedMessage: (message || '').trim(),
+              reservedAt: new Date().toISOString(),
+            }
+          : item
+      ),
+    }));
+  };
+
+  const releasePhysicalGift = (giftId) => {
+    setData((prev) => ({
+      ...prev,
+      physicalGifts: (prev.physicalGifts || []).map((item) =>
+        item.id === giftId
+          ? {
+              ...item,
+              status: 'available',
+              reservedBy: '',
+              reservedMessage: '',
+              reservedAt: '',
+            }
+          : item
+      ),
+    }));
+  };
+
   // --- NOTIFICACIONES DEL NAVEGADOR ---
   const [notificationPermission, setNotificationPermission] = useState('default');
 
@@ -1633,6 +1717,11 @@ export const WeddingProvider = ({ children }) => {
       deleteHoneymoonExperience,
       giftHoneymoonExperience,
       deleteHoneymoonGift,
+      addPhysicalGift,
+      updatePhysicalGift,
+      deletePhysicalGift,
+      reservePhysicalGift,
+      releasePhysicalGift,
       notificationPermission,
       requestNotificationPermission,
       sendTestNotification,

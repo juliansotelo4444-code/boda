@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Compass,
   Plane,
@@ -16,10 +16,25 @@ import {
   Utensils,
   Wine,
   Sparkles,
-  Ship
+  Ship,
+  Package,
+  CheckCircle,
+  ExternalLink,
+  RotateCcw
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+
+const PHYSICAL_CATEGORIES = [
+  'Electrodomésticos',
+  'Vajilla',
+  'Blanquería & Sábanas',
+  'Cocina',
+  'Decoración',
+  'Otros'
+];
+
+const PHYSICAL_ICONS = ['☕', '🍟', '🥤', '🍽️', '🥂', '🛏️', '🧺', '🍳', '📺', '🛋️', '🏡', '🎁'];
 
 const EXP_ICON_MAP = {
   Utensils,
@@ -42,11 +57,28 @@ export const HoneymoonPlanner = () => {
     addHoneymoonExperience,
     updateHoneymoonExperience,
     deleteHoneymoonExperience,
-    deleteHoneymoonGift
+    deleteHoneymoonGift,
+    addPhysicalGift,
+    updatePhysicalGift,
+    deletePhysicalGift,
+    releasePhysicalGift
   } = useWedding();
   const { toast } = useToast();
 
-  const [activeSubTab, setActiveSubTab] = useState('experiences'); // 'experiences' | 'itinerary' | 'gifts'
+  const [activeSubTab, setActiveSubTab] = useState('physical'); // 'physical' | 'experiences' | 'itinerary' | 'gifts'
+  const [physicalCategoryFilter, setPhysicalCategoryFilter] = useState('Todos');
+  const [showPhysicalModal, setShowPhysicalModal] = useState(false);
+  const [editingPhysical, setEditingPhysical] = useState(null);
+  const [physicalForm, setPhysicalForm] = useState({
+    name: '',
+    category: 'Electrodomésticos',
+    description: '',
+    estimatedPrice: '',
+    storeUrl: '',
+    icon: '🎁',
+    status: 'available',
+    reservedBy: ''
+  });
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditDestinationModal, setShowEditDestinationModal] = useState(false);
   const [editingHoneymoonItem, setEditingHoneymoonItem] = useState(null);
@@ -80,6 +112,58 @@ export const HoneymoonPlanner = () => {
   const items = honeymoon.items || [];
   const experiences = honeymoon.experiences || [];
   const giftsReceived = honeymoon.giftsReceived || [];
+  const physicalGifts = useMemo(() => data.physicalGifts || [], [data.physicalGifts]);
+
+  const filteredPhysicalGifts = useMemo(() => {
+    if (physicalCategoryFilter === 'Todos') return physicalGifts;
+    return physicalGifts.filter((g) => (g.category || 'Otros') === physicalCategoryFilter);
+  }, [physicalGifts, physicalCategoryFilter]);
+
+  const physicalReservedCount = physicalGifts.filter((g) => g.status === 'reserved' || g.status === 'received').length;
+
+  const openCreatePhysicalModal = () => {
+    setEditingPhysical(null);
+    setPhysicalForm({
+      name: '',
+      category: 'Electrodomésticos',
+      description: '',
+      estimatedPrice: '',
+      storeUrl: '',
+      icon: '🎁',
+      status: 'available',
+      reservedBy: ''
+    });
+    setShowPhysicalModal(true);
+  };
+
+  const openEditPhysicalModal = (item) => {
+    setEditingPhysical(item);
+    setPhysicalForm({
+      name: item.name || '',
+      category: item.category || 'Electrodomésticos',
+      description: item.description || '',
+      estimatedPrice: item.estimatedPrice || '',
+      storeUrl: item.storeUrl || '',
+      icon: item.icon || '🎁',
+      status: item.status || 'available',
+      reservedBy: item.reservedBy || ''
+    });
+    setShowPhysicalModal(true);
+  };
+
+  const handleSavePhysicalGift = (e) => {
+    e.preventDefault();
+    if (!physicalForm.name.trim()) return;
+    if (editingPhysical) {
+      updatePhysicalGift(editingPhysical.id, physicalForm);
+      toast.success('Regalo físico actualizado en la web pública');
+    } else {
+      addPhysicalGift(physicalForm);
+      toast.success(`"${physicalForm.name}" agregado a la lista de regalos físicos`);
+    }
+    setEditingPhysical(null);
+    setShowPhysicalModal(false);
+  };
 
   const totalCost = items.reduce((acc, curr) => acc + (Number(curr.cost) || 0), 0);
   const totalGifted = giftsReceived.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
@@ -131,10 +215,10 @@ export const HoneymoonPlanner = () => {
     <div className="honeymoon-container animate-fade-in">
       <div className="module-top-bar">
         <div>
-          <span className="module-kicker">VIAJE NUPCIAL &amp; LISTA DE EXPERIENCIAS</span>
-          <h2 className="module-title font-serif">Luna de Miel: {honeymoon.destination || 'Bariloche'}</h2>
+          <span className="module-kicker">REGALOS DEL HOGAR &amp; LUNA DE MIEL</span>
+          <h2 className="module-title font-serif">Regalos Físicos &amp; {honeymoon.destination || 'Bariloche'}</h2>
           <p className="honeymoon-dates">
-            📅 {honeymoon.dates || 'Octubre 2027'} • Presupuesto: ${(honeymoon.budget || 6500000).toLocaleString('es-AR')} ARS • Recibido de invitados: <strong>${totalGifted.toLocaleString('es-AR')} ARS</strong>
+            🎁 {physicalGifts.length} regalos físicos ({physicalReservedCount} reservados/recibidos) • 📅 {honeymoon.dates || 'Octubre 2027'} • Recibido Bariloche: <strong>${totalGifted.toLocaleString('es-AR')} ARS</strong>
           </p>
         </div>
 
@@ -154,7 +238,15 @@ export const HoneymoonPlanner = () => {
           >
             <Edit2 size={15} /> Editar Destino
           </button>
-          {activeSubTab === 'experiences' ? (
+          {activeSubTab === 'physical' ? (
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              onClick={openCreatePhysicalModal}
+            >
+              <Plus size={15} /> Nuevo Regalo Físico
+            </button>
+          ) : activeSubTab === 'experiences' ? (
             <button
               type="button"
               className="btn-primary btn-sm"
@@ -200,10 +292,17 @@ export const HoneymoonPlanner = () => {
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.6rem', flexWrap: 'wrap' }}>
         <button
           type="button"
+          className={activeSubTab === 'physical' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'}
+          onClick={() => setActiveSubTab('physical')}
+        >
+          <Package size={14} /> Regalos Físicos / Hogar ({physicalGifts.length})
+        </button>
+        <button
+          type="button"
           className={activeSubTab === 'experiences' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'}
           onClick={() => setActiveSubTab('experiences')}
         >
-          <Gift size={14} /> Experiencias Web ({experiences.length})
+          <Gift size={14} /> Experiencias Bariloche ({experiences.length})
         </button>
         <button
           type="button"
@@ -220,6 +319,167 @@ export const HoneymoonPlanner = () => {
           <Heart size={14} /> Regalos Recibidos ({giftsReceived.length})
         </button>
       </div>
+
+      {/* SUBTAB 0: LISTA DE REGALOS FÍSICOS (ELECTRODOMÉSTICOS, VAJILLA, BLANQUERÍA) */}
+      {activeSubTab === 'physical' && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.15rem' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {['Todos', ...PHYSICAL_CATEGORIES].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={physicalCategoryFilter === cat ? 'btn-primary btn-sm' : 'btn-outline-subtle btn-sm'}
+                  onClick={() => setPhysicalCategoryFilter(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn-secondary btn-sm" onClick={openCreatePhysicalModal}>
+              <Plus size={14} /> Agregar Regalo Físico
+            </button>
+          </div>
+
+          {filteredPhysicalGifts.length === 0 ? (
+            <div className="card-luxury" style={{ textAlign: 'center', padding: '3.2rem 1.5rem' }}>
+              <Package size={40} color="var(--gold-500)" style={{ margin: '0 auto 0.85rem auto', display: 'block' }} />
+              <h4 className="font-serif" style={{ fontSize: '1.3rem', color: 'var(--burgundy-800)' }}>
+                No hay regalos físicos en esta categoría
+              </h4>
+              <p style={{ maxWidth: '480px', margin: '0.35rem auto 1.25rem auto', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                Sumá electrodomésticos, vajilla, sábanas, toallas o artículos para el hogar para que los invitados puedan elegirlos y reservarlos desde la invitación pública.
+              </p>
+              <button type="button" className="btn-primary btn-sm" onClick={openCreatePhysicalModal}>
+                <Plus size={15} /> Agregar Primer Regalo Físico
+              </button>
+            </div>
+          ) : (
+            <div className="honeymoon-items-grid">
+              {filteredPhysicalGifts.map((item) => {
+                const status = item.status || 'available';
+                const isAvailable = status === 'available';
+                const isReceived = status === 'received';
+                return (
+                  <div key={item.id} className="honeymoon-card card-luxury">
+                    <div className="card-top-type">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+                        <div className="type-icon-circle" style={{ fontSize: '1.05rem' }}>
+                          {item.icon || '🎁'}
+                        </div>
+                        <span className="badge badge-gold">{item.category || 'Hogar'}</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="btn-icon-subtle"
+                          title="Editar regalo físico"
+                          onClick={() => openEditPhysicalModal(item)}
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-icon-subtle danger"
+                          title="Eliminar regalo físico"
+                          onClick={() => {
+                            deletePhysicalGift(item.id);
+                            toast.info(`"${item.name}" eliminado de la lista`);
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <h4 className="honeymoon-title font-serif">{item.name}</h4>
+                    {item.description && (
+                      <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.48 }}>
+                        {item.description}
+                      </p>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      {Number(item.estimatedPrice) > 0 && (
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--burgundy-800)' }}>
+                          Ref. ${Number(item.estimatedPrice).toLocaleString('es-AR')} ARS
+                        </span>
+                      )}
+                      {item.storeUrl && (
+                        <a
+                          href={item.storeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600, color: 'var(--burgundy-700)', textDecoration: 'none' }}
+                        >
+                          Ver enlace <ExternalLink size={12} />
+                        </a>
+                      )}
+                    </div>
+
+                    {!isAvailable && (
+                      <div
+                        style={{
+                          background: isReceived ? '#EDF7F0' : 'var(--burgundy-50)',
+                          border: `1px solid ${isReceived ? 'rgba(27, 94, 56, 0.22)' : 'rgba(91, 19, 34, 0.16)'}`,
+                          borderRadius: '10px',
+                          padding: '0.55rem 0.75rem',
+                          fontSize: '0.79rem',
+                        }}
+                      >
+                        <strong style={{ color: isReceived ? '#1B5E38' : 'var(--burgundy-800)', display: 'block' }}>
+                          {isReceived ? '✓ Recibido de: ' : '🎁 Reservado por: '}
+                          {item.reservedBy || 'Invitado'}
+                        </strong>
+                        {item.reservedMessage && (
+                          <span style={{ display: 'block', fontStyle: 'italic', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                            "{item.reservedMessage}"
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="honeymoon-footer" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <span className={`badge ${isAvailable ? 'badge-success' : isReceived ? 'badge-burgundy' : 'badge-warning'}`}>
+                        {isAvailable ? 'Disponible en Web' : isReceived ? 'Recibido ✓' : 'Reservado'}
+                      </span>
+
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        {!isReceived && (
+                          <button
+                            type="button"
+                            className="btn-outline-subtle btn-sm"
+                            style={{ padding: '0.26rem 0.65rem', fontSize: '0.72rem' }}
+                            onClick={() => {
+                              updatePhysicalGift(item.id, { status: 'received' });
+                              toast.success(`"${item.name}" marcado como recibido`);
+                            }}
+                          >
+                            <CheckCircle size={12} /> Marcar Recibido
+                          </button>
+                        )}
+                        {!isAvailable && (
+                          <button
+                            type="button"
+                            className="btn-outline-subtle btn-sm"
+                            style={{ padding: '0.26rem 0.65rem', fontSize: '0.72rem' }}
+                            onClick={() => {
+                              releasePhysicalGift(item.id);
+                              toast.info(`"${item.name}" volvió a estar disponible`);
+                            }}
+                          >
+                            <RotateCcw size={12} /> Liberar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* SUBTAB 1: EXPERIENCIAS SIMBÓLICAS PARA REGALAR EN BARILOCHE */}
       {activeSubTab === 'experiences' && (
@@ -407,6 +667,135 @@ export const HoneymoonPlanner = () => {
             ))}
           </div>
         )
+      )}
+
+      {/* MODAL CREAR / EDITAR REGALO FÍSICO (HOGAR) */}
+      {showPhysicalModal && (
+        <div className="modal-overlay animate-fade-in" onClick={() => setShowPhysicalModal(false)}>
+          <div className="modal-luxury card-luxury" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
+            <div className="modal-header">
+              <h3 className="font-serif">
+                {editingPhysical ? 'Editar Regalo Físico' : 'Agregar Regalo Físico (Hogar)'}
+              </h3>
+              <button type="button" className="btn-close" onClick={() => setShowPhysicalModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleSavePhysicalGift} className="modal-form">
+              <div className="form-group">
+                <label>Nombre del Regalo *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ej. Juego de Sábanas King 400 hilos, Cafetera, Vajilla..."
+                  value={physicalForm.name}
+                  onChange={(e) => setPhysicalForm({ ...physicalForm, name: e.target.value })}
+                  autoFocus
+                />
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Categoría</label>
+                  <select
+                    value={physicalForm.category}
+                    onChange={(e) => setPhysicalForm({ ...physicalForm, category: e.target.value })}
+                  >
+                    {PHYSICAL_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Precio de Referencia (ARS, opcional)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Ej. 150000"
+                    value={physicalForm.estimatedPrice}
+                    onChange={(e) => setPhysicalForm({ ...physicalForm, estimatedPrice: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Ícono</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                  {PHYSICAL_ICONS.map((ic) => (
+                    <button
+                      key={ic}
+                      type="button"
+                      onClick={() => setPhysicalForm({ ...physicalForm, icon: ic })}
+                      style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '10px',
+                        fontSize: '1.05rem',
+                        background: physicalForm.icon === ic ? 'var(--burgundy-100)' : '#FFFFFF',
+                        border: physicalForm.icon === ic ? '2px solid var(--burgundy-700)' : '1px solid var(--border-gold-subtle)',
+                      }}
+                    >
+                      {ic}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Detalles / Preferencias (medidas, color, modelo)</label>
+                <textarea
+                  rows={2}
+                  placeholder="Ej. Cama King Size 2x2m, tonos blancos o beige..."
+                  value={physicalForm.description}
+                  onChange={(e) => setPhysicalForm({ ...physicalForm, description: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Enlace de referencia a tienda (opcional)</label>
+                <input
+                  type="url"
+                  placeholder="https://articulo.mercadolibre.com.ar/..."
+                  value={physicalForm.storeUrl}
+                  onChange={(e) => setPhysicalForm({ ...physicalForm, storeUrl: e.target.value })}
+                />
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Estado</label>
+                  <select
+                    value={physicalForm.status}
+                    onChange={(e) => setPhysicalForm({ ...physicalForm, status: e.target.value })}
+                  >
+                    <option value="available">Disponible</option>
+                    <option value="reserved">Reservado</option>
+                    <option value="received">Recibido ✓</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Reservado / Regalado por</label>
+                  <input
+                    type="text"
+                    placeholder="Nombre del invitado (si ya fue elegido)"
+                    value={physicalForm.reservedBy}
+                    onChange={(e) => setPhysicalForm({ ...physicalForm, reservedBy: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="btn-outline-subtle" onClick={() => setShowPhysicalModal(false)}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn-primary">
+                  <Save size={15} /> {editingPhysical ? 'Guardar Cambios' : 'Agregar a la Lista'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* MODAL EDITAR DESTINO */}

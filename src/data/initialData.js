@@ -415,5 +415,112 @@ export const initialWeddingData = {
       }
     ],
     giftsReceived: []
-  }
+  },
+
+  physicalGifts: [
+    {
+      id: "pg-1",
+      name: "Cafetera Espresso Automática",
+      category: "Electrodomésticos",
+      description: "Para arrancar nuestras mañanas de casados con un buen café en casa.",
+      estimatedPrice: 280000,
+      storeUrl: "",
+      icon: "☕",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-2",
+      name: "Freidora de Aire (Air Fryer)",
+      category: "Electrodomésticos",
+      description: "Capacidad familiar 5L o superior, ideal en color negro o acero.",
+      estimatedPrice: 165000,
+      storeUrl: "",
+      icon: "🍟",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-3",
+      name: "Licuadora / Procesadora Multifunción",
+      category: "Electrodomésticos",
+      description: "Vaso de vidrio de alta potencia para licuados y recetas de todos los días.",
+      estimatedPrice: 120000,
+      storeUrl: "",
+      icon: "🥤",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-4",
+      name: "Juego de Vajilla de Porcelana (24 piezas)",
+      category: "Vajilla",
+      description: "Platos playos, hondos y de postre para 6 u 8 personas, tonos blanco o crema.",
+      estimatedPrice: 190000,
+      storeUrl: "",
+      icon: "🍽️",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-5",
+      name: "Set de Copas de Cristal x12",
+      category: "Vajilla",
+      description: "6 copas de vino y 6 de brindis para celebrar cada aniversario en casa.",
+      estimatedPrice: 95000,
+      storeUrl: "",
+      icon: "🥂",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-6",
+      name: "Juego de Sábanas Algodón 400 Hilos (King Size)",
+      category: "Blanquería & Sábanas",
+      description: "Medida King (2 x 2 m), tonos blanco, marfil, arena o beige suave.",
+      estimatedPrice: 135000,
+      storeUrl: "",
+      icon: "🛏️",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-7",
+      name: "Juego de Toallas y Toallones Premium",
+      category: "Blanquería & Sábanas",
+      description: "100% algodón de alto gramaje, colores neutros (blanco, beige o gris piedra).",
+      estimatedPrice: 85000,
+      storeUrl: "",
+      icon: "🧺",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    },
+    {
+      id: "pg-8",
+      name: "Batería de Cocina / Juego de Ollas",
+      category: "Cocina",
+      description: "Set de ollas y sartén antiadherente o acero inoxidable apto cocina a gas/inducción.",
+      estimatedPrice: 220000,
+      storeUrl: "",
+      icon: "🍳",
+      status: "available",
+      reservedBy: "",
+      reservedMessage: "",
+      reservedAt: ""
+    }
+  ]
 };

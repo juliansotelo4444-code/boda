@@ -9,6 +9,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { QrPassModal } from './QrPassModal';
 import { PublicHoneymoonBariloche } from './PublicHoneymoonBariloche';
+import { PublicPhysicalGifts } from './PublicPhysicalGifts';
 import { PublicLiveGallery } from './PublicLiveGallery';
 import { GuestbookSection } from './GuestbookSection';
 import { FloatingMusicPlayer } from './FloatingMusicPlayer';
@@ -1121,6 +1122,13 @@ export const PublicWeddingWeb = ({
                 >
                   <Sparkles size={13} /> Regalar experiencia en Bariloche
                 </button>
+                <button
+                  type="button"
+                  className="inv-btn-ivory-outline"
+                  onClick={() => setActiveModal('physicalGifts')}
+                >
+                  <Gift size={13} /> Lista de regalos físicos (Hogar)
+                </button>
               </div>
 
               {showBankInline && (
@@ -1502,6 +1510,27 @@ export const PublicWeddingWeb = ({
             </div>
             <div className="inv-modal-body" style={{ padding: '12px' }}>
               <PublicHoneymoonBariloche />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          MODAL: LISTA DE REGALOS FÍSICOS (HOGAR)
+         ============================================================ */}
+      {activeModal === 'physicalGifts' && (
+        <div className="inv-modal-backdrop" onClick={() => setActiveModal(null)}>
+          <div className="inv-modal-sheet wide" onClick={(e) => e.stopPropagation()}>
+            <div className="inv-modal-head">
+              <h3>
+                <Gift size={18} /> Lista de Regalos Físicos (Hogar)
+              </h3>
+              <button type="button" className="inv-modal-close" onClick={() => setActiveModal(null)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="inv-modal-body" style={{ padding: '12px' }}>
+              <PublicPhysicalGifts defaultGuestName={guestDisplayName} />
             </div>
           </div>
         </div>

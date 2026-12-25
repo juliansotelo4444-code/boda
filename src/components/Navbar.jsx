@@ -58,7 +58,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
     { id: 'album', label: 'Álbum', icon: ImageIcon },
     { id: 'moderation', label: 'Moderación', icon: ShieldCheck, badge: totalPendingMod },
     { id: 'invitations', label: 'Invitación & QR', icon: Mail },
-    { id: 'honeymoon', label: 'Luna de Miel', icon: Compass },
+    { id: 'honeymoon', label: 'Regalos & Miel', icon: Compass },
     { id: 'ai', label: 'Asistente IA', icon: Sparkles },
     { id: 'settings', label: 'Configuración', icon: Settings }
   ];
