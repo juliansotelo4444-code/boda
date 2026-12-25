@@ -82,10 +82,96 @@ export const initialWeddingData = {
   guests: [],
 
   tables: [
-    { id: "t-novios", name: "Mesa Nupcial (Yanet & Julián)", capacity: 2, shape: "presidential", x: 380, y: 50, color: "#6E1428" },
-    { id: "t-fam1", name: "Familia Yanet", capacity: 10, shape: "round", x: 180, y: 180, color: "#8A1F38" },
-    { id: "t-fam2", name: "Familia Julián", capacity: 10, shape: "round", x: 580, y: 180, color: "#8A1F38" }
+    { id: "t-novios", name: "Mesa Nupcial (Yanet & Julián)", capacity: 2, shape: "presidential", x: 292, y: 76, color: "#6E1428" },
+    { id: "t-fam1", name: "Familia Yanet", capacity: 10, shape: "round", x: 96, y: 185, color: "#8A1F38" },
+    { id: "t-fam2", name: "Familia Julián", capacity: 10, shape: "round", x: 545, y: 185, color: "#8A1F38" }
   ],
+
+  salonLayout: {
+    elements: [
+      {
+        id: "el-dj",
+        type: "dj",
+        label: "ESCENARIO & CABINA DJ",
+        sublabel: "",
+        icon: "🎧",
+        x: 255,
+        y: 16,
+        width: 245,
+        height: 44,
+        color: "#440C18",
+        borderColor: "#B86B58",
+        textColor: "#FAF5EE",
+        rotation: 0,
+        dashed: false
+      },
+      {
+        id: "el-bar",
+        type: "bar",
+        label: "BARRA DE TRAGOS",
+        sublabel: "",
+        icon: "🥂",
+        x: 22,
+        y: 16,
+        width: 162,
+        height: 44,
+        color: "#FAF5EE",
+        borderColor: "#B86B58",
+        textColor: "#5B1322",
+        rotation: 0,
+        dashed: false
+      },
+      {
+        id: "el-candy",
+        type: "candy",
+        label: "MESA DULCE",
+        sublabel: "",
+        icon: "🍰",
+        x: 565,
+        y: 16,
+        width: 155,
+        height: 44,
+        color: "#FAF5EE",
+        borderColor: "#B86B58",
+        textColor: "#5B1322",
+        rotation: 0,
+        dashed: false
+      },
+      {
+        id: "el-dance",
+        type: "dancefloor",
+        label: "PISTA DE BAILE",
+        sublabel: "Yanet & Julián",
+        icon: "✨",
+        x: 265,
+        y: 225,
+        width: 225,
+        height: 165,
+        color: "#FFFFFF",
+        borderColor: "#B86B58",
+        textColor: "#5B1322",
+        rotation: 0,
+        dashed: true
+      },
+      {
+        id: "el-entrance",
+        type: "entrance",
+        label: "INGRESO AL SALÓN",
+        sublabel: "",
+        icon: "🚪",
+        x: 285,
+        y: 532,
+        width: 185,
+        height: 40,
+        color: "#FFFFFF",
+        borderColor: "#B86B58",
+        textColor: "#5E464A",
+        rotation: 0,
+        dashed: false
+      }
+    ],
+    strokes: []
+  },
 
   tasks: [],
 

@@ -292,6 +292,14 @@ const normalizeWeddingData = (raw) => {
     guestbook: normalizedGuestbook,
     timeline: normalizedTimeline,
     honeymoon: mergedHoneymoon,
+    salonLayout: {
+      elements: Array.isArray(raw.salonLayout?.elements)
+        ? raw.salonLayout.elements
+        : initialWeddingData.salonLayout.elements,
+      strokes: Array.isArray(raw.salonLayout?.strokes)
+        ? raw.salonLayout.strokes
+        : [],
+    },
   };
 };
 
@@ -854,29 +862,58 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  const autoArrangeTables = () => {
+  const autoArrangeTables = (canvasWidth = 760, canvasHeight = 560) => {
     setData(prev => {
       const tables = prev.tables || [];
       if (tables.length === 0) return prev;
 
-      const centerX = 380;
-      const centerY = 240;
-      const radius = 190;
+      const safeW = Math.max(460, Number(canvasWidth) || 760);
+      const safeH = Math.max(460, Number(canvasHeight) || 560);
+      const centerX = safeW / 2;
 
-      const updated = tables.map((t, idx) => {
-        if (t.shape === 'presidential' || t.id.includes('novios')) {
-          return { ...t, x: 340, y: 40 };
+      const nonPresidentials = tables.filter(
+        item => item.shape !== 'presidential' && !String(item.id || '').includes('novios')
+      );
+
+      // Puntos ordenados alrededor de la pista central (izquierda, derecha y abajo)
+      const slots = [
+        { x: Math.round(safeW * 0.14), y: 155 },
+        { x: Math.round(safeW * 0.78), y: 155 },
+        { x: Math.round(safeW * 0.14), y: 310 },
+        { x: Math.round(safeW * 0.78), y: 310 },
+        { x: Math.round(safeW * 0.25), y: 445 },
+        { x: Math.round(safeW * 0.65), y: 445 },
+        { x: Math.round(safeW * 0.45), y: 455 },
+        { x: Math.round(safeW * 0.08), y: 440 },
+        { x: Math.round(safeW * 0.84), y: 440 },
+      ];
+
+      const updated = tables.map((t) => {
+        if (t.shape === 'presidential' || String(t.id || '').includes('novios')) {
+          return {
+            ...t,
+            x: Math.max(24, Math.round(centerX - 88)),
+            y: 66
+          };
         }
-        const nonPresidentials = tables.filter(item => item.shape !== 'presidential' && !item.id.includes('novios'));
         const pIndex = nonPresidentials.findIndex(item => item.id === t.id);
-        const totalP = Math.max(1, nonPresidentials.length);
-        const angle = (pIndex / totalP) * 2 * Math.PI - Math.PI / 2;
-        const x = Math.round(centerX + radius * Math.cos(angle) - 50);
-        const y = Math.round(centerY + (radius * 0.65) * Math.sin(angle) - 20);
+        let targetX;
+        let targetY;
+        if (pIndex < slots.length) {
+          targetX = slots[pIndex].x - 50;
+          targetY = slots[pIndex].y;
+        } else {
+          const extraIdx = pIndex - slots.length;
+          const col = extraIdx % 4;
+          const row = Math.floor(extraIdx / 4);
+          targetX = 50 + col * Math.round((safeW - 180) / 3);
+          targetY = 160 + (row % 3) * 145;
+        }
+
         return {
           ...t,
-          x: Math.max(30, Math.min(680, x)),
-          y: Math.max(30, Math.min(420, y))
+          x: Math.max(24, Math.min(safeW - 140, Math.round(targetX))),
+          y: Math.max(66, Math.min(safeH - 125, Math.round(targetY)))
         };
       });
 
@@ -888,13 +925,124 @@ export const WeddingProvider = ({ children }) => {
     const newTable = {
       ...table,
       id: `t_${Date.now()}`,
-      x: table.x || 300,
-      y: table.y || 200,
+      x: table.x || 120,
+      y: table.y || 170,
       shape: table.shape || 'round',
       capacity: Number(table.capacity) || 10,
-      color: '#8A1F38'
+      color: table.color || '#6E1428'
     };
     setData(prev => ({ ...prev, tables: [...prev.tables, newTable] }));
+  };
+
+  // --- DISEÑADOR DE SALÓN 2D (ELEMENTOS MOVIBLES & TRAZOS ESTILO PAINT) ---
+  const addSalonElement = (element) => {
+    const newEl = {
+      id: `el_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: element.type || 'custom',
+      label: element.label || 'NUEVA SECCIÓN',
+      sublabel: element.sublabel || '',
+      icon: element.icon || '📍',
+      x: Number.isFinite(Number(element.x)) ? Number(element.x) : 140,
+      y: Number.isFinite(Number(element.y)) ? Number(element.y) : 140,
+      width: Number(element.width) || 160,
+      height: Number(element.height) || 64,
+      color: element.color || '#FAF5EE',
+      borderColor: element.borderColor || '#B86B58',
+      textColor: element.textColor || '#5B1322',
+      rotation: Number(element.rotation) || 0,
+      dashed: Boolean(element.dashed),
+    };
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: [...(prev.salonLayout?.elements || initialWeddingData.salonLayout.elements), newEl],
+        strokes: prev.salonLayout?.strokes || [],
+      },
+    }));
+    return newEl;
+  };
+
+  const updateSalonElement = (elementId, updates) => {
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: (prev.salonLayout?.elements || initialWeddingData.salonLayout.elements).map((el) =>
+          el.id === elementId ? { ...el, ...updates } : el
+        ),
+        strokes: prev.salonLayout?.strokes || [],
+      },
+    }));
+  };
+
+  const deleteSalonElement = (elementId) => {
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: (prev.salonLayout?.elements || initialWeddingData.salonLayout.elements).filter(
+          (el) => el.id !== elementId
+        ),
+        strokes: prev.salonLayout?.strokes || [],
+      },
+    }));
+  };
+
+  const addSalonStroke = (stroke) => {
+    const newStroke = {
+      ...stroke,
+      id: stroke.id || `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
+        strokes: [...(prev.salonLayout?.strokes || []), newStroke],
+      },
+    }));
+    return newStroke;
+  };
+
+  const removeSalonStroke = (strokeId) => {
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
+        strokes: (prev.salonLayout?.strokes || []).filter((st) => st.id !== strokeId),
+      },
+    }));
+  };
+
+  const undoSalonStroke = () => {
+    setData((prev) => {
+      const strokes = prev.salonLayout?.strokes || [];
+      if (strokes.length === 0) return prev;
+      return {
+        ...prev,
+        salonLayout: {
+          elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
+          strokes: strokes.slice(0, -1),
+        },
+      };
+    });
+  };
+
+  const clearSalonStrokes = () => {
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
+        strokes: [],
+      },
+    }));
+  };
+
+  const resetSalonLayout = () => {
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: initialWeddingData.salonLayout.elements.map((el) => ({ ...el })),
+        strokes: [],
+      },
+    }));
   };
 
   // --- GESTOR DE MENÚ & CATERING ---
@@ -1436,6 +1584,14 @@ export const WeddingProvider = ({ children }) => {
       addTable,
       emptyTable,
       autoArrangeTables,
+      addSalonElement,
+      updateSalonElement,
+      deleteSalonElement,
+      addSalonStroke,
+      removeSalonStroke,
+      undoSalonStroke,
+      clearSalonStrokes,
+      resetSalonLayout,
       updateCatering,
       addMenuItem,
       updateMenuItem,

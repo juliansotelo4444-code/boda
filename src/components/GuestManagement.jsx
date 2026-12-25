@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Users,
   Plus,
@@ -14,13 +14,7 @@ import {
   QrCode,
   Calendar,
   LayoutGrid,
-  Sparkles,
   AlertCircle,
-  UserCheck,
-  UserX,
-  HelpCircle,
-  CornerDownRight,
-  ArrowRightLeft,
   X,
   Compass,
   Link2,
@@ -30,6 +24,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { exportGuestsToCsv } from '../utils/exportCsv';
 import { QrPassModal } from './QrPassModal';
+import { SalonFloorplanEditor } from './SalonFloorplanEditor';
 import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const GuestManagement = () => {
@@ -39,7 +34,6 @@ export const GuestManagement = () => {
     updateGuest,
     deleteGuest,
     assignGuestToTable,
-    updateTablePosition,
     updateTable,
     deleteTable,
     addTable,
@@ -78,14 +72,32 @@ export const GuestManagement = () => {
     }
   });
 
-  // Mesa seleccionada en Plano Floorplan
+  // Mesa seleccionada al abrir el Plano del Salón
   const [selectedTableId, setSelectedTableId] = useState(null);
   const [tableCapacityError, setTableCapacityError] = useState(null);
 
-  // Arrastre con Pointer Events para soporte táctil y mouse fluido
-  const [draggingTableId, setDraggingTableId] = useState(null);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const canvasRef = useRef(null);
+  const getTableNodeDimensions = (shape) => {
+    if (shape === 'presidential') return { w: 176, h: 82 };
+    if (shape === 'rectangular') return { w: 146, h: 86 };
+    if (shape === 'square') return { w: 102, h: 102 };
+    return { w: 108, h: 108 };
+  };
+
+  const getSafeTableCoords = (table, idx, boundsW = 780, boundsH = 620) => {
+    const { w, h } = getTableNodeDimensions(table.shape);
+    const defaultX = table.shape === 'presidential'
+      ? Math.round((boundsW - w) / 2)
+      : 48 + ((idx % 3) * Math.max(130, Math.round((boundsW - w - 96) / 2)));
+    const defaultY = table.shape === 'presidential'
+      ? 68
+      : 165 + Math.floor(idx / 3) * 145;
+    const rawX = Number.isFinite(Number(table.x)) ? Number(table.x) : defaultX;
+    const rawY = Number.isFinite(Number(table.y)) ? Number(table.y) : defaultY;
+    return {
+      x: Math.max(16, Math.min(Math.max(16, boundsW - w - 16), rawX)),
+      y: Math.max(16, Math.min(Math.max(16, boundsH - h - 16), rawY)),
+    };
+  };
 
   // Formulario nuevo invitado
   const [newGuestForm, setNewGuestForm] = useState({
@@ -292,46 +304,6 @@ export const GuestManagement = () => {
     });
   }, [guestsList, searchTerm, statusFilter, eventFilter, menuFilter, tableFilter, tablesList]);
 
-  // Manejo de puntero para arrastre de mesas en Canvas
-  const handlePointerDownTable = (e, table) => {
-    e.stopPropagation();
-    setSelectedTableId(table.id);
-    setDraggingTableId(table.id);
-    
-    if (e.target.setPointerCapture) {
-      e.target.setPointerCapture(e.pointerId);
-    }
-
-    const canvasRect = canvasRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
-    setDragOffset({
-      x: e.clientX - canvasRect.left - (table.x || 100),
-      y: e.clientY - canvasRect.top - (table.y || 100)
-    });
-  };
-
-  const handlePointerMoveCanvas = (e) => {
-    if (!draggingTableId || !canvasRef.current) return;
-    const canvasRect = canvasRef.current.getBoundingClientRect();
-    const rawX = e.clientX - canvasRect.left - dragOffset.x;
-    const rawY = e.clientY - canvasRect.top - dragOffset.y;
-
-    const newX = Math.max(20, Math.min(canvasRect.width - 130, rawX));
-    const newY = Math.max(20, Math.min(canvasRect.height - 130, rawY));
-
-    updateTablePosition(draggingTableId, Math.round(newX), Math.round(newY));
-  };
-
-  const handlePointerUpCanvas = (e) => {
-    if (draggingTableId) {
-      if (e?.target?.releasePointerCapture && e.pointerId) {
-        try {
-          e.target.releasePointerCapture(e.pointerId);
-        } catch (_) {}
-      }
-      setDraggingTableId(null);
-    }
-  };
-
   // Manejador de cambio de capacidad rápida
   const handleTableCapacityChange = (tableId, newCapacity) => {
     if (newCapacity < 1) return;
@@ -497,9 +469,8 @@ export const GuestManagement = () => {
     toast.success(`Exportados ${filteredGuests.length} registros a CSV / Excel`);
   };
 
-  // Mesa seleccionada en Canvas
-  const selectedTable = tablesList.find((t) => t.id === selectedTableId);
-  const seatedGuestsSelected = selectedTable ? (tableOccupancyMap[selectedTable.id]?.guests || []) : [];
+  const salonElements = data.salonLayout?.elements || [];
+  const salonStrokes = data.salonLayout?.strokes || [];
 
   return (
     <div className="guests-module-container animate-fade-in">
@@ -721,18 +692,175 @@ export const GuestManagement = () => {
             )}
           </div>
 
+          {/* VISTA RÁPIDA INTERACTIVA DEL SALÓN */}
+          <div className="salon-preview-card card-luxury">
+            <div className="salon-preview-head">
+              <div>
+                <span className="module-kicker" style={{ marginBottom: '0.15rem' }}>MAPA DEL SALÓN EN VIVO</span>
+                <h3 className="font-serif unassigned-title">Salón &amp; Ubicación de Mesas ({tablesList.length})</h3>
+                <p className="unassigned-subtitle">
+                  Tocá cualquier mesa para ver sus comensales o abrí el Plano 2D para arrastrar y acomodar cada mesa en el salón.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-outline-subtle btn-sm"
+                  onClick={() => {
+                    autoArrangeTables(760, 560);
+                    toast.success('Mesas organizadas simétricamente en el salón');
+                  }}
+                >
+                  <Compass size={14} /> Auto-alinear
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  onClick={() => setActiveSubTab('floor')}
+                >
+                  <Move size={14} /> Abrir Plano del Salón 2D
+                </button>
+              </div>
+            </div>
+
+            {tablesList.length === 0 ? (
+              <div className="salon-preview-empty">
+                <span>Aún no hay mesas en el salón.</span>
+                <button type="button" className="btn-secondary btn-sm" onClick={openCreateTableModal}>
+                  <Plus size={14} /> Crear Primera Mesa
+                </button>
+              </div>
+            ) : (
+              <div className="salon-mini-map" role="region" aria-label="Vista previa del salón">
+                {/* TRAZOS DIBUJADOS EN EL SALÓN */}
+                {salonStrokes.length > 0 && (
+                  <svg
+                    viewBox="0 0 780 620"
+                    preserveAspectRatio="none"
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}
+                  >
+                    {salonStrokes.map((st) => {
+                      if (st.tool === 'pen') {
+                        const pts = (st.points || []).map((p) => `${p.x},${p.y}`).join(' ');
+                        return <polyline key={st.id} points={pts} fill="none" stroke={st.color || '#5B1322'} strokeWidth={st.width || 4} strokeLinecap="round" strokeLinejoin="round" />;
+                      }
+                      if (st.tool === 'line') {
+                        return <line key={st.id} x1={st.x1} y1={st.y1} x2={st.x2} y2={st.y2} stroke={st.color || '#5B1322'} strokeWidth={st.width || 4} strokeLinecap="round" />;
+                      }
+                      if (st.tool === 'rect') {
+                        return (
+                          <rect
+                            key={st.id}
+                            x={Math.min(st.x1, st.x2)}
+                            y={Math.min(st.y1, st.y2)}
+                            width={Math.abs(st.x2 - st.x1)}
+                            height={Math.abs(st.y2 - st.y1)}
+                            rx={8}
+                            fill={st.color || '#5B1322'}
+                            fillOpacity={0.08}
+                            stroke={st.color || '#5B1322'}
+                            strokeWidth={st.width || 4}
+                          />
+                        );
+                      }
+                      if (st.tool === 'circle') {
+                        return (
+                          <ellipse
+                            key={st.id}
+                            cx={(st.x1 + st.x2) / 2}
+                            cy={(st.y1 + st.y2) / 2}
+                            rx={Math.abs(st.x2 - st.x1) / 2}
+                            ry={Math.abs(st.y2 - st.y1) / 2}
+                            fill={st.color || '#5B1322'}
+                            fillOpacity={0.08}
+                            stroke={st.color || '#5B1322'}
+                            strokeWidth={st.width || 4}
+                          />
+                        );
+                      }
+                      return null;
+                    })}
+                  </svg>
+                )}
+
+                {/* SECCIONES DEL SALÓN EN VIVO (CABINA DJ, PISTA, BARRA, PERSONALIZADAS) */}
+                {salonElements.map((el) => {
+                  const leftPct = Math.max(2, Math.min(92, ((Number(el.x) || 20) / 780) * 100));
+                  const topPct = Math.max(2, Math.min(90, ((Number(el.y) || 20) / 620) * 100));
+                  const widthPct = Math.max(10, Math.min(48, ((Number(el.width) || 160) / 780) * 100));
+                  const heightPct = Math.max(8, Math.min(46, ((Number(el.height) || 48) / 620) * 100));
+                  return (
+                    <div
+                      key={`mini-el-${el.id}`}
+                      className="salon-mini-element"
+                      style={{
+                        left: `${leftPct}%`,
+                        top: `${topPct}%`,
+                        width: `${widthPct}%`,
+                        height: `${heightPct}%`,
+                        backgroundColor: el.color || '#FAF5EE',
+                        borderColor: el.borderColor || '#B86B58',
+                        borderStyle: el.dashed ? 'dashed' : 'solid',
+                        color: el.textColor || '#5B1322',
+                        transform: `rotate(${Number(el.rotation) || 0}deg)`,
+                      }}
+                    >
+                      <span>{el.icon} {el.label}</span>
+                    </div>
+                  );
+                })}
+
+                {tablesList.map((table, idx) => {
+                  const occ = tableOccupancyMap[table.id]?.totalSeated || 0;
+                  const cap = table.capacity || 10;
+                  const safePos = getSafeTableCoords(table, idx, 780, 620);
+                  const leftPct = Math.max(8, Math.min(88, (safePos.x / 780) * 100));
+                  const topPct = Math.max(14, Math.min(84, (safePos.y / 620) * 100));
+                  const isFull = occ >= cap;
+                  return (
+                    <button
+                      key={`mini-${table.id}`}
+                      type="button"
+                      className={`salon-mini-table ${table.shape || 'round'} ${isFull ? 'full' : ''}`}
+                      style={{
+                        left: `${leftPct}%`,
+                        top: `${topPct}%`,
+                        borderColor: table.color || 'var(--burgundy-700)',
+                      }}
+                      title={`${table.name} (${occ}/${cap} pax) — Clic para editar en Plano 2D`}
+                      onClick={() => {
+                        setSelectedTableId(table.id);
+                        setActiveSubTab('floor');
+                      }}
+                    >
+                      <span className="salon-mini-table-name">{table.name}</span>
+                      <span className="salon-mini-table-pax">{occ}/{cap} pax</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {/* GRID DE MESAS DEL SALÓN */}
           <div className="tables-header-row">
             <div>
               <h3 className="font-serif tables-section-title">Distribución de Mesas ({tablesList.length})</h3>
               <p className="tables-section-desc">Gestiona los comensales sentados, mueve invitados o edita las capacidades máximas.</p>
             </div>
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => setActiveSubTab('floor')}
+              >
+                <Move size={14} /> Ver Plano del Salón
+              </button>
               <button 
                 type="button" 
                 className="btn-outline-subtle btn-sm"
                 onClick={() => {
-                  autoArrangeTables();
+                  autoArrangeTables(760, 560);
                   toast.success('Mesas reorganizadas simétricamente en el salón');
                 }}
                 title="Alinear mesas automáticamente en el plano"
@@ -977,268 +1105,28 @@ export const GuestManagement = () => {
       )}
 
       {/* ============================================================== */}
-      {/* VISTA 2: PLANO INTERACTIVO 2D (POINTER EVENTS & CANVAS MEJORADO) */}
+      {/* VISTA 2: DISEÑADOR DE SALÓN 2D ESTILO PAINT (TODO MOVIBLE) */}
       {/* ============================================================== */}
       {activeSubTab === 'floor' && (
-        <div className="floorplan-layout">
-          <div className="floorplan-main">
-            <div className="floorplan-toolbar">
-              <span className="floorplan-hint">
-                💡 <strong>Salón {meta.party.parts.shortDate} ({meta.party.venue}):</strong> Arrastra cualquier mesa con mouse o pantalla táctil para diagramar los espacios o selecciónala para editarla.
-              </span>
-              <div style={{ display: 'flex', gap: '0.6rem' }}>
-                <button
-                  type="button"
-                  className="btn-outline-subtle btn-sm"
-                  onClick={() => {
-                    autoArrangeTables();
-                    toast.success('Mesas alineadas simétricamente en el salón');
-                  }}
-                >
-                  <Compass size={13} /> Centrar Mesas
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={openCreateTableModal}
-                >
-                  <Plus size={13} /> Añadir Mesa
-                </button>
-              </div>
-            </div>
-
-            {/* CANVAS INTERACTIVO CON POINTER CAPTURE */}
-            <div
-              className="floor-canvas"
-              ref={canvasRef}
-              onPointerMove={handlePointerMoveCanvas}
-              onPointerUp={handlePointerUpCanvas}
-              onPointerCancel={handlePointerUpCanvas}
-              style={{ touchAction: 'none' }}
-            >
-              {/* ESCENARIO / CABINA DJ */}
-              <div className="dj-booth-marker">
-                <span>🎧 ESCENARIO &amp; CABINA DJ</span>
-              </div>
-
-              {/* PISTA DE BAILE CENTRAL */}
-              <div className="dance-floor-marker">
-                <span className="dance-title">✨ PISTA DE BAILE ✨</span>
-                <span className="dance-sub font-display">
-                  <em>{data.couple?.bride || 'Yanet'} &amp; {data.couple?.groom || 'Julián'}</em>
-                </span>
-              </div>
-
-              {/* MESAS RENDERIZADAS */}
-              {tablesList.map((table) => {
-                const isSelected = selectedTableId === table.id;
-                const occ = tableOccupancyMap[table.id]?.totalSeated || 0;
-                const isFull = occ >= table.capacity;
-
-                return (
-                  <div
-                    key={table.id}
-                    className={`table-visual-node ${table.shape || 'round'} ${isSelected ? 'selected' : ''} ${isFull ? 'full' : ''}`}
-                    style={{
-                      transform: `translate(${table.x || 100}px, ${table.y || 100}px)`,
-                      borderColor: table.color || 'var(--burgundy-700)'
-                    }}
-                    onPointerDown={(e) => handlePointerDownTable(e, table)}
-                  >
-                    <div className="table-center-content">
-                      <span className="table-visual-name">{table.name}</span>
-                      <span className="table-visual-capacity">
-                        {occ} / {table.capacity} pax
-                      </span>
-                    </div>
-
-                    <div className="chairs-indicator">
-                      {Array.from({ length: Math.min(table.capacity, 12) }).map((_, idx) => (
-                        <span
-                          key={idx}
-                          className={`chair-dot ${idx < occ ? 'occupied' : 'empty'}`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* PANEL LATERAL DE MESA SELECCIONADA EN PLANO */}
-          <div className="floorplan-sidebar card-luxury">
-            {selectedTable ? (
-              <div className="table-details-panel">
-                <div className="panel-title-wrap">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                    <span className="badge-burgundy badge">
-                      {selectedTable.shape?.toUpperCase() || 'REDONDA'}
-                    </span>
-                    <div style={{ display: 'flex', gap: '0.4rem' }}>
-                      <button
-                        type="button"
-                        className="btn-icon-subtle"
-                        title="Editar detalles completos"
-                        onClick={() => openEditTableModal(selectedTable)}
-                      >
-                        <Edit2 size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-icon-subtle danger"
-                        title="Eliminar mesa"
-                        onClick={() => {
-                          if (window.confirm(`¿Eliminar la mesa "${selectedTable.name}"? Los comensales pasarán a estar sin mesa.`)) {
-                            deleteTable(selectedTable.id);
-                            setSelectedTableId(null);
-                            toast.info('Mesa eliminada del salón');
-                          }
-                        }}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '0.8rem' }}>
-                    <label className="field-micro-label">NOMBRE DE LA MESA:</label>
-                    <input
-                      type="text"
-                      className="input-luxury"
-                      value={selectedTable.name}
-                      onChange={(e) => updateTable(selectedTable.id, { name: e.target.value })}
-                      style={{ fontSize: '0.96rem', fontWeight: 700, padding: '0.45rem 0.65rem', color: 'var(--burgundy-800)' }}
-                    />
-                  </div>
-
-                  {/* CONTROL DE CAPACIDAD (+ / -) */}
-                  <div className="capacity-control-box">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <span className="capacity-label-bold">CAPACIDAD MÁXIMA</span>
-                        <span className="capacity-seated-hint">
-                          Sentados: <strong>{tableOccupancyMap[selectedTable.id]?.totalSeated || 0} pax</strong>
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <button
-                          type="button"
-                          className="btn-step-count"
-                          onClick={() => handleTableCapacityChange(selectedTable.id, (selectedTable.capacity || 10) - 1)}
-                        >
-                          -
-                        </button>
-                        <input
-                          type="number"
-                          className="input-step-count"
-                          value={selectedTable.capacity || 10}
-                          onChange={(e) => handleTableCapacityChange(selectedTable.id, Number(e.target.value))}
-                          min="1"
-                          max="35"
-                        />
-                        <button
-                          type="button"
-                          className="btn-step-count"
-                          onClick={() => handleTableCapacityChange(selectedTable.id, (selectedTable.capacity || 10) + 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-
-                    {tableCapacityError && (
-                      <div className="capacity-error-callout">
-                        ⚠️ {tableCapacityError}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* LISTA DE COMENSALES EN LA MESA */}
-                <div className="seated-guests-list">
-                  <span className="section-label">Invitados sentados en esta mesa:</span>
-                  {seatedGuestsSelected.length === 0 ? (
-                    <p className="no-seated-notice">No hay comensales ubicados aún.</p>
-                  ) : (
-                    seatedGuestsSelected.map((guest) => {
-                      const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
-                      return (
-                        <div key={guest.id} className="seated-guest-row">
-                          <div className="guest-row-info">
-                            <strong>{guest.name}</strong>
-                            {members.length > 0 && (
-                              <div className="seated-members-line">{members.join(' · ')}</div>
-                            )}
-                            {guest.companions > 0 && <span className="comp-tag">+{guest.companions} </span>}
-                            <span className="guest-menu-tag">🍴 {guest.menu}</span>
-                          </div>
-                          <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                            <button
-                              type="button"
-                              className="btn-icon-subtle"
-                              title="Ver Pase QR"
-                              onClick={() => setQrGuest(guest)}
-                            >
-                              <QrCode size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-icon-subtle"
-                              title="Editar invitado"
-                              onClick={() => openEditGuestModal(guest)}
-                            >
-                              <Edit2 size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-icon-subtle danger"
-                              title="Quitar de esta mesa"
-                              onClick={() => handleAssignGuest(guest.id, null)}
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* ASIGNAR OTRO INVITADO A ESTA MESA */}
-                <div className="assign-more-wrap">
-                  <span className="section-label">Asignar otro invitado aquí:</span>
-                  <select
-                    className="select-custom"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        handleAssignGuest(e.target.value, selectedTable.id);
-                        e.target.value = '';
-                      }
-                    }}
-                    defaultValue=""
-                  >
-                    <option value="" disabled>Seleccionar invitado...</option>
-                    {guestsList
-                      .filter((g) => g.tableId !== selectedTable.id)
-                      .map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.name} ({1 + (Number(g.companions) || 0)} pax) • {g.tableId ? `Mover de ${tablesList.find((t) => t.id === g.tableId)?.name || 'otra'}` : 'Sin mesa'}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-            ) : (
-              <div className="no-table-selected">
-                <div className="select-table-icon">🪑</div>
-                <h4>Ninguna mesa seleccionada</h4>
-                <p>Haz clic en cualquiera de las mesas del plano para editar su capacidad, forma y comensales en vivo.</p>
-              </div>
-            )}
-          </div>
-        </div>
+        <SalonFloorplanEditor
+          tablesList={tablesList}
+          guestsList={guestsList}
+          unassignedGuests={unassignedGuests}
+          tableOccupancyMap={tableOccupancyMap}
+          totalSeatedPeople={totalSeatedPeople}
+          totalCapacitySalon={totalCapacitySalon}
+          initialSelectedTableId={selectedTableId}
+          venueLabel={`${meta.party.parts.shortDate} · ${meta.party.venue}`}
+          brideName={brideName}
+          groomName={groomName}
+          onAssignGuest={handleAssignGuest}
+          onOpenCreateTableModal={openCreateTableModal}
+          onOpenEditTableModal={openEditTableModal}
+          onOpenEditGuestModal={openEditGuestModal}
+          onOpenQrGuest={setQrGuest}
+          onTableCapacityChange={handleTableCapacityChange}
+          tableCapacityError={tableCapacityError}
+        />
       )}
 
       {/* ============================================================== */}
@@ -2719,11 +2607,225 @@ export const GuestManagement = () => {
           margin-bottom: 1.5rem;
         }
 
+        /* VISTA RÁPIDA INTERACTIVA DEL SALÓN (EN ORGANIZADOR DE MESAS) */
+        .salon-preview-card {
+          padding: 1.45rem 1.65rem;
+          background: linear-gradient(180deg, #FFFFFF 0%, #FAF5EE 100%);
+          border: 1px solid var(--border-gold-subtle);
+        }
+
+        .salon-preview-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-bottom: 1.15rem;
+        }
+
+        .salon-preview-empty {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.85rem;
+          padding: 2rem 1rem;
+          background: #FAF8F5;
+          border: 1px dashed var(--border-gold);
+          border-radius: var(--radius-md);
+          color: var(--text-secondary);
+          font-size: 0.88rem;
+          flex-wrap: wrap;
+        }
+
+        .salon-mini-map {
+          position: relative;
+          width: 100%;
+          height: 300px;
+          background: #FAF7F2;
+          background-image:
+            radial-gradient(rgba(184, 107, 88, 0.22) 1px, transparent 1px);
+          background-size: 20px 20px;
+          border: 1px solid var(--border-gold);
+          border-radius: var(--radius-md);
+          overflow: hidden;
+        }
+
+        .salon-mini-stage {
+          position: absolute;
+          top: 10px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: var(--burgundy-900);
+          color: var(--champagne-100);
+          font-size: 0.65rem;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          padding: 0.25rem 0.9rem;
+          border-radius: 999px;
+          border: 1px solid var(--gold-500);
+          z-index: 2;
+          white-space: nowrap;
+        }
+
+        .salon-mini-zone {
+          position: absolute;
+          top: 10px;
+          font-size: 0.62rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          color: var(--burgundy-800);
+          background: rgba(255, 255, 255, 0.88);
+          border: 1px solid var(--border-gold-subtle);
+          padding: 0.2rem 0.55rem;
+          border-radius: 999px;
+          z-index: 2;
+        }
+        .salon-mini-zone.left { left: 12px; }
+        .salon-mini-zone.right { right: 12px; }
+
+        .salon-mini-dancefloor {
+          position: absolute;
+          top: 52%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 170px;
+          height: 92px;
+          background: rgba(255, 255, 255, 0.72);
+          border: 1.5px dashed var(--gold-500);
+          border-radius: 14px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .salon-mini-dancefloor span {
+          font-size: 0.63rem;
+          font-weight: 700;
+          letter-spacing: 0.12em;
+          color: var(--burgundy-800);
+        }
+
+        .salon-mini-dancefloor small {
+          font-family: var(--font-display);
+          font-style: italic;
+          font-size: 0.95rem;
+          color: var(--gold-700);
+        }
+
+        .salon-mini-entrance {
+          position: absolute;
+          bottom: 8px;
+          left: 50%;
+          transform: translateX(-50%);
+          font-size: 0.62rem;
+          font-weight: 700;
+          letter-spacing: 0.12em;
+          color: var(--text-muted);
+          background: rgba(255, 255, 255, 0.9);
+          border: 1px solid var(--border-gold-subtle);
+          padding: 0.16rem 0.7rem;
+          border-radius: 999px;
+          z-index: 2;
+          white-space: nowrap;
+        }
+
+        .salon-mini-table {
+          position: absolute;
+          transform: translate(-50%, -50%);
+          background: #FFFFFF;
+          border: 2.5px solid var(--burgundy-700);
+          box-shadow: 0 4px 12px rgba(91, 19, 34, 0.12);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 0.3rem 0.5rem;
+          z-index: 10;
+          cursor: pointer;
+          transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .salon-mini-table:hover {
+          transform: translate(-50%, -50%) scale(1.06);
+          box-shadow: 0 8px 20px rgba(91, 19, 34, 0.22);
+          z-index: 20;
+        }
+
+        .salon-mini-table.round {
+          width: 78px;
+          height: 78px;
+          border-radius: 50%;
+        }
+
+        .salon-mini-table.square {
+          width: 76px;
+          height: 76px;
+          border-radius: 12px;
+        }
+
+        .salon-mini-table.rectangular {
+          min-width: 108px;
+          height: 58px;
+          border-radius: 12px;
+        }
+
+        .salon-mini-table.presidential {
+          min-width: 145px;
+          height: 52px;
+          border-radius: 999px;
+          background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F2 100%);
+        }
+
+        .salon-mini-table.full {
+          background: var(--burgundy-50);
+        }
+
+        .salon-mini-table-name {
+          font-size: 0.67rem;
+          font-weight: 700;
+          color: var(--burgundy-900);
+          line-height: 1.15;
+          max-width: 120px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .salon-mini-table-pax {
+          font-size: 0.62rem;
+          font-weight: 600;
+          color: var(--gold-700);
+          margin-top: 0.1rem;
+        }
+
+        .salon-mini-element {
+          position: absolute;
+          border-width: 1.5px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 0.15rem 0.35rem;
+          font-size: 0.58rem;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          pointer-events: none;
+          z-index: 4;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
         /* VISTA 2: FLOORPLAN 2D */
         .floorplan-layout {
           display: grid;
-          grid-template-columns: 1fr 340px;
-          gap: 1.5rem;
+          grid-template-columns: minmax(0, 1fr) 310px;
+          gap: 1.2rem;
           align-items: start;
         }
 
@@ -2731,7 +2833,7 @@ export const GuestManagement = () => {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 0.8rem 1.2rem;
+          padding: 0.85rem 1.2rem;
           background: #FFF;
           border: 1px solid var(--border-gold-subtle);
           border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -2746,44 +2848,61 @@ export const GuestManagement = () => {
 
         .floor-canvas {
           position: relative;
+          width: 100%;
           height: 600px;
-          background: #FAF8F5;
-          background-image: 
-            radial-gradient(#E5D5C8 1px, transparent 1px),
-            radial-gradient(#E5D5C8 1px, #FAF8F5 1px);
+          background: #FAF7F2;
+          background-image:
+            radial-gradient(rgba(184, 107, 88, 0.25) 1px, transparent 1px);
           background-size: 24px 24px;
-          background-position: 0 0, 12px 12px;
           border: 1px solid var(--border-gold-subtle);
           border-top: none;
-          border-radius: 0 0 var(--radius-md) var(--radius-md);
           overflow: hidden;
-          cursor: crosshair;
+          cursor: default;
         }
+
+        .salon-corner-marker {
+          position: absolute;
+          top: 14px;
+          font-size: 0.66rem;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          color: var(--burgundy-800);
+          background: rgba(255, 255, 255, 0.9);
+          border: 1px solid var(--border-gold-subtle);
+          padding: 0.28rem 0.72rem;
+          border-radius: var(--radius-pill);
+          pointer-events: none;
+          z-index: 2;
+        }
+        .salon-corner-marker.left { left: 16px; }
+        .salon-corner-marker.right { right: 16px; }
 
         .dj-booth-marker {
           position: absolute;
-          top: 15px;
+          top: 14px;
           left: 50%;
           transform: translateX(-50%);
-          background: rgba(38, 7, 14, 0.85);
-          color: var(--champagne-200);
-          font-size: 0.72rem;
+          background: rgba(68, 12, 24, 0.92);
+          color: var(--champagne-100);
+          font-size: 0.7rem;
           font-weight: 700;
-          letter-spacing: 0.15em;
-          padding: 0.35rem 1.2rem;
+          letter-spacing: 0.14em;
+          padding: 0.34rem 1.15rem;
           border-radius: var(--radius-pill);
           border: 1px solid var(--gold-500);
           pointer-events: none;
+          z-index: 2;
+          white-space: nowrap;
         }
 
         .dance-floor-marker {
           position: absolute;
-          top: 50%;
+          top: 52%;
           left: 50%;
           transform: translate(-50%, -50%);
           width: 220px;
-          height: 180px;
-          background: rgba(255, 255, 255, 0.85);
+          height: 165px;
+          background: rgba(255, 255, 255, 0.8);
           border: 2px dashed var(--gold-500);
           border-radius: var(--radius-lg);
           display: flex;
@@ -2791,25 +2910,92 @@ export const GuestManagement = () => {
           align-items: center;
           justify-content: center;
           pointer-events: none;
-          box-shadow: 0 8px 30px rgba(0,0,0,0.04);
+          z-index: 1;
+          box-shadow: 0 8px 30px rgba(91, 19, 34, 0.04);
+        }
+
+        .salon-entrance-marker {
+          position: absolute;
+          bottom: 12px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: rgba(255, 255, 255, 0.92);
+          color: var(--text-secondary);
+          font-size: 0.68rem;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          padding: 0.26rem 0.95rem;
+          border-radius: var(--radius-pill);
+          border: 1px solid var(--border-gold-subtle);
+          pointer-events: none;
+          z-index: 2;
+          white-space: nowrap;
         }
 
         .dance-title {
-          font-size: 0.75rem;
+          font-size: 0.74rem;
           font-weight: 700;
           letter-spacing: 0.15em;
           color: var(--burgundy-800);
         }
 
         .dance-sub {
-          font-size: 1.15rem;
+          font-size: 1.18rem;
           color: var(--gold-700);
           margin-top: 0.2rem;
         }
 
+        .floor-empty-overlay {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 0.8rem;
+          background: rgba(250, 247, 242, 0.75);
+          z-index: 25;
+          text-align: center;
+          color: var(--text-secondary);
+          font-weight: 600;
+        }
+
+        .floorplan-legend-bar {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          padding: 0.65rem 1rem;
+          background: #FFF;
+          border: 1px solid var(--border-gold-subtle);
+          border-top: none;
+          border-radius: 0 0 var(--radius-md) var(--radius-md);
+          font-size: 0.74rem;
+          color: var(--text-secondary);
+        }
+
+        .floorplan-legend-bar span {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+
+        .legend-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          display: inline-block;
+        }
+        .legend-dot.occupied { background: var(--burgundy-700); }
+        .legend-dot.empty { background: #D6C7B8; border: 1px solid rgba(91, 19, 34, 0.2); }
+        .legend-dot.selected { background: #FFF; border: 2.5px solid var(--burgundy-700); }
+
         /* NODO VISUAL DE MESA EN PLANO */
         .table-visual-node {
           position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 10;
           cursor: grab;
           user-select: none;
           display: flex;
@@ -2817,86 +3003,141 @@ export const GuestManagement = () => {
           align-items: center;
           justify-content: center;
           text-align: center;
-          box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+          box-shadow: 0 8px 22px rgba(91, 19, 34, 0.11);
           background: #FFF;
           transition: box-shadow 0.15s ease, border-color 0.15s ease;
         }
         .table-visual-node:active {
           cursor: grabbing;
+          z-index: 60;
         }
 
         .table-visual-node.round {
-          width: 100px;
-          height: 100px;
+          width: 108px;
+          height: 108px;
           border-radius: 50%;
           border: 3px solid var(--burgundy-700);
         }
 
         .table-visual-node.rectangular {
-          width: 140px;
-          height: 85px;
+          width: 146px;
+          height: 86px;
           border-radius: var(--radius-md);
           border: 3px solid var(--burgundy-700);
         }
 
         .table-visual-node.square {
-          width: 95px;
-          height: 95px;
+          width: 102px;
+          height: 102px;
           border-radius: var(--radius-md);
           border: 3px solid var(--burgundy-700);
         }
 
         .table-visual-node.presidential {
-          width: 170px;
-          height: 80px;
+          width: 176px;
+          height: 82px;
           border-radius: var(--radius-pill);
           border: 3px solid var(--gold-500);
-          background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF7 100%);
+          background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F2 100%);
         }
 
         .table-visual-node.selected {
-          box-shadow: 0 0 0 4px rgba(110, 20, 40, 0.25), 0 8px 24px rgba(0,0,0,0.15);
-          border-color: var(--burgundy-700);
-          z-index: 50;
+          box-shadow: 0 0 0 4px rgba(91, 19, 34, 0.24), 0 10px 26px rgba(91, 19, 34, 0.18);
+          z-index: 40;
         }
 
         .table-visual-node.full {
-          background: #FFF9FA;
+          background: #FFF7F8;
         }
 
         .table-center-content {
-          padding: 0.2rem;
+          padding: 0.3rem 0.45rem;
+          max-width: 100%;
+          overflow: hidden;
         }
 
         .table-visual-name {
           display: block;
           font-weight: 700;
-          font-size: 0.78rem;
+          font-size: 0.76rem;
           color: var(--burgundy-900);
-          line-height: 1.1;
+          line-height: 1.15;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .table-visual-capacity {
           display: block;
           font-size: 0.68rem;
-          color: var(--text-muted);
+          font-weight: 600;
+          color: var(--gold-700);
           margin-top: 0.15rem;
+        }
+
+        .table-visual-groups {
+          display: inline-block;
+          font-size: 0.62rem;
+          font-weight: 600;
+          color: var(--burgundy-700);
+          background: var(--burgundy-50);
+          padding: 0.05rem 0.4rem;
+          border-radius: 999px;
+          margin-top: 0.18rem;
         }
 
         .chairs-indicator {
           position: absolute;
-          inset: -8px;
+          inset: 0;
           pointer-events: none;
         }
 
         .chair-dot {
           position: absolute;
-          width: 6px;
-          height: 6px;
+          width: 9px;
+          height: 9px;
           border-radius: 50%;
+          border: 1.5px solid #FFFFFF;
+          box-shadow: 0 1px 3px rgba(45, 16, 22, 0.2);
         }
         .chair-dot.occupied { background: var(--burgundy-700); }
-        .chair-dot.empty { background: #CBD5E1; }
+        .chair-dot.empty { background: #D6C7B8; }
+
+        .floor-unassigned-quick {
+          margin-top: 0.4rem;
+        }
+
+        .floor-unassigned-pills {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.35rem;
+          margin-top: 0.4rem;
+        }
+
+        .floor-quick-seat-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.28rem;
+          font-size: 0.74rem;
+          font-weight: 600;
+          color: var(--burgundy-800);
+          background: var(--champagne-100);
+          border: 1px solid rgba(184, 107, 88, 0.35);
+          padding: 0.26rem 0.58rem;
+          border-radius: 999px;
+          cursor: pointer;
+        }
+
+        .floor-quick-seat-btn:hover {
+          background: var(--burgundy-700);
+          color: #FFFFFF;
+          border-color: var(--burgundy-700);
+        }
+
+        .floor-quick-seat-btn small {
+          opacity: 0.8;
+          font-weight: 600;
+        }
 
         /* SIDEBAR PLANO */
         .floorplan-sidebar {
