@@ -159,6 +159,25 @@ export const PublicWeddingWeb = ({
   const [showBankInline, setShowBankInline] = useState(false);
   const [copiedAlias, setCopiedAlias] = useState(false);
 
+  // Estado del sobre a pantalla completa (100dvh fijo bloqueando scroll hasta abrir)
+  const [isEnvelopeOpened, setIsEnvelopeOpened] = useState(Boolean(previewMode || autoOpenAdminLogin));
+  const [isEnvelopeDismissed, setIsEnvelopeDismissed] = useState(Boolean(previewMode || autoOpenAdminLogin));
+
+  useEffect(() => {
+    if (previewMode || isEnvelopeOpened) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [previewMode, isEnvelopeOpened]);
+
   // Modal de acceso privado de los novios
   const [showAdminPinModal, setShowAdminPinModal] = useState(Boolean(autoOpenAdminLogin));
   const [selectedAdminUser, setSelectedAdminUser] = useState('yanet');
@@ -443,12 +462,21 @@ export const PublicWeddingWeb = ({
     toast.success('¡Canción sumada a la pista de baile!');
   };
 
-  // Apertura con música desde la portada del sobre
+  // Apertura con música desde la portada del sobre a pantalla completa
   const handleOpenCoverWithMusic = () => {
     if (musicEnabled) {
       if (audio?.unlockAudio) audio.unlockAudio();
+      if (audio?.playCrackSound) audio.playCrackSound();
       if (audio?.playSlideSound) audio.playSlideSound();
       if (audio?.startMusic) audio.startMusic();
+    }
+    if (!previewMode && !isEnvelopeOpened) {
+      setIsEnvelopeOpened(true);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      window.setTimeout(() => {
+        setIsEnvelopeDismissed(true);
+      }, 880);
+      return;
     }
     const target = document.getElementById('inv-monograma');
     if (target) {
@@ -533,8 +561,57 @@ export const PublicWeddingWeb = ({
 
   return (
     <div className={`inv-page-shell paper-cotton-champagne ${previewMode ? 'inv-preview-embedded' : ''}`}>
-      {/* MINI REPRODUCTOR DISCRETO FLOTANTE */}
-      {musicEnabled && !previewMode && (
+      {/* ============================================================
+          PORTADA SOBRE BORDÓ A PANTALLA COMPLETA (100dvh FIJO)
+         ============================================================ */}
+      {!previewMode && !isEnvelopeDismissed && (
+        <header
+          id="sobre-nupcial"
+          className={`inv-cover-fullscreen-overlay ${isEnvelopeOpened ? 'is-opening' : ''}`}
+          aria-label={`Portada del sobre de boda de ${bride} y ${groom}`}
+        >
+          <div className="inv-cover-fs-flap-host" aria-hidden="true">
+            <div className="inv-cover-fs-flap-shape" />
+          </div>
+
+          <div className="inv-cover-fs-center">
+            <div className="inv-cover-fs-names-wrap">
+              <h1 className="inv-script-names inv-script-names-fs">
+                {bride}
+                <span className="inv-script-amp">&amp;</span>
+                {groom}
+              </h1>
+            </div>
+
+            <div className="inv-cover-fs-bottom-wrap">
+              {guestDisplayName && (
+                <div className="inv-cover-guest-plaque">
+                  <span className="inv-cover-guest-kicker">Invitación especial para</span>
+                  <span className="inv-cover-guest-name">{guestDisplayName}</span>
+                  {guestSeats > 0 && (
+                    <span className="inv-cover-guest-seats">
+                      {guestSeats === 1 ? '1 lugar reservado' : `${guestSeats} lugares reservados`}
+                    </span>
+                  )}
+                </div>
+              )}
+              <p className="inv-cover-date">{coverDateLabel}</p>
+              <button
+                type="button"
+                className="inv-cover-open-btn inv-cover-open-btn-fs"
+                onClick={handleOpenCoverWithMusic}
+              >
+                {musicEnabled && <Play size={13} fill="currentColor" />}
+                <span>{coverButtonLabel}</span>
+                <ChevronDown size={14} />
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* MINI REPRODUCTOR DISCRETO FLOTANTE — SOLO VISIBLE AL ABRIR EL SOBRE */}
+      {musicEnabled && !previewMode && isEnvelopeOpened && (
         <FloatingMusicPlayer
           isPlaying={audio.isPlaying}
           isMuted={audio.isMuted}
@@ -546,44 +623,44 @@ export const PublicWeddingWeb = ({
 
       {/* TARJETÓN EDITORIAL VERTICAL — FIEL AL MODELO */}
       <article className="inv-card-strip" aria-label={`Invitación de boda de ${bride} y ${groom}`}>
-        {/* ============================================================
-            BLOQUE 1: PORTADA SOBRE BORDÓ EN V (CALIGRAFÍA BLANCA)
-           ============================================================ */}
-        <header className="inv-block-burgundy inv-cover-envelope" id="sobre-nupcial">
-          <div className="inv-cover-flap-shadow-host">
-            <div className="inv-cover-flap-wrap">
-              <h1 className="inv-script-names">
-                {bride}
-                <span className="inv-script-amp">&amp;</span>
-                {groom}
-              </h1>
-            </div>
-          </div>
-
-          <div className="inv-cover-flap-shadow-bar">
-            {guestDisplayName && (
-              <div className="inv-cover-guest-plaque">
-                <span className="inv-cover-guest-kicker">Invitación especial para</span>
-                <span className="inv-cover-guest-name">{guestDisplayName}</span>
-                {guestSeats > 0 && (
-                  <span className="inv-cover-guest-seats">
-                    {guestSeats === 1 ? '1 lugar reservado' : `${guestSeats} lugares reservados`}
-                  </span>
-                )}
+        {/* PORTADA INLINE (VISIBLE EN MODO VISTA PREVIA DEL EDITOR) */}
+        {previewMode && (
+          <header className="inv-block-burgundy inv-cover-envelope" id="sobre-nupcial-preview">
+            <div className="inv-cover-flap-shadow-host">
+              <div className="inv-cover-flap-wrap">
+                <h1 className="inv-script-names">
+                  {bride}
+                  <span className="inv-script-amp">&amp;</span>
+                  {groom}
+                </h1>
               </div>
-            )}
-            <p className="inv-cover-date">{coverDateLabel}</p>
-            <button
-              type="button"
-              className="inv-cover-open-btn"
-              onClick={handleOpenCoverWithMusic}
-            >
-              {musicEnabled && <Play size={12} fill="currentColor" />}
-              <span>{coverButtonLabel}</span>
-              <ChevronDown size={13} />
-            </button>
-          </div>
-        </header>
+            </div>
+
+            <div className="inv-cover-flap-shadow-bar">
+              {guestDisplayName && (
+                <div className="inv-cover-guest-plaque">
+                  <span className="inv-cover-guest-kicker">Invitación especial para</span>
+                  <span className="inv-cover-guest-name">{guestDisplayName}</span>
+                  {guestSeats > 0 && (
+                    <span className="inv-cover-guest-seats">
+                      {guestSeats === 1 ? '1 lugar reservado' : `${guestSeats} lugares reservados`}
+                    </span>
+                  )}
+                </div>
+              )}
+              <p className="inv-cover-date">{coverDateLabel}</p>
+              <button
+                type="button"
+                className="inv-cover-open-btn"
+                onClick={handleOpenCoverWithMusic}
+              >
+                {musicEnabled && <Play size={12} fill="currentColor" />}
+                <span>{coverButtonLabel}</span>
+                <ChevronDown size={13} />
+              </button>
+            </div>
+          </header>
+        )}
 
         {/* ============================================================
             BLOQUE 2: MONOGRAMA Y | J + ¡NOS CASAMOS! + RETRATO
