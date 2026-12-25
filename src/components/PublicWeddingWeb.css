@@ -144,6 +144,59 @@
   opacity: 0.92;
 }
 
+.inv-cover-guest-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 22px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: rgba(250, 246, 240, 0.09);
+  border: 1px solid rgba(239, 229, 216, 0.34);
+  max-width: 88%;
+}
+
+.inv-cover-guest-kicker {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E8D5C4;
+  opacity: 0.9;
+}
+
+.inv-cover-guest-name {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.42rem;
+  line-height: 1.15;
+  color: #FAF6F0;
+}
+
+.inv-cover-guest-seats {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #EFE5D8;
+  opacity: 0.84;
+  margin-top: 2px;
+}
+
+.inv-personal-salutation {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.48rem;
+  color: #5B1322;
+  margin: 4px auto 4px auto;
+  line-height: 1.2;
+}
+
 .inv-cover-date {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.78rem;

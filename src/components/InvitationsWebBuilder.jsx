@@ -42,6 +42,8 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
   const [isPublishing, setIsPublishing] = useState(false);
   const [customGuestName, setCustomGuestName] = useState('');
   const [customSeats, setCustomSeats] = useState(2);
+  const [selectedGuestId, setSelectedGuestId] = useState('');
+  const [customPassCode, setCustomPassCode] = useState('');
   const [showQrModal, setShowQrModal] = useState(false);
   const [previewWidth, setPreviewWidth] = useState('mobile'); // 'mobile' (390px) | 'card' (460px)
 
@@ -70,10 +72,34 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
       !couple.avatarUrl.includes('/assets/hero-bg.jpg')
   );
 
+  const guestsList = data.guests || [];
   const shareGuestLabel = customGuestName.trim() || 'Invitado Especial';
-  const shareUrl = customGuestName.trim()
-    ? `${window.location.origin}/?invitado=${encodeURIComponent(customGuestName.trim())}&vista=publica`
-    : `${window.location.origin}/?vista=publica`;
+  const shareUrl = (() => {
+    const params = new URLSearchParams();
+    if (customGuestName.trim()) {
+      params.set('invitado', customGuestName.trim());
+      if (Number(customSeats) > 0) params.set('lugares', String(Number(customSeats)));
+      if (customPassCode) params.set('pase', customPassCode);
+    }
+    params.set('vista', 'publica');
+    return `${window.location.origin}/?${params.toString()}`;
+  })();
+
+  const handleSelectGuestFromList = (guestId) => {
+    setSelectedGuestId(guestId);
+    if (!guestId) {
+      setCustomGuestName('');
+      setCustomSeats(2);
+      setCustomPassCode('');
+      return;
+    }
+    const found = guestsList.find((g) => String(g.id) === String(guestId));
+    if (found) {
+      setCustomGuestName(found.name || '');
+      setCustomSeats(found.maxAllowedSeats ?? (1 + (Number(found.companions) || 0)));
+      setCustomPassCode(found.passCode || '');
+    }
+  };
 
   const previewPassGuest = {
     name: shareGuestLabel,
@@ -81,7 +107,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
     companions: Math.max(0, (Number(customSeats) || 1) - 1),
     attendingCivil: civil.enabled !== false,
     attendingParty: party.enabled !== false,
-    passCode: `YJ-${shareGuestLabel.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'VIP'}7`
+    passCode: customPassCode || `YJ-${shareGuestLabel.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'VIP'}7`
   };
 
   const handleAvatarUpload = async (e) => {
@@ -717,19 +743,44 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
               </div>
 
               <div className="share-box-section">
-                <span className="share-label">💌 Enviar Invitación Personalizada a un Invitado / Familia</span>
+                <span className="share-label">💌 Enviar Invitación Personalizada con el Nombre del Invitado</span>
+
+                {guestsList.length > 0 && (
+                  <div className="form-group">
+                    <label>Elegir de tu lista de invitados ({guestsList.length})</label>
+                    <select
+                      value={selectedGuestId}
+                      onChange={(e) => handleSelectGuestFromList(e.target.value)}
+                    >
+                      <option value="">— Escribir un nombre manualmente —</option>
+                      {guestsList.map((g) => {
+                        const pax = g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0));
+                        return (
+                          <option key={g.id} value={g.id}>
+                            {g.name} ({pax} {pax === 1 ? 'lugar' : 'lugares'})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Nombre del Invitado (aparece en la portada)</label>
+                    <label>Nombre del Invitado (aparece en portada, saludo y cierre)</label>
                     <input
                       type="text"
                       value={customGuestName}
-                      onChange={(e) => setCustomGuestName(e.target.value)}
-                      placeholder="Ej. Familia Rossi (opcional)"
+                      onChange={(e) => {
+                        setSelectedGuestId('');
+                        setCustomPassCode('');
+                        setCustomGuestName(e.target.value);
+                      }}
+                      placeholder="Ej. Familia Rossi / Sofía Gómez"
                     />
                   </div>
                   <div className="form-group">
-                    <label>Lugares en el Pase QR</label>
+                    <label>Lugares Reservados</label>
                     <input
                       type="number"
                       min="1"
@@ -798,6 +849,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
               <PublicWeddingWeb
                 previewMode={true}
                 initialGuestName={customGuestName}
+                initialSeats={customGuestName.trim() ? customSeats : null}
               />
             </div>
           </div>

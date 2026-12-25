@@ -172,12 +172,37 @@ const parseLocalDateParts = (dateStr, fallbackIso) => {
 export const PublicWeddingWeb = ({
   initialGuestName = '',
   initialPassCode = '',
+  initialSeats = null,
   autoOpenAdminLogin = false,
   previewMode = false,
   onAdminAccess
 }) => {
   const { data, addGuest, addSong, voteSong, loginUser, updateCouple } = useWedding();
   const toast = useToast();
+
+  // Resolver invitado personalizado por código QR (?pase=...) o nombre (?invitado=...)
+  const matchedGuestRecord = useMemo(() => {
+    const list = data.guests || [];
+    if (initialPassCode) {
+      const byPass = list.find(
+        (g) =>
+          (g.passCode && g.passCode.toUpperCase() === initialPassCode.toUpperCase()) ||
+          (g.id && String(g.id) === String(initialPassCode))
+      );
+      if (byPass) return byPass;
+    }
+    if (initialGuestName?.trim()) {
+      const target = initialGuestName.trim().toLowerCase();
+      return list.find((g) => (g.name || '').trim().toLowerCase() === target) || null;
+    }
+    return null;
+  }, [data.guests, initialPassCode, initialGuestName]);
+
+  const guestDisplayName = (initialGuestName || matchedGuestRecord?.name || '').trim();
+  const guestSeats =
+    initialSeats && Number(initialSeats) > 0
+      ? Number(initialSeats)
+      : matchedGuestRecord?.maxAllowedSeats ?? null;
 
   // Estados de modales limpios
   const [activeModal, setActiveModal] = useState(null); // 'rsvp' | 'bariloche' | 'album' | 'songs' | 'wishes' | null
@@ -419,14 +444,14 @@ export const PublicWeddingWeb = ({
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [registeredGuest, setRegisteredGuest] = useState(null);
   const [rsvpData, setRsvpData] = useState({
-    name: initialGuestName || '',
-    phone: '',
+    name: guestDisplayName || '',
+    phone: matchedGuestRecord?.phone || '',
     status: 'Confirmado',
-    attendingCivil: true,
-    attendingParty: true,
-    companions: 0,
+    attendingCivil: matchedGuestRecord?.attendingCivil ?? true,
+    attendingParty: matchedGuestRecord?.attendingParty ?? true,
+    companions: guestSeats && guestSeats > 1 ? guestSeats - 1 : 0,
     companionNames: '',
-    menu: 'Tradicional',
+    menu: matchedGuestRecord?.menu || 'Tradicional',
     allergies: '',
     notes: ''
   });
@@ -586,8 +611,16 @@ export const PublicWeddingWeb = ({
           </div>
 
           <div className="inv-cover-flap-shadow-bar">
-            {initialGuestName?.trim() && (
-              <span className="inv-cover-guest-tag">Para: {initialGuestName.trim()}</span>
+            {guestDisplayName && (
+              <div className="inv-cover-guest-plaque">
+                <span className="inv-cover-guest-kicker">Invitación especial para</span>
+                <span className="inv-cover-guest-name">{guestDisplayName}</span>
+                {guestSeats > 0 && (
+                  <span className="inv-cover-guest-seats">
+                    {guestSeats === 1 ? '1 lugar reservado' : `${guestSeats} lugares reservados`}
+                  </span>
+                )}
+              </div>
             )}
             <p className="inv-cover-date">{coverDateLabel}</p>
             <button
@@ -608,6 +641,9 @@ export const PublicWeddingWeb = ({
         <section className="inv-block-ivory" id="inv-monograma">
           <FloralGarlandSVG className="top" />
 
+          {guestDisplayName && (
+            <p className="inv-personal-salutation">¡Hola, {guestDisplayName}!</p>
+          )}
           <p className="inv-intro-caption">{introMessage}</p>
 
           <div className="inv-monogram-lockup" aria-label={`Monograma ${bride[0]} y ${groom[0]}`}>
@@ -1086,7 +1122,9 @@ export const PublicWeddingWeb = ({
 
             {/* CIERRE EMOTIVO — EXACTO AL MODELO */}
             <div className="inv-thanks-closing">
-              <p className="inv-thanks-kicker">{thankYouKicker}</p>
+              <p className="inv-thanks-kicker">
+                {guestDisplayName ? `¡Te esperamos, ${guestDisplayName}!` : thankYouKicker}
+              </p>
               <p className="inv-thanks-script">{thankYouScript}</p>
             </div>
           </div>

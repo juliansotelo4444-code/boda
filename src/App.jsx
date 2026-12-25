@@ -38,6 +38,8 @@ function AppContent() {
     const params = new URLSearchParams(window.location.search);
     const guestParam = params.get('invitado') || '';
     const passParam = params.get('pase') || '';
+    const seatsRaw = params.get('lugares');
+    const seatsParam = seatsRaw && Number(seatsRaw) > 0 ? Number(seatsRaw) : null;
     const vistaParam = params.get('vista');
     let hasAuthSession = false;
     try {
@@ -70,6 +72,7 @@ function AppContent() {
       initialViewMode: initialMode,
       guestName: guestParam,
       passCode: passParam,
+      seats: seatsParam,
       shouldPromptLogin
     };
   });
@@ -90,11 +93,13 @@ function AppContent() {
     const bride = data.couple?.bride || 'Yanet';
     const groom = data.couple?.groom || 'Julián';
     if (viewMode === 'public') {
-      document.title = `Nuestra Boda — ${bride} & ${groom} • 8 & 9 Octubre 2027`;
+      document.title = urlContext.guestName?.trim()
+        ? `Invitación para ${urlContext.guestName.trim()} — ${bride} & ${groom}`
+        : `Nuestra Boda — ${bride} & ${groom} • 8 & 9 Octubre 2027`;
     } else {
       document.title = `Panel de Novios — ${bride} & ${groom} • 2027`;
     }
-  }, [data.couple?.bride, data.couple?.groom, viewMode]);
+  }, [data.couple?.bride, data.couple?.groom, viewMode, urlContext.guestName]);
 
   const bride = data.couple?.bride || 'Yanet';
   const groom = data.couple?.groom || 'Julián';
@@ -118,6 +123,7 @@ function AppContent() {
           <PublicWeddingWeb
             initialGuestName={urlContext.guestName}
             initialPassCode={urlContext.passCode}
+            initialSeats={urlContext.seats}
             autoOpenAdminLogin={urlContext.shouldPromptLogin}
             onAdminAccess={() => handleSetViewMode('admin')}
           />

@@ -22,7 +22,9 @@ import {
   CornerDownRight,
   ArrowRightLeft,
   X,
-  Compass
+  Compass,
+  Link2,
+  Share2
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
@@ -101,6 +103,36 @@ export const GuestManagement = () => {
   // Cálculos y estadísticas generales
   const guestsList = data.guests || [];
   const tablesList = data.tables || [];
+  const brideName = data.couple?.bride || 'Yanet';
+  const groomName = data.couple?.groom || 'Julián';
+
+  const buildPersonalInviteUrl = (guest) => {
+    const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
+    const params = new URLSearchParams();
+    if (guest.name) params.set('invitado', guest.name);
+    if (seats > 0) params.set('lugares', String(seats));
+    if (guest.passCode) params.set('pase', guest.passCode);
+    params.set('vista', 'publica');
+    return `${window.location.origin}/?${params.toString()}`;
+  };
+
+  const handleCopyPersonalInvite = (guest) => {
+    const url = buildPersonalInviteUrl(guest);
+    navigator.clipboard?.writeText(url).catch(() => {});
+    toast.success(`Link personalizado copiado para ${guest.name}`);
+  };
+
+  const handleWhatsAppPersonalInvite = (guest) => {
+    const url = buildPersonalInviteUrl(guest);
+    const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
+    const seatsTxt = seats === 1 ? '1 lugar reservado' : `${seats} lugares reservados`;
+    const text = `¡Hola ${guest.name}! 💍 ${brideName} y ${groomName} te invitamos especialmente a nuestra boda (${seatsTxt}). Abrí tu invitación personalizada acá: ${url}`;
+    const cleanPhone = (guest.phone || '').replace(/[^\d]/g, '');
+    const waUrl = cleanPhone
+      ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(text)}`
+      : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const totalInvitedPeople = guestsList.reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
   const confirmedGuests = guestsList.filter((g) => g.status === 'Confirmado');
@@ -1205,6 +1237,23 @@ export const GuestManagement = () => {
                         </td>
                         <td>
                           <div className="action-buttons">
+                            <button
+                              type="button"
+                              className="btn-icon-subtle"
+                              title={`Copiar link personalizado para ${guest.name}`}
+                              onClick={() => handleCopyPersonalInvite(guest)}
+                            >
+                              <Link2 size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon-subtle"
+                              style={{ color: '#15803D', borderColor: 'rgba(21, 128, 61, 0.28)' }}
+                              title={`Enviar invitación personalizada por WhatsApp a ${guest.name}`}
+                              onClick={() => handleWhatsAppPersonalInvite(guest)}
+                            >
+                              <Share2 size={15} />
+                            </button>
                             <button
                               type="button"
                               className="btn-icon-subtle"
