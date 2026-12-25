@@ -398,7 +398,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
             onClick={() => setIsPhotoModalOpen(true)}
             title="Cambiar foto de perfil o portada"
           >
-            {data.couple?.avatarUrl && !data.couple.avatarUrl.includes('/assets/couple.jpg') ? (
+            {data.couple?.avatarUrl && data.couple.avatarUrl !== 'NONE' ? (
               <img
                 src={data.couple.avatarUrl}
                 alt={`${bride} & ${groom}`}

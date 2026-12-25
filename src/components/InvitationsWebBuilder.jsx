@@ -66,11 +66,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
       : couple.dressCode || {};
   const gifts = couple.gifts || {};
 
-  const hasCustomAvatar = Boolean(
-    couple.avatarUrl &&
-      !couple.avatarUrl.includes('/assets/couple.jpg') &&
-      !couple.avatarUrl.includes('/assets/hero-bg.jpg')
-  );
+  const hasCustomAvatar = Boolean(couple.avatarUrl && couple.avatarUrl !== 'NONE');
 
   const guestsList = data.guests || [];
   const shareGuestLabel = customGuestName.trim() || 'Invitado Especial';
@@ -332,12 +328,24 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
                   >
                     <Upload size={14} /> {hasCustomAvatar ? 'Cambiar Foto' : 'Subir Foto'}
                   </button>
+                  {couple.avatarUrl !== '/assets/couple.jpg' && (
+                    <button
+                      type="button"
+                      className="btn-outline-subtle btn-sm"
+                      onClick={() => {
+                        updateCouple({ avatarUrl: '/assets/couple.jpg', heroImageUrl: '/assets/couple.jpg' });
+                        toast.success('Foto oficial de Yanet & Julián restaurada');
+                      }}
+                    >
+                      <RotateCcw size={13} /> Foto Oficial
+                    </button>
+                  )}
                   {hasCustomAvatar && (
                     <button
                       type="button"
                       className="btn-outline-subtle btn-sm"
                       onClick={() => {
-                        updateCouple({ avatarUrl: '', heroImageUrl: '' });
+                        updateCouple({ avatarUrl: 'NONE', heroImageUrl: 'NONE' });
                         toast.info('Foto quitada de la invitación');
                       }}
                     >

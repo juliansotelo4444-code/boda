@@ -10,14 +10,14 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
   const [activeTab, setActiveTab] = useState(initialTab);
 
   const [avatarPreview, setAvatarPreview] = useState(
-    data.couple?.avatarUrl && !data.couple.avatarUrl.includes('/assets/couple.jpg')
+    data.couple?.avatarUrl && data.couple.avatarUrl !== 'NONE'
       ? data.couple.avatarUrl
-      : ''
+      : '/assets/couple.jpg'
   );
   const [heroPreview, setHeroPreview] = useState(
-    data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+    data.couple?.heroImageUrl && data.couple.heroImageUrl !== 'NONE'
       ? data.couple.heroImageUrl
-      : ''
+      : '/assets/couple.jpg'
   );
   const [urlInput, setUrlInput] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -29,14 +29,14 @@ export const ProfilePhotoModal = ({ isOpen, onClose, initialTab = 'avatar' }) =>
   useEffect(() => {
     if (isOpen) {
       setAvatarPreview(
-        data.couple?.avatarUrl && !data.couple.avatarUrl.includes('/assets/couple.jpg')
+        data.couple?.avatarUrl && data.couple.avatarUrl !== 'NONE'
           ? data.couple.avatarUrl
-          : ''
+          : '/assets/couple.jpg'
       );
       setHeroPreview(
-        data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+        data.couple?.heroImageUrl && data.couple.heroImageUrl !== 'NONE'
           ? data.couple.heroImageUrl
-          : ''
+          : '/assets/couple.jpg'
       );
       setActiveTab(initialTab);
     }

@@ -49,9 +49,9 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const civilDateStr = meta.civil.date;
   const partyDateStr = meta.party.date;
   const customHeroImage =
-    data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+    data.couple?.heroImageUrl && data.couple.heroImageUrl !== 'NONE'
       ? data.couple.heroImageUrl
-      : '';
+      : '/assets/couple.jpg';
 
   const [civilLeft, setCivilLeft] = useState(() => calcCountdown(civilDateStr));
   const [partyLeft, setPartyLeft] = useState(() => calcCountdown(partyDateStr));

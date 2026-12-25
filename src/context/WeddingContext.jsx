@@ -215,6 +215,14 @@ const normalizeWeddingData = (raw) => {
       ...rawCouple,
       bride: resolvedBride,
       groom: resolvedGroom,
+      avatarUrl:
+        rawCouple.avatarUrl !== undefined && rawCouple.avatarUrl !== ''
+          ? rawCouple.avatarUrl
+          : baseCouple.avatarUrl,
+      heroImageUrl:
+        rawCouple.heroImageUrl !== undefined && rawCouple.heroImageUrl !== ''
+          ? rawCouple.heroImageUrl
+          : baseCouple.heroImageUrl,
       currency: rawCouple.currency || baseCouple.currency || 'ARS',
       totalBudget:
         rawCouple.totalBudget !== undefined && rawCouple.totalBudget !== '' && !Number.isNaN(Number(rawCouple.totalBudget))

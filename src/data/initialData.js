@@ -7,8 +7,8 @@ export const initialWeddingData = {
     address: "Ituzaingó, Buenos Aires",
     totalBudget: 25000000,
     currency: "ARS",
-    avatarUrl: "",
-    heroImageUrl: "",
+    avatarUrl: "/assets/couple.jpg",
+    heroImageUrl: "/assets/couple.jpg",
     rsvpDeadline: "1 de Septiembre de 2027",
     invitationMessage:
       "Love never fails. Nos llena el corazón de alegría compartir con vos el comienzo de nuestra vida juntos.",

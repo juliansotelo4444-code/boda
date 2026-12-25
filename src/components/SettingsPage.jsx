@@ -43,15 +43,13 @@ const buildFormDataFromStore = (data) => ({
   bride: data.couple?.bride || 'Yanet',
   groom: data.couple?.groom || 'Julián',
   heroImageUrl:
-    data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
+    data.couple?.heroImageUrl && data.couple.heroImageUrl !== 'NONE'
       ? data.couple.heroImageUrl
-      : '',
+      : '/assets/couple.jpg',
   avatarUrl:
-    data.couple?.avatarUrl &&
-    !data.couple.avatarUrl.includes('/assets/couple.jpg') &&
-    !data.couple.avatarUrl.includes('/assets/hero-bg.jpg')
+    data.couple?.avatarUrl && data.couple.avatarUrl !== 'NONE'
       ? data.couple.avatarUrl
-      : '',
+      : '/assets/couple.jpg',
   storyHeadline: data.couple?.storyHeadline || 'Nuestra Historia',
   storyNarrative: data.couple?.storyNarrative || data.story?.description || '',
   invitationMessage: data.couple?.invitationMessage || '',
@@ -609,7 +607,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                   <div className="photo-box card-luxury">
                     <span className="photo-box-label">Retrato de la Pareja (Invitación)</span>
                     <div className="avatar-preview-wrapper">
-                      {formData.avatarUrl ? (
+                      {formData.avatarUrl && formData.avatarUrl !== 'NONE' ? (
                         <img
                           src={formData.avatarUrl}
                           alt="Retrato Pareja"
@@ -637,12 +635,24 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                       >
                         <Upload size={14} /> Subir Retrato
                       </button>
-                      {formData.avatarUrl && (
+                      {formData.avatarUrl !== '/assets/couple.jpg' && (
                         <button
                           type="button"
                           className="btn-outline-subtle btn-sm"
                           onClick={() => {
-                            setFormData({ ...formData, avatarUrl: '' });
+                            setFormData({ ...formData, avatarUrl: '/assets/couple.jpg' });
+                            setHasUnsavedChanges(true);
+                          }}
+                        >
+                          <RotateCcw size={13} /> Foto Oficial
+                        </button>
+                      )}
+                      {formData.avatarUrl && formData.avatarUrl !== 'NONE' && (
+                        <button
+                          type="button"
+                          className="btn-outline-subtle btn-sm"
+                          onClick={() => {
+                            setFormData({ ...formData, avatarUrl: 'NONE' });
                             setHasUnsavedChanges(true);
                           }}
                         >
@@ -668,7 +678,7 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                   <div className="photo-box card-luxury">
                     <span className="photo-box-label">Foto de Portada Secundaria (Opcional)</span>
                     <div className="hero-preview-wrapper">
-                      {formData.heroImageUrl ? (
+                      {formData.heroImageUrl && formData.heroImageUrl !== 'NONE' ? (
                         <img
                           src={formData.heroImageUrl}
                           alt="Portada Boda"

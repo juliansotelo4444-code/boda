@@ -189,12 +189,10 @@ export const PublicWeddingWeb = ({
   const groom = data.couple?.groom || 'Julián';
   const musicEnabled = data.couple?.music?.enabled !== false;
 
-  const hasCustomAvatar = Boolean(
-    data.couple?.avatarUrl &&
-    !data.couple.avatarUrl.includes('/assets/couple.jpg') &&
-    !data.couple.avatarUrl.includes('/assets/hero-bg.jpg')
-  );
-  const coupleAvatar = hasCustomAvatar ? data.couple.avatarUrl : null;
+  const coupleAvatar =
+    data.couple?.avatarUrl === 'NONE'
+      ? null
+      : data.couple?.avatarUrl || '/assets/couple.jpg';
 
   // Sistema de audio unificado (solo activo en la invitación pública real)
   const audio = useInvitationAudio({
