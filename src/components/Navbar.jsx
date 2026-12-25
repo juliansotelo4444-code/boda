@@ -22,6 +22,7 @@ import {
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
   const {
@@ -43,9 +44,10 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
   const pendingWishesCount = (data.guestbook || []).filter((w) => w.status === 'pending').length;
   const totalPendingMod = pendingPhotosCount + pendingWishesCount;
 
-  const bride = data.couple?.bride || 'Yanet';
-  const groom = data.couple?.groom || 'Julián';
-  const monogram = `${bride.charAt(0).toUpperCase()} & ${groom.charAt(0).toUpperCase()}`;
+  const meta = getWeddingMeta(data);
+  const bride = meta.bride;
+  const groom = meta.groom;
+  const monogram = meta.monogram;
 
   const navItems = [
     { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
@@ -74,7 +76,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           <a href="#hero-public" className="brand-delicate">
             <span className="monogram-circle">{monogram}</span>
             <div className="brand-copy">
-              <span className="brand-kicker">CIVIL 8 OCT • FIESTA 9 OCT 2027</span>
+              <span className="brand-kicker">{meta.summary.dualEventsLine.toUpperCase()}</span>
               <span className="brand-names font-display">
                 <em>{bride} &amp; {groom}</em>
               </span>
@@ -236,7 +238,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
             <span className="brand-kicker-admin">ORGANIZADOR DE BODA</span>
             <h1 className="brand-title-admin font-display">
               <em>{bride} &amp; {groom}</em>
-              <span className="date-pill-mini">8 &amp; 9 Oct 2027</span>
+              <span className="date-pill-mini">{meta.summary.dualShort}</span>
             </h1>
           </div>
         </div>
@@ -288,7 +290,7 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
               } else {
                 sendTestNotification(
                   `Recordatorio para ${bride} & ${groom} 💍`,
-                  'Civil 8 Oct • Fiesta 9 Oct 2027 — Todo sincronizado en tu panel.'
+                  `${meta.summary.dualEventsLine} — Todo sincronizado en tu panel.`
                 );
                 toast.success('Alerta de prueba enviada');
               }

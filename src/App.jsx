@@ -3,6 +3,7 @@ import { WeddingProvider, useWedding } from './context/WeddingContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicWeddingWeb } from './components/PublicWeddingWeb';
+import { getWeddingMeta } from './utils/weddingMeta';
 
 // Carga diferida (code-splitting) del Panel de Novios para que los invitados
 // descarguen únicamente la invitación pública ultraliviana.
@@ -88,21 +89,21 @@ function AppContent() {
     }
   };
 
-  // Actualizar título de pestaña dinámicamente según modo y nombres (Yanet & Julián)
+  const meta = getWeddingMeta(data);
+
+  // Actualizar título de pestaña dinámicamente según modo, invitado y fechas reales
   useEffect(() => {
-    const bride = data.couple?.bride || 'Yanet';
-    const groom = data.couple?.groom || 'Julián';
     if (viewMode === 'public') {
       document.title = urlContext.guestName?.trim()
-        ? `Invitación para ${urlContext.guestName.trim()} — ${bride} & ${groom}`
-        : `Nuestra Boda — ${bride} & ${groom} • 8 & 9 Octubre 2027`;
+        ? `Invitación para ${urlContext.guestName.trim()} — ${meta.coupleTitle}`
+        : `Nuestra Boda — ${meta.coupleTitle} • ${meta.summary.dualShort}`;
     } else {
-      document.title = `Panel de Novios — ${bride} & ${groom} • 2027`;
+      document.title = `Panel de Novios — ${meta.coupleTitle} • ${meta.summary.year}`;
     }
-  }, [data.couple?.bride, data.couple?.groom, viewMode, urlContext.guestName]);
+  }, [meta.coupleTitle, meta.summary.dualShort, meta.summary.year, viewMode, urlContext.guestName]);
 
-  const bride = data.couple?.bride || 'Yanet';
-  const groom = data.couple?.groom || 'Julián';
+  const bride = meta.bride;
+  const groom = meta.groom;
 
   return (
     <div className={`app-layout ${viewMode === 'public' ? 'portal-invitados-view' : 'portal-novios-view'}`}>
@@ -161,7 +162,7 @@ function AppContent() {
             <p className="footer-love">
               <strong className="font-display"><em>{bride} &amp; {groom}</em></strong>
               <span className="footer-sep">•</span>
-              <span>Civil 8 de Octubre &amp; Fiesta 9 de Octubre de 2027</span>
+              <span>{meta.summary.dualEventsLine} • {meta.party.venue}</span>
             </p>
             <span className="footer-sub">
               Panel Privado de Organización • {bride} &amp; {groom}

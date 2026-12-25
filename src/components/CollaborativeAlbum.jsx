@@ -16,6 +16,7 @@ import {
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { compressAlbumPhoto } from '../utils/imageCompressor';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const CollaborativeAlbum = () => {
   const { data, addPhoto, updatePhotoStatus, deletePhoto, togglePhotoLike } = useWedding();
@@ -103,14 +104,15 @@ export const CollaborativeAlbum = () => {
     return { label: 'Visible', cls: 'badge-success' };
   };
 
-  const groom = data.couple?.groom || 'Julián';
-  const bride = data.couple?.bride || 'Yanet';
+  const meta = getWeddingMeta(data);
+  const bride = meta.bride;
+  const groom = meta.groom;
 
   return (
     <div className="album-module-container animate-fade-in">
       <div className="module-top-bar">
         <div>
-          <span className="module-kicker">RECUERDOS EN VIVO • CIVIL 8 OCT &amp; FIESTA 9 OCT 2027</span>
+          <span className="module-kicker">RECUERDOS EN VIVO • {meta.summary.dualEventsLine.toUpperCase()}</span>
           <h2 className="module-title font-serif">Álbum Colaborativo (Fotos &amp; Videos)</h2>
           <p className="album-desc">
             Los invitados suben fotos y videos instantáneos desde el celular. Modera y proyecta el álbum en tiempo real durante la fiesta.
@@ -362,7 +364,7 @@ export const CollaborativeAlbum = () => {
 
           <div className="slideshow-banner-top">
             <span className="slideshow-brand font-display">
-              <em>💍 {bride} &amp; {groom}</em> — Civil 8 Oct &amp; Fiesta 9 Oct 2027
+              <em>💍 {bride} &amp; {groom}</em> — {meta.summary.dualEventsLine}
             </span>
             <span className="slideshow-counter">
               Recuerdo {currentSlideIndex + 1} de {approvedPhotos.length}

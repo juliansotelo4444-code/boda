@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { X, Printer, Copy, Check, QrCode, Users, MapPin, Calendar } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 /**
  * Genera una matriz visual determinística de respaldo si no hay conexión a internet
@@ -66,13 +67,14 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
 
   if (!isOpen || !guest) return null;
 
-  const bride = data.couple?.bride || 'Yanet';
-  const groom = data.couple?.groom || 'Julián';
+  const meta = getWeddingMeta(data);
+  const bride = meta.bride;
+  const groom = meta.groom;
   const passCode = guest.passCode || `YJ-${String(guest.name || 'INV').slice(0, 3).toUpperCase()}7`;
   const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
   const assignedTable = (data.tables || []).find((t) => t.id === guest.tableId);
 
-  const passUrl = `${window.location.origin}/?pase=${encodeURIComponent(passCode)}&invitado=${encodeURIComponent(guest.name || '')}`;
+  const passUrl = `${window.location.origin}/?pase=${encodeURIComponent(passCode)}&invitado=${encodeURIComponent(guest.name || '')}&lugares=${seats}&vista=publica`;
   const qrPayload = JSON.stringify({
     boda: `${bride} & ${groom}`,
     codigo: passCode,
@@ -142,14 +144,14 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
 
           {/* Badges de eventos incluidos */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-            {guest.attendingCivil !== false && (
+            {meta.civilEnabled && guest.attendingCivil !== false && (
               <span className="badge badge-burgundy">
-                <Calendar size={12} /> Civil 8 Oct
+                <Calendar size={12} /> Civil {meta.civil.parts.shortDate} · {meta.civil.time}
               </span>
             )}
-            {guest.attendingParty !== false && (
+            {meta.partyEnabled && guest.attendingParty !== false && (
               <span className="badge badge-gold">
-                <Calendar size={12} /> Fiesta 9 Oct
+                <Calendar size={12} /> Fiesta {meta.party.parts.shortDate} · {meta.party.time}
               </span>
             )}
             <span className="badge badge-success">

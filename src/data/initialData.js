@@ -38,7 +38,7 @@ export const initialWeddingData = {
     },
     party: {
       enabled: true,
-      title: "La Gran Fiesta (21:00 hs)",
+      title: "Recepción & Fiesta",
       date: "2027-10-09T21:00:00",
       venue: "Ituzaingó · Buenos Aires",
       address: "Ituzaingó, Buenos Aires",
@@ -83,21 +83,21 @@ export const initialWeddingData = {
 
   tables: [
     { id: "t-novios", name: "Mesa Nupcial (Yanet & Julián)", capacity: 2, shape: "presidential", x: 380, y: 50, color: "#6E1428" },
-    { id: "t-fam1", name: "Familia Julián", capacity: 10, shape: "round", x: 180, y: 180, color: "#8A1F38" },
-    { id: "t-fam2", name: "Familia Yanet", capacity: 10, shape: "round", x: 580, y: 180, color: "#8A1F38" }
+    { id: "t-fam1", name: "Familia Yanet", capacity: 10, shape: "round", x: 180, y: 180, color: "#8A1F38" },
+    { id: "t-fam2", name: "Familia Julián", capacity: 10, shape: "round", x: 580, y: 180, color: "#8A1F38" }
   ],
 
   tasks: [],
 
   timeline: [
-    // Civil - Viernes 8 de Octubre 2027
+    // Civil - Viernes 8 de Octubre 2027 (sincronizado con la Invitación Pública)
     {
       id: "tl-c1",
       day: "civil",
       startTime: "11:15",
       endTime: "11:30",
-      title: "Encuentro en el Registro Civil",
-      location: "Registro Civil Central",
+      title: "Llegada al Registro Civil",
+      location: "Registro Civil de Ituzaingó",
       description: "Recepción de familiares, testigos y fotos previas en el hall.",
       icon: "Users",
       isPublic: true,
@@ -122,7 +122,7 @@ export const initialWeddingData = {
       endTime: "13:00",
       title: "Lluvia de Pétalos & Fotos",
       location: "Explanada de Salida",
-      description: "Celebración con burbujas, pétalos blancos y fotos con todos los presentes.",
+      description: "Celebración con pétalos y fotos con todos los presentes.",
       icon: "Camera",
       isPublic: true,
       orderIndex: 2
@@ -131,23 +131,23 @@ export const initialWeddingData = {
       id: "tl-c4",
       day: "civil",
       startTime: "13:00",
-      endTime: "16:00",
-      title: "Almuerzo & Brindis Íntimo",
-      location: "Restaurante Jardín",
-      description: "Brindis con espumante y almuerzo relajado celebrando los nuevos esposos.",
+      endTime: "15:30",
+      title: "Brindis Íntimo",
+      location: "Ituzaingó",
+      description: "Brindis con espumante celebrando a los nuevos esposos.",
       icon: "Wine",
       isPublic: true,
       orderIndex: 3
     },
-    // Fiesta - Sábado 9 de Octubre 2027
+    // Fiesta - Sábado 9 de Octubre 2027 (21:00 hs — sincronizado con la Invitación Pública)
     {
       id: "tl-p1",
       day: "party",
-      startTime: "18:00",
-      endTime: "19:00",
-      title: "Recepción en los Jardines",
-      location: "Jardines de la Reina",
-      description: "Bienvenida con cócteles de autor, finger food y música acústica al atardecer.",
+      startTime: "21:00",
+      endTime: "22:00",
+      title: "Recepción y Cóctel",
+      location: "Ituzaingó · Buenos Aires",
+      description: "Bienvenida con cócteles de autor, finger food y música acústica.",
       icon: "Wine",
       isPublic: true,
       orderIndex: 0
@@ -155,11 +155,11 @@ export const initialWeddingData = {
     {
       id: "tl-p2",
       day: "party",
-      startTime: "19:00",
-      endTime: "20:00",
-      title: "Ceremonia Simbólica & Votos",
-      location: "Gazebo del Parque",
-      description: "Renovación de votos frente al atardecer bajo las guirnaldas de luces.",
+      startTime: "22:00",
+      endTime: "22:30",
+      title: "Entrada de los Novios",
+      location: "Salón Principal",
+      description: "Ingreso triunfal de Yanet & Julián junto a todos sus seres queridos.",
       icon: "Heart",
       isPublic: true,
       orderIndex: 1
@@ -167,8 +167,8 @@ export const initialWeddingData = {
     {
       id: "tl-p3",
       day: "party",
-      startTime: "20:30",
-      endTime: "22:30",
+      startTime: "22:30",
+      endTime: "00:00",
       title: "Cena de Gala (3 Pasos)",
       location: "Salón Principal",
       description: "Entrada gourmet, plato principal a elección y postre emplatado.",
@@ -179,9 +179,9 @@ export const initialWeddingData = {
     {
       id: "tl-p4",
       day: "party",
-      startTime: "22:30",
-      endTime: "23:15",
-      title: "Vals Nupcial & Brindis Imperial",
+      startTime: "00:00",
+      endTime: "00:30",
+      title: "Brindis y Vals Nupcial",
       location: "Pista Central",
       description: "Primer baile como esposos, corte de torta y copa de champagne.",
       icon: "Sparkles",
@@ -191,11 +191,11 @@ export const initialWeddingData = {
     {
       id: "tl-p5",
       day: "party",
-      startTime: "23:15",
+      startTime: "00:30",
       endTime: "03:00",
-      title: "Apertura de Pista, DJ & Barra Libre",
+      title: "¡A Bailar! DJ & Barra Libre",
       location: "Salón & Pista",
-      description: "Cotillón luminoso, tanda de música en vivo y tragos toda la noche.",
+      description: "Cotillón, música en vivo y barra libre toda la noche.",
       icon: "Music",
       isPublic: true,
       orderIndex: 4

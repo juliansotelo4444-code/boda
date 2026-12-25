@@ -36,6 +36,7 @@ import {
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { compressAvatar, compressHero } from '../utils/imageCompressor';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 const buildFormDataFromStore = (data) => ({
   // Pareja & Datos Generales
@@ -470,16 +471,18 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
     reader.readAsText(file);
   };
 
+  const meta = getWeddingMeta(data);
+
   const navSections = [
     { id: 'general', label: 'Pareja, Portada & Música', icon: Heart, desc: 'Nombres, fotos, historia, textos y audio' },
-    { id: 'civil', label: 'Civil (8 Oct)', icon: Calendar, desc: 'Lugar, horario, mapas y visibilidad' },
-    { id: 'party', label: 'Fiesta (9 Oct)', icon: MapPin, desc: 'Salón, horario, mapas y visibilidad' },
+    { id: 'civil', label: `Civil (${meta.civil.parts.shortDate})`, icon: Calendar, desc: `${meta.civil.time} • lugar, mapas y visibilidad` },
+    { id: 'party', label: `Fiesta (${meta.party.parts.shortDate})`, icon: MapPin, desc: `${meta.party.time} • salón, mapas y visibilidad` },
     { id: 'itinerary', label: 'Itinerario', icon: ListOrdered, desc: 'Actividades y horarios del Civil y Fiesta' },
     { id: 'dresscode', label: 'Dress Code & Tips', icon: Sparkles, desc: 'Código de vestimenta y colores' },
     { id: 'gifts', label: 'Regalos & Bancos', icon: Gift, desc: 'Alias, CBU, banco y titular' },
-    { id: 'honeymoon', label: 'Luna de Miel', icon: Compass, desc: 'Bariloche, fechas y presupuesto' },
+    { id: 'honeymoon', label: 'Luna de Miel', icon: Compass, desc: `${meta.honeymoon.shortDest}, fechas y presupuesto` },
     { id: 'moderation', label: 'Moderación & RSVP', icon: ShieldCheck, desc: 'Privacidad y fecha límite' },
-    { id: 'users', label: 'Usuarios & Claves', icon: User, desc: 'Perfiles de Yanet y Julián, claves y sync' },
+    { id: 'users', label: 'Usuarios & Claves', icon: User, desc: `Perfiles de ${meta.bride} y ${meta.groom}, claves y sync` },
     { id: 'backup', label: 'Respaldos & Datos', icon: Database, desc: 'Copias de seguridad y estado' }
   ];
 
@@ -2062,8 +2065,8 @@ export const SettingsPage = ({ onNavigateToPublic }) => {
                     className="btn-outline-subtle btn-sm"
                     onClick={() => {
                       sendTestNotification(
-                        '🔔 Recordatorio de Boda: Yanet & Julián',
-                        'El Civil es el 8 de Octubre y la Fiesta el 9 de Octubre de 2027.'
+                        `🔔 Recordatorio de Boda: ${meta.coupleTitle}`,
+                        `El Civil es el ${meta.civil.parts.fullDate} (${meta.civil.time}) y la Fiesta el ${meta.party.parts.fullDate} (${meta.party.time}).`
                       );
                       toast.info('Notificación de prueba enviada');
                     }}

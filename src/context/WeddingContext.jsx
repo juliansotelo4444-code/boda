@@ -184,8 +184,12 @@ const normalizeWeddingData = (raw) => {
         }))
       : initialWeddingData.guestbook;
 
+  const hasLegacyPartyTimeline =
+    Array.isArray(raw.timeline) &&
+    raw.timeline.some((ev) => ev.id === 'tl-p1' && ev.startTime === '18:00' && ev.location === 'Jardines de la Reina');
+
   const normalizedTimeline =
-    Array.isArray(raw.timeline)
+    Array.isArray(raw.timeline) && !hasLegacyPartyTimeline
       ? raw.timeline.map((ev, idx) => ({
           ...ev,
           day: ev.day || 'party',

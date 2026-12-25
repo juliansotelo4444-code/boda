@@ -19,6 +19,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
 import { EditWeddingModal } from './EditWeddingModal';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 const calcCountdown = (targetStr) => {
   const target = new Date(targetStr);
@@ -42,10 +43,11 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const [countdownTarget, setCountdownTarget] = useState('party'); // 'civil' | 'party'
   const [confirmDeleteTaskId, setConfirmDeleteTaskId] = useState(null);
 
-  const bride = data.couple?.bride || 'Yanet';
-  const groom = data.couple?.groom || 'Julián';
-  const civilDateStr = data.couple?.civil?.date || '2027-10-08T11:30:00';
-  const partyDateStr = data.couple?.party?.date || data.couple?.date || '2027-10-09T21:00:00';
+  const meta = getWeddingMeta(data);
+  const bride = meta.bride;
+  const groom = meta.groom;
+  const civilDateStr = meta.civil.date;
+  const partyDateStr = meta.party.date;
   const customHeroImage =
     data.couple?.heroImageUrl && !data.couple.heroImageUrl.includes('/assets/hero-bg.jpg')
       ? data.couple.heroImageUrl
@@ -129,25 +131,31 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
             El camino hacia <span className="highlight-script">Nuestro Gran Día</span>
           </h2>
           <p className="hero-subtext">
-            Civil Viernes 8 de Octubre ({data.couple?.civil?.venue || 'Registro Civil'}) • Fiesta Sábado 9 de Octubre ({data.couple?.party?.venue || data.couple?.venue})
+            {meta.civilEnabled && `${meta.civil.title} ${meta.civil.parts.fullDate} (${meta.civil.venue})`}
+            {meta.civilEnabled && meta.partyEnabled && ' • '}
+            {meta.partyEnabled && `${meta.party.title} ${meta.party.parts.fullDate} (${meta.party.venue})`}
           </p>
 
           {/* CONMUTADOR DE CUENTA REGRESIVA DUAL */}
           <div className="countdown-switcher">
-            <button
-              type="button"
-              className={`cd-switch-btn ${countdownTarget === 'civil' ? 'active' : ''}`}
-              onClick={() => setCountdownTarget('civil')}
-            >
-              <Calendar size={13} /> Civil • 8 Oct
-            </button>
-            <button
-              type="button"
-              className={`cd-switch-btn ${countdownTarget === 'party' ? 'active' : ''}`}
-              onClick={() => setCountdownTarget('party')}
-            >
-              <Calendar size={13} /> Fiesta • 9 Oct
-            </button>
+            {meta.civilEnabled && (
+              <button
+                type="button"
+                className={`cd-switch-btn ${countdownTarget === 'civil' ? 'active' : ''}`}
+                onClick={() => setCountdownTarget('civil')}
+              >
+                <Calendar size={13} /> Civil • {meta.civil.parts.shortDate}
+              </button>
+            )}
+            {meta.partyEnabled && (
+              <button
+                type="button"
+                className={`cd-switch-btn ${countdownTarget === 'party' ? 'active' : ''}`}
+                onClick={() => setCountdownTarget('party')}
+              >
+                <Calendar size={13} /> Fiesta • {meta.party.parts.shortDate}
+              </button>
+            )}
           </div>
 
           {/* CUENTA REGRESIVA */}
@@ -297,7 +305,9 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
           <div className="widget-header">
             <div>
               <span className="widget-kicker">ASISTENCIA EN TIEMPO REAL</span>
-              <h3 className="widget-title">Invitados: Civil (8/10) &amp; Fiesta (9/10)</h3>
+              <h3 className="widget-title">
+                Invitados: Civil ({meta.civil.parts.slashDate}) &amp; Fiesta ({meta.party.parts.slashDate})
+              </h3>
             </div>
             <button type="button" className="btn-text-link" onClick={() => setActiveTab('guests')}>
               Gestionar <ArrowRight size={14} />
@@ -316,8 +326,12 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
             </div>
 
             <div className="rsvp-chips">
-              <span className="chip confirmed">Civil 8 Oct: {confirmedCivil} pax</span>
-              <span className="chip confirmed">Fiesta 9 Oct: {confirmedParty} pax</span>
+              {meta.civilEnabled && (
+                <span className="chip confirmed">Civil {meta.civil.parts.shortDate}: {confirmedCivil} pax</span>
+              )}
+              {meta.partyEnabled && (
+                <span className="chip confirmed">Fiesta {meta.party.parts.shortDate}: {confirmedParty} pax</span>
+              )}
               <span className="chip pending">⏳ {pendingGuests} Pendientes</span>
               <span className="chip tables-stat">🪑 {(data.tables || []).length} Mesas</span>
             </div>

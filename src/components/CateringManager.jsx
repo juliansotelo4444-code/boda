@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Utensils, Wine, Plus, Trash2, Edit2, Check, Sparkles, AlertCircle, Heart, Coffee, ShieldCheck } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const CateringManager = () => {
   const { data, updateCatering, addMenuItem, updateMenuItem, deleteMenuItem } = useWedding();
+  const meta = getWeddingMeta(data);
   const [activeSection, setActiveSection] = useState('mainCourses'); // 'cocktail' | 'mainCourses' | 'desserts' | 'sweetTable' | 'lateNight' | 'openBar'
   const [showAddModal, setShowAddModal] = useState(false);
   const [newItemTitle, setNewItemTitle] = useState('');
@@ -50,8 +52,8 @@ export const CateringManager = () => {
   }, { total: 0, confirmedTotal: 0, traditional: 0, celiac: 0, vegetarian: 0, vegan: 0, kids: 0 });
 
   const sectionsConfig = [
-    { id: 'cocktail', title: '1. Recepción & Finger Food', icon: '🥂', kicker: 'Recepción de Bienvenida (21:00 - 22:00)' },
-    { id: 'mainCourses', title: '2. Platos Principales', icon: '🥩', kicker: 'Cena de Gala (22:30)' },
+    { id: 'cocktail', title: '1. Recepción & Finger Food', icon: '🥂', kicker: `Recepción de Bienvenida (${meta.party.time})` },
+    { id: 'mainCourses', title: '2. Platos Principales', icon: '🥩', kicker: `Cena de Gala • ${meta.party.venue}` },
     { id: 'desserts', title: '3. Postre Emplatado', icon: '🍨', kicker: 'Cierre del Menú Principal' },
     { id: 'sweetTable', title: '4. Mesa Dulce & Torta Nupcial', icon: '🎂', kicker: 'Junto a la Pista de Baile' },
     { id: 'lateNight', title: '5. Fin de Fiesta (Trasnoche)', icon: '🍔', kicker: 'Recarga de energía de madrugada (03:00)' },
@@ -85,7 +87,7 @@ export const CateringManager = () => {
             ¿Qué vamos a comer? — Menú de Bodas
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span>{data.couple?.party?.venue || data.couple?.venue || 'Salón Principal'} • {catering.format}</span>
+            <span>{meta.party.venue} ({meta.party.parts.shortDate} · {meta.party.time}) • {catering.format}</span>
             <button
               type="button"
               onClick={() => {

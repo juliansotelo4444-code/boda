@@ -30,6 +30,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { exportGuestsToCsv } from '../utils/exportCsv';
 import { QrPassModal } from './QrPassModal';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const GuestManagement = () => {
   const {
@@ -103,8 +104,9 @@ export const GuestManagement = () => {
   // Cálculos y estadísticas generales
   const guestsList = data.guests || [];
   const tablesList = data.tables || [];
-  const brideName = data.couple?.bride || 'Yanet';
-  const groomName = data.couple?.groom || 'Julián';
+  const meta = getWeddingMeta(data);
+  const brideName = meta.bride;
+  const groomName = meta.groom;
 
   const buildPersonalInviteUrl = (guest) => {
     const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
@@ -498,7 +500,7 @@ export const GuestManagement = () => {
           <div>
             <span className="metric-label">ASISTENCIA DUAL</span>
             <strong className="metric-val">Civil: {totalCivilPeople} • Fiesta: {totalPartyPeople}</strong>
-            <small className="metric-sub">8 y 9 de Octubre de 2027</small>
+            <small className="metric-sub">{meta.summary.dualProse}</small>
           </div>
         </div>
       </div>
@@ -829,7 +831,7 @@ export const GuestManagement = () => {
           <div className="floorplan-main">
             <div className="floorplan-toolbar">
               <span className="floorplan-hint">
-                💡 <strong>Salón 9 Oct:</strong> Arrastra cualquier mesa con mouse o pantalla táctil para diagramar los espacios o selecciónala para editarla.
+                💡 <strong>Salón {meta.party.parts.shortDate} ({meta.party.venue}):</strong> Arrastra cualquier mesa con mouse o pantalla táctil para diagramar los espacios o selecciónala para editarla.
               </span>
               <div style={{ display: 'flex', gap: '0.6rem' }}>
                 <button
@@ -1118,8 +1120,8 @@ export const GuestManagement = () => {
                 aria-label="Filtrar por evento"
               >
                 <option value="todos">Todos los eventos</option>
-                <option value="civil">Asiste Civil (8 Oct)</option>
-                <option value="party">Asiste Fiesta (9 Oct)</option>
+                <option value="civil">Asiste Civil ({meta.civil.parts.shortDate})</option>
+                <option value="party">Asiste Fiesta ({meta.party.parts.shortDate})</option>
               </select>
 
               <select
@@ -1190,12 +1192,12 @@ export const GuestManagement = () => {
                           <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
                             {guest.attendingCivil !== false && (
                               <span className="badge badge-burgundy" style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem' }}>
-                                Civil 8/10
+                                Civil {meta.civil.parts.slashDate}
                               </span>
                             )}
                             {guest.attendingParty !== false && (
                               <span className="badge badge-gold" style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem' }}>
-                                Fiesta 9/10
+                                Fiesta {meta.party.parts.slashDate}
                               </span>
                             )}
                           </div>
@@ -1531,7 +1533,7 @@ export const GuestManagement = () => {
                     checked={newGuestForm.attendingCivil}
                     onChange={(e) => setNewGuestForm({ ...newGuestForm, attendingCivil: e.target.checked })}
                   />
-                  <span>Civil (8 Oct, 11:30 hs)</span>
+                  <span>Civil ({meta.civil.parts.shortDate}, {meta.civil.time})</span>
                 </label>
                 <label className="checkbox-custom-label">
                   <input
@@ -1539,7 +1541,7 @@ export const GuestManagement = () => {
                     checked={newGuestForm.attendingParty}
                     onChange={(e) => setNewGuestForm({ ...newGuestForm, attendingParty: e.target.checked })}
                   />
-                  <span>Fiesta (9 Oct, 21:00 hs)</span>
+                  <span>Fiesta ({meta.party.parts.shortDate}, {meta.party.time})</span>
                 </label>
               </div>
 
@@ -1690,7 +1692,7 @@ export const GuestManagement = () => {
                     checked={editingGuest.attendingCivil !== false}
                     onChange={(e) => setEditingGuest({ ...editingGuest, attendingCivil: e.target.checked })}
                   />
-                  <span>Civil (8 Oct)</span>
+                  <span>Civil ({meta.civil.parts.shortDate})</span>
                 </label>
                 <label className="checkbox-custom-label">
                   <input
@@ -1698,7 +1700,7 @@ export const GuestManagement = () => {
                     checked={editingGuest.attendingParty !== false}
                     onChange={(e) => setEditingGuest({ ...editingGuest, attendingParty: e.target.checked })}
                   />
-                  <span>Fiesta (9 Oct)</span>
+                  <span>Fiesta ({meta.party.parts.shortDate})</span>
                 </label>
               </div>
 

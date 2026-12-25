@@ -2,17 +2,19 @@ import React, { useState } from 'react';
 import { Copy, Check, Send } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const AiAssistant = () => {
   const { data } = useWedding();
   const { toast } = useToast();
-  const groom = data.couple?.groom || 'Julián';
-  const bride = data.couple?.bride || 'Yanet';
+  const meta = getWeddingMeta(data);
+  const bride = meta.bride;
+  const groom = meta.groom;
 
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: `¡Hola ${bride} y ${groom}! Soy su Asistente Creativo para su boda: Civil el 8 de Octubre y Gran Fiesta el 9 de Octubre de 2027 (¡y Luna de Miel en Bariloche!). Puedo ayudarlos a redactar votos, diseñar ambientación en tonos borgoña, blush y champagne, o armar textos para sus tarjetas.`
+      text: `¡Hola ${bride} y ${groom}! Soy su Asistente Creativo para su boda: Civil el ${meta.civil.parts.fullDate} (${meta.civil.venue}) y Fiesta el ${meta.party.parts.fullDateYear} (${meta.party.venue}), con Luna de Miel en ${meta.honeymoon.shortDest}. Puedo ayudarlos a redactar votos, textos para la invitación o ideas de ambientación.`
     }
   ]);
   const [inputPrompt, setInputPrompt] = useState('');

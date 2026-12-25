@@ -13,6 +13,7 @@ import { PublicLiveGallery } from './PublicLiveGallery';
 import { GuestbookSection } from './GuestbookSection';
 import { FloatingMusicPlayer } from './FloatingMusicPlayer';
 import { useInvitationAudio } from '../hooks/useInvitationAudio';
+import { parseLocalDateParts } from '../utils/weddingMeta';
 import './PublicWeddingWeb.css';
 
 /**
@@ -117,57 +118,6 @@ const FormalCoupleSilhouetteSVG = () => (
 );
 
 const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
-
-const MONTHS_ES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-];
-const MONTHS_SHORT_ES = [
-  'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-  'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'
-];
-const WEEKDAYS_ES = [
-  'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
-];
-const WEEKDAYS_SHORT_ES = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
-
-const parseLocalDateParts = (dateStr, fallbackIso) => {
-  const raw = typeof dateStr === 'string' && dateStr.trim() ? dateStr.trim() : fallbackIso;
-  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
-  let d;
-  let hh = '00';
-  let mm = '00';
-  if (match) {
-    const [, y, mo, day, h, mi] = match;
-    hh = h || '00';
-    mm = mi || '00';
-    d = new Date(Number(y), Number(mo) - 1, Number(day), Number(hh), Number(mm));
-  } else {
-    d = new Date(raw);
-    if (Number.isNaN(d.getTime())) {
-      d = new Date(2027, 9, 9, 21, 0);
-    }
-    hh = pad2(d.getHours());
-    mm = pad2(d.getMinutes());
-  }
-  const monthIdx = d.getMonth();
-  const dayNum = d.getDate();
-  const weekdayIdx = d.getDay();
-  return {
-    dateObj: d,
-    year: d.getFullYear(),
-    monthNum: monthIdx + 1,
-    monthPad: pad2(monthIdx + 1),
-    monthTitle: MONTHS_ES[monthIdx],
-    monthUpper: MONTHS_ES[monthIdx].toUpperCase(),
-    monthShort: MONTHS_SHORT_ES[monthIdx],
-    dayNum,
-    dayPad: pad2(dayNum),
-    weekdayFull: WEEKDAYS_ES[weekdayIdx],
-    weekdayShort: WEEKDAYS_SHORT_ES[weekdayIdx],
-    timeText: `${hh}:${mm} hs`
-  };
-};
 
 export const PublicWeddingWeb = ({
   initialGuestName = '',

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 export const TodoList = () => {
   const {
@@ -118,6 +119,8 @@ export const TodoList = () => {
   const completedCount = (data.tasks || []).filter((t) => t.completed).length;
   const progressPercent = data.tasks?.length ? Math.round((completedCount / data.tasks.length) * 100) : 0;
 
+  const meta = getWeddingMeta(data);
+
   return (
     <div className="todo-module-container animate-fade-in">
       <div className="module-top-bar">
@@ -125,7 +128,7 @@ export const TodoList = () => {
           <span className="module-kicker">CRONOGRAMA EN VIVO &amp; PREPARATIVOS</span>
           <h2 className="module-title font-serif">Itinerario del Evento &amp; Tareas</h2>
           <p className="module-desc">
-            Organiza minuto a minuto el Civil (8 Oct) y la Gran Fiesta (9 Oct), más las tareas pendientes de {data.couple?.bride || 'Yanet'} &amp; {data.couple?.groom || 'Julián'}.
+            Organiza minuto a minuto el Civil ({meta.civil.parts.shortDate}) y la Fiesta ({meta.party.parts.shortDate}), más las tareas pendientes de {meta.bride} &amp; {meta.groom}.
           </p>
         </div>
 
@@ -145,7 +148,7 @@ export const TodoList = () => {
               gap: '0.4rem'
             }}
           >
-            <Clock size={14} /> Itinerario (8 &amp; 9 Oct)
+            <Clock size={14} /> Itinerario ({meta.summary.dualShort})
           </button>
           <button
             type="button"
@@ -177,14 +180,14 @@ export const TodoList = () => {
                 className={selectedDay === 'civil' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'}
                 onClick={() => setSelectedDay('civil')}
               >
-                <Calendar size={14} /> Civil — Viernes 8 Oct
+                <Calendar size={14} /> Civil — {meta.civil.parts.weekdayFull} {meta.civil.parts.shortDate}
               </button>
               <button
                 type="button"
                 className={selectedDay === 'party' ? 'btn-primary btn-sm' : 'btn-outline btn-sm'}
                 onClick={() => setSelectedDay('party')}
               >
-                <Calendar size={14} /> Fiesta — Sábado 9 Oct
+                <Calendar size={14} /> Fiesta — {meta.party.parts.weekdayFull} {meta.party.parts.shortDate}
               </button>
             </div>
 
@@ -596,8 +599,8 @@ export const TodoList = () => {
                         value={current.day || 'party'}
                         onChange={(e) => setCurrent({ day: e.target.value })}
                       >
-                        <option value="civil">Civil — Viernes 8 de Octubre 2027</option>
-                        <option value="party">Fiesta — Sábado 9 de Octubre 2027</option>
+                        <option value="civil">Civil — {meta.civil.parts.fullDateYear}</option>
+                        <option value="party">Fiesta — {meta.party.parts.fullDateYear}</option>
                       </select>
                     </div>
 

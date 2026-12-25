@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, MapPin, Heart, X, Check, Save, Sparkles, Gift, ShieldCheck, Plus, Trash2 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+import { getWeddingMeta } from '../utils/weddingMeta';
 
 const buildInitialForm = (couple = {}) => ({
   bride: couple.bride || 'Yanet',
@@ -80,10 +81,12 @@ export const EditWeddingModal = ({ isOpen, onClose, initialTab = 'general' }) =>
 
   if (!isOpen) return null;
 
+  const meta = getWeddingMeta(data);
+
   const tabs = [
     { id: 'general', label: 'General & Historia', icon: Heart },
-    { id: 'civil', label: 'Civil (8 Oct)', icon: Calendar },
-    { id: 'party', label: 'Fiesta (9 Oct)', icon: MapPin },
+    { id: 'civil', label: `Civil (${meta.civil.parts.shortDate})`, icon: Calendar },
+    { id: 'party', label: `Fiesta (${meta.party.parts.shortDate})`, icon: MapPin },
     { id: 'dresscode', label: 'Dress Code', icon: Sparkles },
     { id: 'gifts', label: 'Regalos & Moderación', icon: Gift },
   ];
