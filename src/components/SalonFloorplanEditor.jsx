@@ -218,11 +218,15 @@ export const SalonFloorplanEditor = ({
     undoSalonStroke,
     clearSalonStrokes,
     resetSalonLayout,
+    updateSalonCanvasHeight,
   } = useWedding();
   const toast = useToast();
 
   const salonElements = data.salonLayout?.elements || [];
   const salonStrokes = data.salonLayout?.strokes || [];
+  const salonHeight = Number(data.salonLayout?.canvasHeight) >= 650
+    ? Number(data.salonLayout.canvasHeight)
+    : 1050;
 
   // Herramientas Paint: 'select' | 'pen' | 'line' | 'rect' | 'circle' | 'eraser'
   const [activeTool, setActiveTool] = useState('select');
@@ -241,7 +245,7 @@ export const SalonFloorplanEditor = ({
   );
 
   const canvasRef = useRef(null);
-  const [canvasSize, setCanvasSize] = useState({ width: 780, height: 620 });
+  const [canvasSize, setCanvasSize] = useState({ width: 780, height: salonHeight });
 
   useEffect(() => {
     const el = canvasRef.current;
@@ -264,7 +268,7 @@ export const SalonFloorplanEditor = ({
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', updateSize);
     };
-  }, []);
+  }, [salonHeight]);
 
   // Estado de arrastre / redimensionado / dibujo en curso
   const [dragState, setDragState] = useState(null);
@@ -662,6 +666,43 @@ export const SalonFloorplanEditor = ({
               {activeTool === 'circle' && '⭕ Modo Círculo: hacé clic y arrastrá para dibujar zonas circulares, fuentes o livings.'}
               {activeTool === 'eraser' && '🧹 Modo Borrador: hacé clic sobre cualquier trazo dibujado para eliminarlo.'}
             </span>
+
+            {/* CONTROL DE LARGO DEL SALÓN */}
+            <div className="salon-length-controls" title="Ajustar el largo de la zona del salón">
+              <span className="salon-length-label">Largo salón:</span>
+              {[
+                { h: 800, label: 'Normal' },
+                { h: 1050, label: 'Largo' },
+                { h: 1450, label: 'XL' },
+              ].map((preset) => (
+                <button
+                  key={preset.h}
+                  type="button"
+                  className={`salon-length-btn ${salonHeight === preset.h ? 'active' : ''}`}
+                  onClick={() => updateSalonCanvasHeight(preset.h)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="salon-length-btn"
+                onClick={() => updateSalonCanvasHeight(salonHeight - 200)}
+                disabled={salonHeight <= 650}
+                title="Reducir largo (-200px)"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className="salon-length-btn"
+                onClick={() => updateSalonCanvasHeight(salonHeight + 250)}
+                disabled={salonHeight >= 2400}
+                title="Alargar más el salón (+250px)"
+              >
+                + Más largo
+              </button>
+            </div>
           </div>
 
           <div
@@ -671,7 +712,7 @@ export const SalonFloorplanEditor = ({
             onPointerMove={handleCanvasPointerMove}
             onPointerUp={handleCanvasPointerUp}
             onPointerCancel={handleCanvasPointerUp}
-            style={{ touchAction: 'none' }}
+            style={{ touchAction: 'none', height: `${salonHeight}px` }}
           >
             {/* CAPA SVG PARA DIBUJOS ESTILO PAINT */}
             <svg
@@ -1512,9 +1553,66 @@ export const SalonFloorplanEditor = ({
           font-weight: 700;
         }
 
+        .salon-length-controls {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.3rem;
+          flex-wrap: wrap;
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          padding: 3px 6px;
+          border-radius: 999px;
+        }
+
+        .salon-length-label {
+          font-size: 0.7rem;
+          font-weight: 700;
+          color: var(--burgundy-800);
+          padding: 0 0.25rem;
+        }
+
+        .salon-length-btn {
+          padding: 0.22rem 0.58rem;
+          border-radius: 999px;
+          font-size: 0.71rem;
+          font-weight: 600;
+          background: #FFFFFF;
+          color: var(--text-secondary);
+          border: 1px solid var(--border-gold-subtle);
+          white-space: nowrap;
+        }
+
+        .salon-length-btn:hover:not(:disabled) {
+          background: var(--burgundy-50);
+          color: var(--burgundy-700);
+          border-color: var(--burgundy-600);
+        }
+
+        .salon-length-btn.active {
+          background: var(--burgundy-700);
+          color: #FFFFFF;
+          border-color: var(--burgundy-700);
+        }
+
+        .salon-length-btn:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .floorplan-sidebar {
+          position: sticky;
+          top: 118px;
+          max-height: calc(100vh - 138px);
+          overflow-y: auto;
+        }
+
         @media (max-width: 1100px) {
           .floorplan-layout {
             grid-template-columns: 1fr !important;
+          }
+          .floorplan-sidebar {
+            position: static;
+            max-height: none;
           }
         }
       `}</style>

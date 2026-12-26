@@ -471,6 +471,9 @@ export const GuestManagement = () => {
 
   const salonElements = data.salonLayout?.elements || [];
   const salonStrokes = data.salonLayout?.strokes || [];
+  const salonHeight = Number(data.salonLayout?.canvasHeight) >= 650
+    ? Number(data.salonLayout.canvasHeight)
+    : 1050;
 
   return (
     <div className="guests-module-container animate-fade-in">
@@ -707,7 +710,7 @@ export const GuestManagement = () => {
                   type="button"
                   className="btn-outline-subtle btn-sm"
                   onClick={() => {
-                    autoArrangeTables(760, 560);
+                    autoArrangeTables(760, salonHeight);
                     toast.success('Mesas organizadas simétricamente en el salón');
                   }}
                 >
@@ -735,7 +738,7 @@ export const GuestManagement = () => {
                 {/* TRAZOS DIBUJADOS EN EL SALÓN */}
                 {salonStrokes.length > 0 && (
                   <svg
-                    viewBox="0 0 780 620"
+                    viewBox={`0 0 780 ${salonHeight}`}
                     preserveAspectRatio="none"
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}
                   >
@@ -786,9 +789,9 @@ export const GuestManagement = () => {
                 {/* SECCIONES DEL SALÓN EN VIVO (CABINA DJ, PISTA, BARRA, PERSONALIZADAS) */}
                 {salonElements.map((el) => {
                   const leftPct = Math.max(2, Math.min(92, ((Number(el.x) || 20) / 780) * 100));
-                  const topPct = Math.max(2, Math.min(90, ((Number(el.y) || 20) / 620) * 100));
+                  const topPct = Math.max(2, Math.min(92, ((Number(el.y) || 20) / salonHeight) * 100));
                   const widthPct = Math.max(10, Math.min(48, ((Number(el.width) || 160) / 780) * 100));
-                  const heightPct = Math.max(8, Math.min(46, ((Number(el.height) || 48) / 620) * 100));
+                  const heightPct = Math.max(6, Math.min(40, ((Number(el.height) || 48) / salonHeight) * 100));
                   return (
                     <div
                       key={`mini-el-${el.id}`}
@@ -813,9 +816,9 @@ export const GuestManagement = () => {
                 {tablesList.map((table, idx) => {
                   const occ = tableOccupancyMap[table.id]?.totalSeated || 0;
                   const cap = table.capacity || 10;
-                  const safePos = getSafeTableCoords(table, idx, 780, 620);
+                  const safePos = getSafeTableCoords(table, idx, 780, salonHeight);
                   const leftPct = Math.max(8, Math.min(88, (safePos.x / 780) * 100));
-                  const topPct = Math.max(14, Math.min(84, (safePos.y / 620) * 100));
+                  const topPct = Math.max(10, Math.min(90, (safePos.y / salonHeight) * 100));
                   const isFull = occ >= cap;
                   return (
                     <button
@@ -860,7 +863,7 @@ export const GuestManagement = () => {
                 type="button" 
                 className="btn-outline-subtle btn-sm"
                 onClick={() => {
-                  autoArrangeTables(760, 560);
+                  autoArrangeTables(760, salonHeight);
                   toast.success('Mesas reorganizadas simétricamente en el salón');
                 }}
                 title="Alinear mesas automáticamente en el plano"
@@ -2640,7 +2643,7 @@ export const GuestManagement = () => {
         .salon-mini-map {
           position: relative;
           width: 100%;
-          height: 300px;
+          height: 430px;
           background: #FAF7F2;
           background-image:
             radial-gradient(rgba(184, 107, 88, 0.22) 1px, transparent 1px);
@@ -2849,7 +2852,8 @@ export const GuestManagement = () => {
         .floor-canvas {
           position: relative;
           width: 100%;
-          height: 600px;
+          min-height: 750px;
+          height: 1050px;
           background: #FAF7F2;
           background-image:
             radial-gradient(rgba(184, 107, 88, 0.25) 1px, transparent 1px);
@@ -3484,7 +3488,6 @@ export const GuestManagement = () => {
 
         @media (max-width: 900px) {
           .floorplan-layout { grid-template-columns: 1fr; }
-          .floor-canvas { height: 440px; }
           .module-top-bar { flex-direction: column; align-items: stretch; }
           .subtabs-pill { width: 100%; justify-content: space-between; overflow-x: auto; }
         }

@@ -160,7 +160,7 @@ export const initialWeddingData = {
         sublabel: "",
         icon: "🚪",
         x: 285,
-        y: 532,
+        y: 960,
         width: 185,
         height: 40,
         color: "#FFFFFF",
@@ -170,7 +170,8 @@ export const initialWeddingData = {
         dashed: false
       }
     ],
-    strokes: []
+    strokes: [],
+    canvasHeight: 1050
   },
 
   tasks: [],

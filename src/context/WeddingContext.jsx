@@ -302,6 +302,9 @@ const normalizeWeddingData = (raw) => {
       strokes: Array.isArray(raw.salonLayout?.strokes)
         ? raw.salonLayout.strokes
         : [],
+      canvasHeight: Number(raw.salonLayout?.canvasHeight) >= 600
+        ? Number(raw.salonLayout.canvasHeight)
+        : initialWeddingData.salonLayout.canvasHeight || 1050,
     },
   };
 };
@@ -865,30 +868,34 @@ export const WeddingProvider = ({ children }) => {
     }));
   };
 
-  const autoArrangeTables = (canvasWidth = 760, canvasHeight = 560) => {
+  const autoArrangeTables = (canvasWidth = 760, canvasHeight = 1050) => {
     setData(prev => {
       const tables = prev.tables || [];
       if (tables.length === 0) return prev;
 
       const safeW = Math.max(460, Number(canvasWidth) || 760);
-      const safeH = Math.max(460, Number(canvasHeight) || 560);
+      const safeH = Math.max(600, Number(canvasHeight) || prev.salonLayout?.canvasHeight || 1050);
       const centerX = safeW / 2;
 
       const nonPresidentials = tables.filter(
         item => item.shape !== 'presidential' && !String(item.id || '').includes('novios')
       );
 
-      // Puntos ordenados alrededor de la pista central (izquierda, derecha y abajo)
+      // Puntos ordenados en filas amplias a lo largo de todo el salón
       const slots = [
-        { x: Math.round(safeW * 0.14), y: 155 },
-        { x: Math.round(safeW * 0.78), y: 155 },
-        { x: Math.round(safeW * 0.14), y: 310 },
-        { x: Math.round(safeW * 0.78), y: 310 },
-        { x: Math.round(safeW * 0.25), y: 445 },
-        { x: Math.round(safeW * 0.65), y: 445 },
-        { x: Math.round(safeW * 0.45), y: 455 },
-        { x: Math.round(safeW * 0.08), y: 440 },
-        { x: Math.round(safeW * 0.84), y: 440 },
+        { x: Math.round(safeW * 0.14), y: 185 },
+        { x: Math.round(safeW * 0.78), y: 185 },
+        { x: Math.round(safeW * 0.14), y: 345 },
+        { x: Math.round(safeW * 0.78), y: 345 },
+        { x: Math.round(safeW * 0.18), y: 510 },
+        { x: Math.round(safeW * 0.50), y: 510 },
+        { x: Math.round(safeW * 0.80), y: 510 },
+        { x: Math.round(safeW * 0.18), y: 675 },
+        { x: Math.round(safeW * 0.50), y: 675 },
+        { x: Math.round(safeW * 0.80), y: 675 },
+        { x: Math.round(safeW * 0.18), y: 835 },
+        { x: Math.round(safeW * 0.50), y: 835 },
+        { x: Math.round(safeW * 0.80), y: 835 },
       ];
 
       const updated = tables.map((t) => {
@@ -896,7 +903,7 @@ export const WeddingProvider = ({ children }) => {
           return {
             ...t,
             x: Math.max(24, Math.round(centerX - 88)),
-            y: 66
+            y: 74
           };
         }
         const pIndex = nonPresidentials.findIndex(item => item.id === t.id);
@@ -907,10 +914,10 @@ export const WeddingProvider = ({ children }) => {
           targetY = slots[pIndex].y;
         } else {
           const extraIdx = pIndex - slots.length;
-          const col = extraIdx % 4;
-          const row = Math.floor(extraIdx / 4);
-          targetX = 50 + col * Math.round((safeW - 180) / 3);
-          targetY = 160 + (row % 3) * 145;
+          const col = extraIdx % 3;
+          const row = Math.floor(extraIdx / 3);
+          targetX = 60 + col * Math.round((safeW - 220) / 2);
+          targetY = 980 + row * 155;
         }
 
         return {
@@ -958,6 +965,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: [...(prev.salonLayout?.elements || initialWeddingData.salonLayout.elements), newEl],
         strokes: prev.salonLayout?.strokes || [],
       },
@@ -969,6 +977,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: (prev.salonLayout?.elements || initialWeddingData.salonLayout.elements).map((el) =>
           el.id === elementId ? { ...el, ...updates } : el
         ),
@@ -981,6 +990,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: (prev.salonLayout?.elements || initialWeddingData.salonLayout.elements).filter(
           (el) => el.id !== elementId
         ),
@@ -997,6 +1007,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
         strokes: [...(prev.salonLayout?.strokes || []), newStroke],
       },
@@ -1008,6 +1019,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
         strokes: (prev.salonLayout?.strokes || []).filter((st) => st.id !== strokeId),
       },
@@ -1021,6 +1033,7 @@ export const WeddingProvider = ({ children }) => {
       return {
         ...prev,
         salonLayout: {
+          ...(prev.salonLayout || {}),
           elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
           strokes: strokes.slice(0, -1),
         },
@@ -1032,6 +1045,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
         strokes: [],
       },
@@ -1044,6 +1058,19 @@ export const WeddingProvider = ({ children }) => {
       salonLayout: {
         elements: initialWeddingData.salonLayout.elements.map((el) => ({ ...el })),
         strokes: [],
+        canvasHeight: initialWeddingData.salonLayout.canvasHeight || 1050,
+      },
+    }));
+  };
+
+  const updateSalonCanvasHeight = (heightPx) => {
+    const clamped = Math.max(650, Math.min(2400, Math.round(Number(heightPx) || 1050)));
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
+        strokes: prev.salonLayout?.strokes || [],
+        canvasHeight: clamped,
       },
     }));
   };
@@ -1676,6 +1703,7 @@ export const WeddingProvider = ({ children }) => {
       undoSalonStroke,
       clearSalonStrokes,
       resetSalonLayout,
+      updateSalonCanvasHeight,
       updateCatering,
       addMenuItem,
       updateMenuItem,
