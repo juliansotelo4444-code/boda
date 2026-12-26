@@ -171,6 +171,7 @@ export const initialWeddingData = {
       }
     ],
     strokes: [],
+    canvasWidth: 1300,
     canvasHeight: 1050
   },
 

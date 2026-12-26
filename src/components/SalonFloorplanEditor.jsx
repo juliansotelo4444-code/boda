@@ -218,12 +218,16 @@ export const SalonFloorplanEditor = ({
     undoSalonStroke,
     clearSalonStrokes,
     resetSalonLayout,
+    updateSalonCanvasWidth,
     updateSalonCanvasHeight,
   } = useWedding();
   const toast = useToast();
 
   const salonElements = data.salonLayout?.elements || [];
   const salonStrokes = data.salonLayout?.strokes || [];
+  const salonWidth = Number(data.salonLayout?.canvasWidth) >= 750
+    ? Number(data.salonLayout.canvasWidth)
+    : 1300;
   const salonHeight = Number(data.salonLayout?.canvasHeight) >= 650
     ? Number(data.salonLayout.canvasHeight)
     : 1050;
@@ -245,7 +249,7 @@ export const SalonFloorplanEditor = ({
   );
 
   const canvasRef = useRef(null);
-  const [canvasSize, setCanvasSize] = useState({ width: 780, height: salonHeight });
+  const [canvasSize, setCanvasSize] = useState({ width: salonWidth, height: salonHeight });
 
   useEffect(() => {
     const el = canvasRef.current;
@@ -268,7 +272,7 @@ export const SalonFloorplanEditor = ({
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', updateSize);
     };
-  }, [salonHeight]);
+  }, [salonWidth, salonHeight]);
 
   // Estado de arrastre / redimensionado / dibujo en curso
   const [dragState, setDragState] = useState(null);
@@ -667,53 +671,92 @@ export const SalonFloorplanEditor = ({
               {activeTool === 'eraser' && '🧹 Modo Borrador: hacé clic sobre cualquier trazo dibujado para eliminarlo.'}
             </span>
 
-            {/* CONTROL DE LARGO DEL SALÓN */}
-            <div className="salon-length-controls" title="Ajustar el largo de la zona del salón">
-              <span className="salon-length-label">Largo salón:</span>
-              {[
-                { h: 800, label: 'Normal' },
-                { h: 1050, label: 'Largo' },
-                { h: 1450, label: 'XL' },
-              ].map((preset) => (
+            {/* CONTROLES DE ANCHO Y LARGO DEL SALÓN */}
+            <div className="salon-dimensions-group">
+              <div className="salon-length-controls" title="Ajustar el ancho de la zona del salón">
+                <span className="salon-length-label">Ancho:</span>
+                {[
+                  { w: 1000, label: 'Normal' },
+                  { w: 1300, label: 'Ancho' },
+                  { w: 1700, label: 'XL' },
+                ].map((preset) => (
+                  <button
+                    key={preset.w}
+                    type="button"
+                    className={`salon-length-btn ${salonWidth === preset.w ? 'active' : ''}`}
+                    onClick={() => updateSalonCanvasWidth(preset.w)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
                 <button
-                  key={preset.h}
                   type="button"
-                  className={`salon-length-btn ${salonHeight === preset.h ? 'active' : ''}`}
-                  onClick={() => updateSalonCanvasHeight(preset.h)}
+                  className="salon-length-btn"
+                  onClick={() => updateSalonCanvasWidth(salonWidth - 200)}
+                  disabled={salonWidth <= 750}
+                  title="Reducir ancho (-200px)"
                 >
-                  {preset.label}
+                  −
                 </button>
-              ))}
-              <button
-                type="button"
-                className="salon-length-btn"
-                onClick={() => updateSalonCanvasHeight(salonHeight - 200)}
-                disabled={salonHeight <= 650}
-                title="Reducir largo (-200px)"
-              >
-                −
-              </button>
-              <button
-                type="button"
-                className="salon-length-btn"
-                onClick={() => updateSalonCanvasHeight(salonHeight + 250)}
-                disabled={salonHeight >= 2400}
-                title="Alargar más el salón (+250px)"
-              >
-                + Más largo
-              </button>
+                <button
+                  type="button"
+                  className="salon-length-btn"
+                  onClick={() => updateSalonCanvasWidth(salonWidth + 250)}
+                  disabled={salonWidth >= 2600}
+                  title="Ensanchar más el salón (+250px)"
+                >
+                  + Más ancho
+                </button>
+              </div>
+
+              <div className="salon-length-controls" title="Ajustar el largo de la zona del salón">
+                <span className="salon-length-label">Largo:</span>
+                {[
+                  { h: 800, label: 'Normal' },
+                  { h: 1050, label: 'Largo' },
+                  { h: 1450, label: 'XL' },
+                ].map((preset) => (
+                  <button
+                    key={preset.h}
+                    type="button"
+                    className={`salon-length-btn ${salonHeight === preset.h ? 'active' : ''}`}
+                    onClick={() => updateSalonCanvasHeight(preset.h)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="salon-length-btn"
+                  onClick={() => updateSalonCanvasHeight(salonHeight - 200)}
+                  disabled={salonHeight <= 650}
+                  title="Reducir largo (-200px)"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="salon-length-btn"
+                  onClick={() => updateSalonCanvasHeight(salonHeight + 250)}
+                  disabled={salonHeight >= 2400}
+                  title="Alargar más el salón (+250px)"
+                >
+                  + Más largo
+                </button>
+              </div>
             </div>
           </div>
 
-          <div
-            ref={canvasRef}
-            className={`floor-canvas mode-${activeTool}`}
-            onPointerDown={handleCanvasPointerDown}
-            onPointerMove={handleCanvasPointerMove}
-            onPointerUp={handleCanvasPointerUp}
-            onPointerCancel={handleCanvasPointerUp}
-            style={{ touchAction: 'none', height: `${salonHeight}px` }}
-          >
+          <div className="floor-canvas-viewport">
+            <div
+              ref={canvasRef}
+              className={`floor-canvas mode-${activeTool}`}
+              onPointerDown={handleCanvasPointerDown}
+              onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp}
+              onPointerCancel={handleCanvasPointerUp}
+              style={{ touchAction: 'none', width: `${salonWidth}px`, minWidth: '100%', height: `${salonHeight}px` }}
+            >
             {/* CAPA SVG PARA DIBUJOS ESTILO PAINT */}
             <svg
               className={`paint-svg-layer ${isDrawingMode ? 'drawing-active' : ''}`}
@@ -814,6 +857,7 @@ export const SalonFloorplanEditor = ({
                 </div>
               );
             })}
+            </div>
           </div>
 
           {/* LEYENDA INFERIOR */}
@@ -1551,6 +1595,26 @@ export const SalonFloorplanEditor = ({
           border: 1.5px solid;
           font-size: 0.71rem;
           font-weight: 700;
+        }
+
+        .salon-dimensions-group {
+          display: flex;
+          align-items: center;
+          gap: 0.45rem;
+          flex-wrap: wrap;
+        }
+
+        .floor-canvas-viewport {
+          width: 100%;
+          overflow-x: auto;
+          overflow-y: hidden;
+          border: 1px solid var(--border-gold-subtle);
+          border-top: none;
+          background: #F4EDE4;
+        }
+
+        .floor-canvas-viewport .floor-canvas {
+          border: none;
         }
 
         .salon-length-controls {

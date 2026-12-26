@@ -471,12 +471,15 @@ export const GuestManagement = () => {
 
   const salonElements = data.salonLayout?.elements || [];
   const salonStrokes = data.salonLayout?.strokes || [];
+  const salonWidth = Number(data.salonLayout?.canvasWidth) >= 750
+    ? Number(data.salonLayout.canvasWidth)
+    : 1300;
   const salonHeight = Number(data.salonLayout?.canvasHeight) >= 650
     ? Number(data.salonLayout.canvasHeight)
     : 1050;
 
   return (
-    <div className="guests-module-container animate-fade-in">
+    <div className={`guests-module-container ${activeSubTab === 'floor' ? 'is-floor-wide' : ''} animate-fade-in`}>
       {/* BARRA SUPERIOR & RESUMEN DE MÉTRICAS */}
       <div className="module-top-bar">
         <div>
@@ -710,7 +713,7 @@ export const GuestManagement = () => {
                   type="button"
                   className="btn-outline-subtle btn-sm"
                   onClick={() => {
-                    autoArrangeTables(760, salonHeight);
+                    autoArrangeTables(salonWidth, salonHeight);
                     toast.success('Mesas organizadas simétricamente en el salón');
                   }}
                 >
@@ -738,7 +741,7 @@ export const GuestManagement = () => {
                 {/* TRAZOS DIBUJADOS EN EL SALÓN */}
                 {salonStrokes.length > 0 && (
                   <svg
-                    viewBox={`0 0 780 ${salonHeight}`}
+                    viewBox={`0 0 ${salonWidth} ${salonHeight}`}
                     preserveAspectRatio="none"
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}
                   >
@@ -788,9 +791,9 @@ export const GuestManagement = () => {
 
                 {/* SECCIONES DEL SALÓN EN VIVO (CABINA DJ, PISTA, BARRA, PERSONALIZADAS) */}
                 {salonElements.map((el) => {
-                  const leftPct = Math.max(2, Math.min(92, ((Number(el.x) || 20) / 780) * 100));
+                  const leftPct = Math.max(2, Math.min(92, ((Number(el.x) || 20) / salonWidth) * 100));
                   const topPct = Math.max(2, Math.min(92, ((Number(el.y) || 20) / salonHeight) * 100));
-                  const widthPct = Math.max(10, Math.min(48, ((Number(el.width) || 160) / 780) * 100));
+                  const widthPct = Math.max(8, Math.min(48, ((Number(el.width) || 160) / salonWidth) * 100));
                   const heightPct = Math.max(6, Math.min(40, ((Number(el.height) || 48) / salonHeight) * 100));
                   return (
                     <div
@@ -816,8 +819,8 @@ export const GuestManagement = () => {
                 {tablesList.map((table, idx) => {
                   const occ = tableOccupancyMap[table.id]?.totalSeated || 0;
                   const cap = table.capacity || 10;
-                  const safePos = getSafeTableCoords(table, idx, 780, salonHeight);
-                  const leftPct = Math.max(8, Math.min(88, (safePos.x / 780) * 100));
+                  const safePos = getSafeTableCoords(table, idx, salonWidth, salonHeight);
+                  const leftPct = Math.max(6, Math.min(92, (safePos.x / salonWidth) * 100));
                   const topPct = Math.max(10, Math.min(90, (safePos.y / salonHeight) * 100));
                   const isFull = occ >= cap;
                   return (
@@ -863,7 +866,7 @@ export const GuestManagement = () => {
                 type="button" 
                 className="btn-outline-subtle btn-sm"
                 onClick={() => {
-                  autoArrangeTables(760, salonHeight);
+                  autoArrangeTables(salonWidth, salonHeight);
                   toast.success('Mesas reorganizadas simétricamente en el salón');
                 }}
                 title="Alinear mesas automáticamente en el plano"
@@ -1953,6 +1956,10 @@ export const GuestManagement = () => {
           margin: 0 auto;
           padding: 2rem 1.25rem 4rem 1.25rem;
           box-sizing: border-box;
+        }
+
+        .guests-module-container.is-floor-wide {
+          max-width: 1840px;
         }
 
         .module-top-bar {

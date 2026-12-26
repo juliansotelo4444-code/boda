@@ -302,6 +302,9 @@ const normalizeWeddingData = (raw) => {
       strokes: Array.isArray(raw.salonLayout?.strokes)
         ? raw.salonLayout.strokes
         : [],
+      canvasWidth: Number(raw.salonLayout?.canvasWidth) >= 750
+        ? Number(raw.salonLayout.canvasWidth)
+        : initialWeddingData.salonLayout.canvasWidth || 1300,
       canvasHeight: Number(raw.salonLayout?.canvasHeight) >= 600
         ? Number(raw.salonLayout.canvasHeight)
         : initialWeddingData.salonLayout.canvasHeight || 1050,
@@ -1058,7 +1061,21 @@ export const WeddingProvider = ({ children }) => {
       salonLayout: {
         elements: initialWeddingData.salonLayout.elements.map((el) => ({ ...el })),
         strokes: [],
+        canvasWidth: initialWeddingData.salonLayout.canvasWidth || 1300,
         canvasHeight: initialWeddingData.salonLayout.canvasHeight || 1050,
+      },
+    }));
+  };
+
+  const updateSalonCanvasWidth = (widthPx) => {
+    const clamped = Math.max(750, Math.min(2600, Math.round(Number(widthPx) || 1300)));
+    setData((prev) => ({
+      ...prev,
+      salonLayout: {
+        ...(prev.salonLayout || {}),
+        elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
+        strokes: prev.salonLayout?.strokes || [],
+        canvasWidth: clamped,
       },
     }));
   };
@@ -1068,6 +1085,7 @@ export const WeddingProvider = ({ children }) => {
     setData((prev) => ({
       ...prev,
       salonLayout: {
+        ...(prev.salonLayout || {}),
         elements: prev.salonLayout?.elements || initialWeddingData.salonLayout.elements,
         strokes: prev.salonLayout?.strokes || [],
         canvasHeight: clamped,
@@ -1703,6 +1721,7 @@ export const WeddingProvider = ({ children }) => {
       undoSalonStroke,
       clearSalonStrokes,
       resetSalonLayout,
+      updateSalonCanvasWidth,
       updateSalonCanvasHeight,
       updateCatering,
       addMenuItem,
