@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Users,
   Plus,
@@ -478,6 +478,33 @@ export const GuestManagement = () => {
     ? Number(data.salonLayout.canvasHeight)
     : 1050;
 
+  const miniMapOuterRef = useRef(null);
+  const [miniMapWidth, setMiniMapWidth] = useState(1100);
+
+  useEffect(() => {
+    const el = miniMapOuterRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setMiniMapWidth(Math.round(w));
+    };
+    measure();
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
+    } else {
+      window.addEventListener('resize', measure);
+    }
+    return () => {
+      if (observer) observer.disconnect();
+      else window.removeEventListener('resize', measure);
+    };
+  }, [activeSubTab]);
+
+  const previewScale = Math.min(1, miniMapWidth / salonWidth);
+  const previewScaledHeight = Math.max(260, Math.round(salonHeight * previewScale));
+
   return (
     <div className={`guests-module-container ${activeSubTab === 'floor' ? 'is-floor-wide' : ''} animate-fade-in`}>
       {/* BARRA SUPERIOR & RESUMEN DE MÉTRICAS */}
@@ -737,113 +764,130 @@ export const GuestManagement = () => {
                 </button>
               </div>
             ) : (
-              <div className="salon-mini-map" role="region" aria-label="Vista previa del salón">
-                {/* TRAZOS DIBUJADOS EN EL SALÓN */}
-                {salonStrokes.length > 0 && (
-                  <svg
-                    viewBox={`0 0 ${salonWidth} ${salonHeight}`}
-                    preserveAspectRatio="none"
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}
-                  >
-                    {salonStrokes.map((st) => {
-                      if (st.tool === 'pen') {
-                        const pts = (st.points || []).map((p) => `${p.x},${p.y}`).join(' ');
-                        return <polyline key={st.id} points={pts} fill="none" stroke={st.color || '#5B1322'} strokeWidth={st.width || 4} strokeLinecap="round" strokeLinejoin="round" />;
-                      }
-                      if (st.tool === 'line') {
-                        return <line key={st.id} x1={st.x1} y1={st.y1} x2={st.x2} y2={st.y2} stroke={st.color || '#5B1322'} strokeWidth={st.width || 4} strokeLinecap="round" />;
-                      }
-                      if (st.tool === 'rect') {
-                        return (
-                          <rect
-                            key={st.id}
-                            x={Math.min(st.x1, st.x2)}
-                            y={Math.min(st.y1, st.y2)}
-                            width={Math.abs(st.x2 - st.x1)}
-                            height={Math.abs(st.y2 - st.y1)}
-                            rx={8}
-                            fill={st.color || '#5B1322'}
-                            fillOpacity={0.08}
-                            stroke={st.color || '#5B1322'}
-                            strokeWidth={st.width || 4}
-                          />
-                        );
-                      }
-                      if (st.tool === 'circle') {
-                        return (
-                          <ellipse
-                            key={st.id}
-                            cx={(st.x1 + st.x2) / 2}
-                            cy={(st.y1 + st.y2) / 2}
-                            rx={Math.abs(st.x2 - st.x1) / 2}
-                            ry={Math.abs(st.y2 - st.y1) / 2}
-                            fill={st.color || '#5B1322'}
-                            fillOpacity={0.08}
-                            stroke={st.color || '#5B1322'}
-                            strokeWidth={st.width || 4}
-                          />
-                        );
-                      }
-                      return null;
-                    })}
-                  </svg>
-                )}
-
-                {/* SECCIONES DEL SALÓN EN VIVO (CABINA DJ, PISTA, BARRA, PERSONALIZADAS) */}
-                {salonElements.map((el) => {
-                  const leftPct = Math.max(2, Math.min(92, ((Number(el.x) || 20) / salonWidth) * 100));
-                  const topPct = Math.max(2, Math.min(92, ((Number(el.y) || 20) / salonHeight) * 100));
-                  const widthPct = Math.max(8, Math.min(48, ((Number(el.width) || 160) / salonWidth) * 100));
-                  const heightPct = Math.max(6, Math.min(40, ((Number(el.height) || 48) / salonHeight) * 100));
-                  return (
-                    <div
-                      key={`mini-el-${el.id}`}
-                      className="salon-mini-element"
-                      style={{
-                        left: `${leftPct}%`,
-                        top: `${topPct}%`,
-                        width: `${widthPct}%`,
-                        height: `${heightPct}%`,
-                        backgroundColor: el.color || '#FAF5EE',
-                        borderColor: el.borderColor || '#B86B58',
-                        borderStyle: el.dashed ? 'dashed' : 'solid',
-                        color: el.textColor || '#5B1322',
-                        transform: `rotate(${Number(el.rotation) || 0}deg)`,
-                      }}
+              <div
+                ref={miniMapOuterRef}
+                className="salon-mini-map-outer"
+                style={{ height: `${previewScaledHeight}px` }}
+                role="region"
+                aria-label="Vista previa proporcional del salón"
+              >
+                <div
+                  className="salon-mini-stage-scaled"
+                  style={{
+                    width: `${salonWidth}px`,
+                    height: `${salonHeight}px`,
+                    transform: `scale(${previewScale})`,
+                    transformOrigin: 'top left',
+                  }}
+                >
+                  {/* TRAZOS DIBUJADOS EN EL SALÓN (ESCALA 1:1 EXACTA) */}
+                  {salonStrokes.length > 0 && (
+                    <svg
+                      width={salonWidth}
+                      height={salonHeight}
+                      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
                     >
-                      <span>{el.icon} {el.label}</span>
-                    </div>
-                  );
-                })}
+                      {salonStrokes.map((st) => {
+                        if (st.tool === 'pen') {
+                          const pts = (st.points || []).map((p) => `${p.x},${p.y}`).join(' ');
+                          return <polyline key={st.id} points={pts} fill="none" stroke={st.color || '#5B1322'} strokeWidth={st.width || 4} strokeLinecap="round" strokeLinejoin="round" />;
+                        }
+                        if (st.tool === 'line') {
+                          return <line key={st.id} x1={st.x1} y1={st.y1} x2={st.x2} y2={st.y2} stroke={st.color || '#5B1322'} strokeWidth={st.width || 4} strokeLinecap="round" />;
+                        }
+                        if (st.tool === 'rect') {
+                          return (
+                            <rect
+                              key={st.id}
+                              x={Math.min(st.x1, st.x2)}
+                              y={Math.min(st.y1, st.y2)}
+                              width={Math.abs(st.x2 - st.x1)}
+                              height={Math.abs(st.y2 - st.y1)}
+                              rx={8}
+                              fill={st.color || '#5B1322'}
+                              fillOpacity={0.08}
+                              stroke={st.color || '#5B1322'}
+                              strokeWidth={st.width || 4}
+                            />
+                          );
+                        }
+                        if (st.tool === 'circle') {
+                          return (
+                            <ellipse
+                              key={st.id}
+                              cx={(st.x1 + st.x2) / 2}
+                              cy={(st.y1 + st.y2) / 2}
+                              rx={Math.abs(st.x2 - st.x1) / 2}
+                              ry={Math.abs(st.y2 - st.y1) / 2}
+                              fill={st.color || '#5B1322'}
+                              fillOpacity={0.08}
+                              stroke={st.color || '#5B1322'}
+                              strokeWidth={st.width || 4}
+                            />
+                          );
+                        }
+                        return null;
+                      })}
+                    </svg>
+                  )}
 
-                {tablesList.map((table, idx) => {
-                  const occ = tableOccupancyMap[table.id]?.totalSeated || 0;
-                  const cap = table.capacity || 10;
-                  const safePos = getSafeTableCoords(table, idx, salonWidth, salonHeight);
-                  const leftPct = Math.max(6, Math.min(92, (safePos.x / salonWidth) * 100));
-                  const topPct = Math.max(10, Math.min(90, (safePos.y / salonHeight) * 100));
-                  const isFull = occ >= cap;
-                  return (
-                    <button
-                      key={`mini-${table.id}`}
-                      type="button"
-                      className={`salon-mini-table ${table.shape || 'round'} ${isFull ? 'full' : ''}`}
-                      style={{
-                        left: `${leftPct}%`,
-                        top: `${topPct}%`,
-                        borderColor: table.color || 'var(--burgundy-700)',
-                      }}
-                      title={`${table.name} (${occ}/${cap} pax) — Clic para editar en Plano 2D`}
-                      onClick={() => {
-                        setSelectedTableId(table.id);
-                        setActiveSubTab('floor');
-                      }}
-                    >
-                      <span className="salon-mini-table-name">{table.name}</span>
-                      <span className="salon-mini-table-pax">{occ}/{cap} pax</span>
-                    </button>
-                  );
-                })}
+                  {/* SECCIONES DEL SALÓN EN POSICIÓN Y TAMAÑO 1:1 EXACTOS */}
+                  {salonElements.map((el) => {
+                    const w = Math.max(70, Number(el.width) || 160);
+                    const h = Math.max(32, Number(el.height) || 48);
+                    const x = Math.max(8, Math.min(Math.max(8, salonWidth - w - 8), Number(el.x) || 20));
+                    const y = Math.max(8, Math.min(Math.max(8, salonHeight - h - 8), Number(el.y) || 20));
+                    return (
+                      <div
+                        key={`mini-el-${el.id}`}
+                        className={`salon-mini-element-exact ${el.type || 'custom'}`}
+                        style={{
+                          width: `${w}px`,
+                          height: `${h}px`,
+                          transform: `translate(${x}px, ${y}px) rotate(${Number(el.rotation) || 0}deg)`,
+                          backgroundColor: el.color || '#FAF5EE',
+                          borderColor: el.borderColor || '#B86B58',
+                          borderStyle: el.dashed ? 'dashed' : 'solid',
+                          color: el.textColor || '#5B1322',
+                        }}
+                      >
+                        <div className="salon-mini-el-inner">
+                          <span className="salon-mini-el-title">{el.icon} {el.label}</span>
+                          {el.sublabel && <span className="salon-mini-el-sub font-display">{el.sublabel}</span>}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* MESAS EN POSICIÓN Y TAMAÑO 1:1 EXACTOS (CERO SUPERPOSICIÓN) */}
+                  {tablesList.map((table, idx) => {
+                    const occ = tableOccupancyMap[table.id]?.totalSeated || 0;
+                    const cap = table.capacity || 10;
+                    const safePos = getSafeTableCoords(table, idx, salonWidth, salonHeight);
+                    const isFull = occ >= cap;
+                    return (
+                      <button
+                        key={`mini-${table.id}`}
+                        type="button"
+                        className={`table-visual-node salon-mini-table-exact ${table.shape || 'round'} ${isFull ? 'full' : ''}`}
+                        style={{
+                          transform: `translate(${safePos.x}px, ${safePos.y}px)`,
+                          borderColor: table.color || 'var(--burgundy-700)',
+                        }}
+                        title={`${table.name} (${occ}/${cap} pax) — Clic para editar en Plano 2D`}
+                        onClick={() => {
+                          setSelectedTableId(table.id);
+                          setActiveSubTab('floor');
+                        }}
+                      >
+                        <div className="table-center-content">
+                          <span className="table-visual-name">{table.name}</span>
+                          <span className="table-visual-capacity">{occ} / {cap} pax</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -2647,17 +2691,75 @@ export const GuestManagement = () => {
           flex-wrap: wrap;
         }
 
-        .salon-mini-map {
+        .salon-mini-map-outer {
           position: relative;
           width: 100%;
-          height: 430px;
-          background: #FAF7F2;
-          background-image:
-            radial-gradient(rgba(184, 107, 88, 0.22) 1px, transparent 1px);
-          background-size: 20px 20px;
           border: 1px solid var(--border-gold);
           border-radius: var(--radius-md);
           overflow: hidden;
+          background: #FAF7F2;
+        }
+
+        .salon-mini-stage-scaled {
+          position: relative;
+          background: #FAF7F2;
+          background-image:
+            radial-gradient(rgba(184, 107, 88, 0.25) 1px, transparent 1px);
+          background-size: 24px 24px;
+        }
+
+        .salon-mini-element-exact {
+          position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 6;
+          border-width: 2px;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 0.35rem 0.6rem;
+          pointer-events: none;
+          box-shadow: 0 4px 12px rgba(45, 16, 22, 0.06);
+        }
+
+        .salon-mini-element-exact.dj,
+        .salon-mini-element-exact.entrance {
+          border-radius: 999px;
+        }
+
+        .salon-mini-el-inner {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          max-width: 100%;
+          overflow: hidden;
+        }
+
+        .salon-mini-el-title {
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: 0.09em;
+          text-transform: uppercase;
+          line-height: 1.2;
+        }
+
+        .salon-mini-el-sub {
+          font-size: 1rem;
+          font-style: italic;
+          opacity: 0.85;
+          margin-top: 0.1rem;
+        }
+
+        .salon-mini-table-exact {
+          cursor: pointer;
+        }
+
+        .salon-mini-table-exact:hover {
+          box-shadow: 0 0 0 4px rgba(91, 19, 34, 0.24), 0 10px 24px rgba(91, 19, 34, 0.18);
+          z-index: 25;
         }
 
         .salon-mini-stage {
