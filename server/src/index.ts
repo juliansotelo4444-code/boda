@@ -9,6 +9,7 @@ import timelineRoutes from './routes/timeline.routes.js';
 import financeRoutes from './routes/finance.routes.js';
 import storyRoutes from './routes/story.routes.js';
 import publicRoutes from './routes/public.routes.js';
+import syncRoutes from './routes/sync.routes.js';
 
 dotenv.config();
 
@@ -59,6 +60,7 @@ app.use('/api/timeline', timelineRoutes);
 app.use('/api/finances', financeRoutes);
 app.use('/api/story', storyRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/sync', syncRoutes);
 
 // Manejador global de errores 404
 app.use((_req, res) => {

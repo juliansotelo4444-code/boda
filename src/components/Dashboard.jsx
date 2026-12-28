@@ -91,6 +91,8 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const pendingWishes = (data.guestbook || []).filter((w) => w.status === 'pending').length;
   const honeymoonGifts = data.honeymoon?.giftsReceived || [];
   const totalGiftedHoneymoon = honeymoonGifts.reduce((acc, g) => acc + (Number(g.amount) || 0), 0);
+  const physicalGifts = data.physicalGifts || [];
+  const reservedPhysicalGifts = physicalGifts.filter((g) => g.status === 'reserved' || g.status === 'received').length;
 
   if (isHydrating) {
     return (
@@ -438,13 +440,13 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
 
             <div style={{ background: '#FFFFFF', padding: '0.9rem', borderRadius: '14px', border: '1px solid var(--border-gold-subtle)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--gold-700)', fontSize: '0.78rem', fontWeight: 600 }}>
-                <Compass size={15} /> Bariloche Regalos
+                <Compass size={15} /> Regalos &amp; Bariloche
               </div>
               <strong style={{ fontSize: '1.5rem', fontFamily: 'var(--font-serif)', color: 'var(--burgundy-900)', display: 'block', marginTop: '0.2rem' }}>
-                ${totalGiftedHoneymoon.toLocaleString()}
+                ${totalGiftedHoneymoon.toLocaleString('es-AR')}
               </strong>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                {honeymoonGifts.length} experiencias regaladas
+                {honeymoonGifts.length} Bariloche • {reservedPhysicalGifts}/{physicalGifts.length} físicos
               </span>
             </div>
           </div>
@@ -454,7 +456,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               Moderar Fotos &amp; Deseos
             </button>
             <button type="button" className="btn-secondary btn-sm" onClick={() => setActiveTab('honeymoon')}>
-              Experiencias Bariloche
+              Regalos Físicos &amp; Miel
             </button>
           </div>
         </div>

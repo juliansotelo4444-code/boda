@@ -17,7 +17,10 @@ import {
   Lock,
   Menu,
   X,
-  Settings
+  Settings,
+  RefreshCw,
+  Cloud,
+  HardDrive
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
@@ -33,7 +36,9 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
     resetToZero,
     currentUser,
     switchUser,
-    syncAllData
+    syncAllData,
+    syncStatus,
+    isCloudConnected
   } = useWedding();
   const { toast } = useToast();
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
@@ -266,16 +271,35 @@ export const Navbar = ({ activeTab, setActiveTab, viewMode, setViewMode }) => {
           <button
             type="button"
             className="action-chip-btn hide-mobile"
-            title="Reiniciar datos a cero"
-            onClick={() => {
-              if (window.confirm('¿Deseas reiniciar todos los datos a cero? Se vaciarán los invitados, fotos y gastos actuales.')) {
-                resetToZero();
-                toast.info('Datos restablecidos al estado inicial');
+            title={
+              isCloudConnected
+                ? 'Conectado y sincronizado en la nube — clic para sincronizar ahora'
+                : 'Guardado localmente en este dispositivo — clic para intentar sincronizar con la nube'
+            }
+            style={{
+              borderColor: isCloudConnected ? 'rgba(21, 128, 61, 0.35)' : 'var(--border-gold-subtle)',
+              color: isCloudConnected ? '#15803D' : 'var(--text-secondary)',
+              background: isCloudConnected ? '#EDF7F0' : 'rgba(255,255,255,0.88)',
+            }}
+            onClick={async () => {
+              const res = await syncAllData();
+              if (res?.cloudSynced) {
+                toast.success('¡Todo sincronizado en la nube y en tus dispositivos!');
+              } else {
+                toast.info('Datos guardados localmente (servidor en la nube no conectado ahora)');
               }
             }}
           >
-            <RotateCcw size={14} />
-            <span className="hide-tablet">Reiniciar</span>
+            {syncStatus === 'syncing' ? (
+              <RefreshCw size={13} className="animate-spin" />
+            ) : isCloudConnected ? (
+              <Cloud size={13} />
+            ) : (
+              <HardDrive size={13} />
+            )}
+            <span className="hide-tablet">
+              {syncStatus === 'syncing' ? 'Sync...' : isCloudConnected ? 'Sincronizado' : 'Local'}
+            </span>
           </button>
 
           <button

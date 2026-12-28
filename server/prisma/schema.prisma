@@ -24,24 +24,24 @@ model WeddingSettings {
   id                   String   @id @default("singleton")
   groomName            String   @default("Julián")
   brideName            String   @default("Yanet")
-  weddingDate          DateTime @default("2027-10-09T18:00:00.000Z")
-  venueName            String   @default("Palacio San Souci / Jardines de la Reina")
-  venueAddress         String   @default("Av. Libertador 2450, San Fernando")
-  primaryColor         String   @default("#67001A") // Burgundy elegante
-  secondaryColor       String   @default("#D4AF37") // Champagne / Oro cálido
+  weddingDate          DateTime @default("2027-10-09T21:00:00.000Z")
+  venueName            String   @default("Ituzaingó · Buenos Aires")
+  venueAddress         String   @default("Ituzaingó, Buenos Aires")
+  primaryColor         String   @default("#5B1322") // Borgoña profundo
+  secondaryColor       String   @default("#B86B58") // Terracota editorial
   totalBudget          Decimal  @default(25000000.00) @db.Decimal(14, 2)
   currency             String   @default("ARS")
   isRsvpOpen           Boolean  @default(true)
-  heroImageUrl         String?  @default("/assets/hero-bg.jpg")
+  heroImageUrl         String?  @default("/assets/couple.jpg")
   avatarUrl            String?  @default("/assets/couple.jpg")
   heroTitle            String?  @default("Nos Casamos")
   heroSubtitle         String?  @default("Acompáñanos a celebrar nuestro gran día")
   welcomeText          String?  @db.Text
   honeymoonDestination String   @default("San Carlos de Bariloche, Patagonia Argentina")
-  honeymoonDates       String?  @default("Octubre 2027")
+  honeymoonDates       String?  @default("12 al 21 de Octubre de 2027")
   honeymoonDescription String?  @db.Text
-  honeymoonBudget      Decimal  @default(5000.00) @db.Decimal(12, 2)
-  storyHeadline        String?  @default("Nuestra Historia — Julián & Yanet")
+  honeymoonBudget      Decimal  @default(6500000.00) @db.Decimal(12, 2)
+  storyHeadline        String?  @default("Nuestra Historia")
   storyNarrative       String?  @db.Text
   updatedAt            DateTime @updatedAt
 }

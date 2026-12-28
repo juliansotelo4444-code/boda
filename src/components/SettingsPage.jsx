@@ -150,7 +150,7 @@ const buildFormDataFromStore = (data) => ({
   honeymoon: {
     destination: data.honeymoon?.destination || 'San Carlos de Bariloche, Patagonia Argentina',
     dates: data.honeymoon?.dates || '12 al 21 de Octubre de 2027',
-    budget: data.honeymoon?.budget ?? 4500000,
+    budget: data.honeymoon?.budget ?? 6500000,
     description:
       data.honeymoon?.description ||
       'Lagos cristalinos, montañas nevadas, Circuito Chico, chocolaterías artesanales y atardeceres inolvidables frente al Lago Nahuel Huapi.'

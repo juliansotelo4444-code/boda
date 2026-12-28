@@ -5,7 +5,6 @@ const DB_NAME = 'boda_julian_yanet_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'wedding_data_store';
 const KEY_NAME = 'main_state';
-const LOCAL_STORAGE_KEY = 'nuestro_gran_dia_data_clean';
 
 // Inicializar base de datos IndexedDB
 const openDB = () => {
@@ -28,6 +27,40 @@ const openDB = () => {
   });
 };
 
+export const LOCAL_STORAGE_KEY = 'nuestro_gran_dia_data_clean';
+
+/**
+ * Escritura síncrona segura a LocalStorage (ideal para beforeunload / visibilidad)
+ */
+export const saveWeddingDataSync = (data) => {
+  if (!data) return null;
+  const stamped = {
+    ...data,
+    _savedAt: Number(data._savedAt) || Date.now(),
+  };
+
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(stamped));
+    return stamped;
+  } catch (err) {
+    console.warn('[Storage] Cuota de LocalStorage excedida, guardando copia ligera:', err.message);
+    try {
+      const lightweightCopy = {
+        ...stamped,
+        _photosStripped: true,
+        photos: (stamped.photos || []).map((p) => ({
+          ...p,
+          url: p.url && p.url.length > 500 ? '' : p.url,
+        })),
+      };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lightweightCopy));
+      return lightweightCopy;
+    } catch {
+      return stamped;
+    }
+  }
+};
+
 /**
  * Guarda los datos de la boda de forma síncrona en LocalStorage y persistente en IndexedDB
  * @param {object} data
@@ -37,30 +70,13 @@ export const saveWeddingData = async (data) => {
 
   const stamped = {
     ...data,
-    _savedAt: Date.now()
+    _savedAt: Number(data._savedAt) || Date.now(),
   };
 
   // 1. Guardar primero de forma SÍNCRONA en LocalStorage para que un F5 inmediato nunca pierda cambios/borrados
-  try {
-    const serialized = JSON.stringify(stamped);
-    localStorage.setItem(LOCAL_STORAGE_KEY, serialized);
-  } catch (err) {
-    console.warn('[Storage] Cuota de LocalStorage excedida, guardando copia ligera:', err.message);
-    try {
-      const lightweightCopy = {
-        ...stamped,
-        photos: (stamped.photos || []).slice(0, 10).map(p => ({
-          ...p,
-          url: p.url && p.url.length > 500 ? '' : p.url
-        }))
-      };
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lightweightCopy));
-    } catch {
-      // Ignorar si falla el fallback
-    }
-  }
+  saveWeddingDataSync(stamped);
 
-  // 2. Guardar en IndexedDB (sin límites de cuota de 5MB)
+  // 2. Guardar copia completa en IndexedDB (sin límites de cuota de 5MB)
   try {
     const db = await openDB();
     const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -77,6 +93,7 @@ export const saveWeddingData = async (data) => {
 
 /**
  * Carga los datos de la boda comparando IndexedDB y LocalStorage y eligiendo la versión más reciente
+ * preservando las fotos completas de IndexedDB si LocalStorage guardó una copia ligera.
  * @param {object} defaultData
  * @returns {Promise<object>}
  */
@@ -117,7 +134,21 @@ export const loadWeddingData = async (defaultData) => {
   if (idbData && lsData) {
     const idbTs = Number(idbData._savedAt) || 0;
     const lsTs = Number(lsData._savedAt) || 0;
-    return lsTs > idbTs ? lsData : idbData;
+    if (lsTs > idbTs) {
+      if (lsData._photosStripped && Array.isArray(idbData.photos)) {
+        const idbPhotoMap = new Map(idbData.photos.map((p) => [p.id, p.url]));
+        return {
+          ...lsData,
+          _photosStripped: false,
+          photos: (lsData.photos || []).map((p) => ({
+            ...p,
+            url: p.url || idbPhotoMap.get(p.id) || '',
+          })),
+        };
+      }
+      return lsData;
+    }
+    return idbData;
   }
 
   if (idbData) return idbData;

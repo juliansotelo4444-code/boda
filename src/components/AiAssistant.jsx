@@ -36,7 +36,7 @@ export const AiAssistant = () => {
     },
     {
       title: '💌 Texto Formal Civil & Fiesta',
-      prompt: 'Escribe 2 opciones de texto formal y elegante para la invitación digital de Civil 8 Oct y Fiesta 9 Oct.'
+      prompt: `Escribe 2 opciones de texto formal y elegante para la invitación digital de Civil (${meta.civil.parts.shortDate}) y Fiesta (${meta.party.parts.shortDate}).`
     }
   ];
 
@@ -48,18 +48,18 @@ export const AiAssistant = () => {
     }
 
     if (textLower.includes('flores') || textLower.includes('ambientación') || textLower.includes('borgoña') || textLower.includes('blush')) {
-      return `🍷 4 Ideas de Ambientación Delicada (Borgoña, Blush & Champagne):\n\n1. Centros de Mesa en Altura: Jarrones finos de cristal con rosas inglés color blush, dalias borgoña y eucalipto plateado.\n2. Mesa Nupcial Editorial: Caminos de gasa color marfil sobre mantelería cálida, bajoplatos con ribete dorado y velas cónicas champagne.\n3. Rincón de Firmas & Deseos: Un marco floral delicado con papelería en algodón y luces cálidas.\n4. Camino al Altar al Atardecer: Pétalos borgoña y marfil guiando hacia el gazebo iluminado.`;
+      return `🍷 4 Ideas de Ambientación Delicada (Borgoña, Terracota & Algodón):\n\n1. Centros de Mesa en Altura: Jarrones finos de cristal con rosas inglés color blush, dalias borgoña y eucalipto plateado.\n2. Mesa Nupcial Editorial: Caminos de gasa color marfil sobre mantelería cálida, bajoplatos terracota y velas cónicas champagne.\n3. Rincón de Firmas & Deseos: Un marco floral delicado con papelería en algodón y luces cálidas.\n4. Camino al Altar al Atardecer: Pétalos borgoña y marfil guiando hacia la ceremonia.`;
     }
 
     if (textLower.includes('bariloche') || textLower.includes('luna de miel')) {
-      return `🏔️ Texto Delicado para Luna de Miel en Bariloche:\n\n"El mejor regalo es tenerte con nosotros celebrando el 8 y el 9 de octubre. Si además deseas hacernos un presente, puedes acompañarnos simbólicamente con una experiencia para nuestro primer viaje como esposos por San Carlos de Bariloche y el Lago Nahuel Huapi."`;
+      return `🏔️ Texto Delicado para Luna de Miel en ${meta.honeymoon.shortDest}:\n\n"El mejor regalo es tenerte con nosotros celebrando el ${meta.summary.dualProse}. Si además deseas hacernos un presente, puedes acompañarnos simbólicamente con una experiencia para nuestro primer viaje como esposos por ${meta.honeymoon.destination}."`;
     }
 
     if (textLower.includes('invitación') || textLower.includes('civil')) {
-      return `💌 Opciones para Tarjeta Digital (Civil 8 Oct & Fiesta 9 Oct):\n\n1. Clásica Editorial: "Con la alegría de compartir nuestro amor, ${bride} y ${groom} te invitan a celebrar su Ceremonia Civil el 8 de octubre y la Gran Fiesta el 9 de octubre de 2027."\n2. Cercana y Emotiva: "Nos casamos y queremos vivirlo con vos. Te esperamos para brindar en el Civil (8/10) y bailar hasta el amanecer en nuestra Fiesta (9/10)."`;
+      return `💌 Opciones para Tarjeta Digital (Civil ${meta.civil.parts.shortDate} & Fiesta ${meta.party.parts.shortDate}):\n\n1. Clásica Editorial: "Con la alegría de compartir nuestro amor, ${bride} y ${groom} te invitan a celebrar su Ceremonia Civil el ${meta.civil.parts.fullDate} (${meta.civil.time}) y la Gran Fiesta el ${meta.party.parts.fullDateYear} (${meta.party.time})."\n2. Cercana y Emotiva: "Nos casamos y queremos vivirlo con vos. Te esperamos para brindar en el Civil (${meta.civil.parts.slashDate}) y bailar hasta el amanecer en nuestra Fiesta (${meta.party.parts.slashDate})."`;
     }
 
-    return `✨ Sugerencia Creativa para ${bride} & ${groom}:\n\nPara coronar el Vals del 9 de Octubre de 2027, pueden entregar bengalas doradas sin humo en los jardines mientras suena su canción favorita. ¡El álbum colaborativo en vivo quedará inolvidable!`;
+    return `✨ Sugerencia Creativa para ${bride} & ${groom}:\n\nPara coronar el Vals del ${meta.party.parts.fullDateYear} en ${meta.party.venue}, pueden entregar bengalas sin humo mientras suena su canción favorita. ¡El álbum colaborativo en vivo quedará inolvidable!`;
   };
 
   const handleSend = (textToSend) => {

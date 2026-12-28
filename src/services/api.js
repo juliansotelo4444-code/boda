@@ -2,27 +2,60 @@
 // Cliente HTTP para conectar el frontend de la Boda con el Backend de Node/Express & Neon PostgreSQL
 
 const CONFIGURED_API_URL = import.meta.env.VITE_API_URL;
-const API_BASE = CONFIGURED_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '');
+const API_BASE = CONFIGURED_API_URL || '/api';
 
 class ApiService {
   constructor() {
-    this.token = localStorage.getItem('boda_jwt_token') || null;
+    this.token = this._safeGet('boda_jwt_token');
+    this.adminPin = this._safeGet('boda_admin_pin');
     this.offlineUntil = 0;
+  }
+
+  _safeGet(key) {
+    try {
+      return localStorage.getItem(key) || null;
+    } catch {
+      return null;
+    }
   }
 
   setToken(token) {
     this.token = token;
-    if (token) {
-      localStorage.setItem('boda_jwt_token', token);
-    } else {
-      localStorage.removeItem('boda_jwt_token');
+    try {
+      if (token) {
+        localStorage.setItem('boda_jwt_token', token);
+      } else {
+        localStorage.removeItem('boda_jwt_token');
+      }
+    } catch {
+      // ignore
     }
+  }
+
+  setAdminPin(pin) {
+    this.adminPin = pin ? String(pin).trim() : null;
+    try {
+      if (this.adminPin) {
+        localStorage.setItem('boda_admin_pin', this.adminPin);
+      } else {
+        localStorage.removeItem('boda_admin_pin');
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  resetOfflineCircuit() {
+    this.offlineUntil = 0;
   }
 
   getHeaders() {
     const headers = { 'Content-Type': 'application/json' };
     if (this.token) {
       headers['Authorization'] = `Bearer ${this.token}`;
+    }
+    if (this.adminPin) {
+      headers['X-Wedding-Pin'] = this.adminPin;
     }
     return headers;
   }
@@ -31,14 +64,14 @@ class ApiService {
     if (!API_BASE) {
       throw new Error('Backend no configurado (modo offline local)');
     }
-    if (Date.now() < this.offlineUntil) {
+    if (!options.bypassCircuit && Date.now() < this.offlineUntil) {
       throw new Error('Backend temporalmente no disponible (modo offline local)');
     }
 
     const url = `${API_BASE}${endpoint}`;
     const headers = this.getHeaders();
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 3000);
+    const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 5000);
 
     try {
       const response = await fetch(url, {
@@ -50,8 +83,18 @@ class ApiService {
         },
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        // Hosting estático devolvió HTML (ej. index.html fallback): activar circuit breaker
+        this.offlineUntil = Date.now() + 60_000;
+        throw new Error('Respuesta no JSON del backend (modo local)');
+      }
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        if (response.status >= 500 || response.status === 404) {
+          this.offlineUntil = Date.now() + 30_000;
+        }
         throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
 
@@ -59,13 +102,37 @@ class ApiService {
       return await response.json();
     } catch (err) {
       if (err?.name === 'AbortError' || err instanceof TypeError) {
-        // Evitar spam de red si el servidor local no está levantado
-        this.offlineUntil = Date.now() + 60_000;
+        this.offlineUntil = Date.now() + 45_000;
       }
       throw err;
     } finally {
       clearTimeout(timeoutId);
     }
+  }
+
+  // --- SINCRONIZACIÓN UNIFICADA MULTI-DISPOSITIVO (NEON POSTGRESQL) ---
+  getSyncState(options = {}) {
+    return this.request('/sync', {
+      method: 'GET',
+      ...options,
+    });
+  }
+
+  pushSyncState(state, savedAt, force = false, options = {}) {
+    return this.request('/sync', {
+      method: 'PUT',
+      body: JSON.stringify({ state, _savedAt: savedAt, force }),
+      timeoutMs: 12000,
+      ...options,
+    });
+  }
+
+  sendPublicAction(action, payload) {
+    return this.request('/sync/public-action', {
+      method: 'POST',
+      body: JSON.stringify({ action, payload }),
+      timeoutMs: 8000,
+    });
   }
 
   // --- AUTENTICACIÓN ---

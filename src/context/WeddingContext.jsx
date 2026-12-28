@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { initialWeddingData } from '../data/initialData';
 import { api } from '../services/api';
-import { loadWeddingData, saveWeddingData } from '../services/storage';
+import { loadWeddingData, saveWeddingData, saveWeddingDataSync, LOCAL_STORAGE_KEY } from '../services/storage';
 
 const WeddingContext = createContext(null);
 
@@ -313,10 +313,10 @@ const normalizeWeddingData = (raw) => {
 };
 
 export const WeddingProvider = ({ children }) => {
-  const [data, setData] = useState(() => {
+  const [data, setRawData] = useState(() => {
     try {
       localStorage.removeItem('nuestro_gran_dia_data');
-      const saved = localStorage.getItem('nuestro_gran_dia_data_clean');
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.couple) {
@@ -326,17 +326,61 @@ export const WeddingProvider = ({ children }) => {
     } catch (e) {
       console.warn('Fallback a datos iniciales por error en LocalStorage:', e);
     }
-    return initialWeddingData;
+    return { ...initialWeddingData, _savedAt: 0 };
   });
 
   const [isHydrating, setIsHydrating] = useState(true);
   const [isCloudConnected, setIsCloudConnected] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('local'); // 'synced' | 'syncing' | 'local'
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const dataRef = useRef(data);
   const tabIdRef = useRef(`tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   const skipNextBroadcastRef = useRef(false);
+  const skipNextCloudPushRef = useRef(false);
   const hasUserMutatedRef = useRef(false);
   const broadcastChannelRef = useRef(null);
   const saveDebounceTimerRef = useRef(null);
+  const cloudPushTimerRef = useRef(null);
+
+  const isAdminSessionActive = () => {
+    try {
+      return Boolean(localStorage.getItem('boda_authenticated_user'));
+    } catch {
+      return false;
+    }
+  };
+
+  // Setter unificado: TODA mutación estampa _savedAt y protege contra sobrescritura por hidratación tardía
+  const setData = useCallback((updater) => {
+    hasUserMutatedRef.current = true;
+    setRawData((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (!next || next === prev) return prev;
+      const stamped = {
+        ...next,
+        _savedAt: Date.now(),
+      };
+      dataRef.current = stamped;
+      return stamped;
+    });
+  }, []);
+
+  // Aplicar estado entrante (IndexedDB / otra pestaña / Nube) sin generar bucles de eco
+  const applyExternalState = useCallback((incomingState, persistLocally = false) => {
+    if (!incomingState || !incomingState.couple) return;
+    const incomingTs = Number(incomingState._savedAt) || 0;
+    const normalized = {
+      ...normalizeWeddingData(incomingState),
+      _savedAt: incomingTs,
+    };
+    skipNextBroadcastRef.current = true;
+    skipNextCloudPushRef.current = true;
+    dataRef.current = normalized;
+    setRawData(normalized);
+    if (persistLocally) {
+      saveWeddingData(normalized);
+    }
+  }, []);
 
   useEffect(() => {
     dataRef.current = data;
@@ -391,6 +435,9 @@ export const WeddingProvider = ({ children }) => {
 
     if (secClean && secClean === activePassword) {
       switchUser(matchedUser.key);
+      api.setAdminPin(secClean);
+      // Autenticar también en el backend en segundo plano si está conectado
+      api.login(matchedUser.email, secClean).catch(() => {});
       return { success: true, user: matchedUser };
     }
 
@@ -399,6 +446,7 @@ export const WeddingProvider = ({ children }) => {
       const res = await api.login(matchedUser.email, secClean);
       if (res && res.user) {
         switchUser(matchedUser.key);
+        api.setAdminPin(secClean);
         return { success: true, user: matchedUser };
       }
     } catch {
@@ -411,6 +459,7 @@ export const WeddingProvider = ({ children }) => {
   const updateUserPassword = (userKey, newPassword) => {
     const cleaned = String(newPassword || '').trim();
     if (!cleaned || !WEDDING_USERS[userKey]) return { success: false, error: 'Clave inválida' };
+    api.setAdminPin(cleaned);
     updateCouple({
       userPasswords: {
         ...(dataRef.current?.couple?.userPasswords || {
@@ -423,7 +472,56 @@ export const WeddingProvider = ({ children }) => {
     return { success: true };
   };
 
-  // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL PERSISTENTE) ---
+  // --- SINCRONIZACIÓN BIDIRECCIONAL CON LA NUBE (GET/PUT /api/sync) ---
+  const pullOrReconcileCloud = useCallback(async ({ bypassCircuit = false } = {}) => {
+    try {
+      const cloudRes = await api.getSyncState({ bypassCircuit });
+      setIsCloudConnected(true);
+
+      const localSnapshot = dataRef.current;
+      const localTs = Number(localSnapshot?._savedAt) || 0;
+      const cloudTs = Number(cloudRes?._savedAt) || 0;
+
+      if (cloudRes?.state && cloudTs > localTs) {
+        // La nube tiene una versión más reciente (ej. editada desde el celular o por un invitado)
+        applyExternalState({ ...cloudRes.state, _savedAt: cloudTs }, true);
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date());
+        return { direction: 'pulled', connected: true };
+      }
+
+      if (isAdminSessionActive() && localTs > cloudTs) {
+        // Este dispositivo tiene cambios más recientes: subirlos a la nube
+        setSyncStatus('syncing');
+        const pushRes = await api.pushSyncState(localSnapshot, localTs, false, { bypassCircuit });
+        if (pushRes?.conflict && pushRes.state) {
+          applyExternalState({ ...pushRes.state, _savedAt: pushRes._savedAt }, true);
+        }
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date());
+        return { direction: 'pushed', connected: true };
+      }
+
+      // Si nunca se subió a la nube todavía y hay sesión admin activa, inicializar la nube
+      if (!cloudRes?.state && isAdminSessionActive()) {
+        const initTs = localTs || Date.now();
+        await api.pushSyncState({ ...localSnapshot, _savedAt: initTs }, initTs, true, { bypassCircuit });
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date());
+        return { direction: 'seeded', connected: true };
+      }
+
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date());
+      return { direction: 'up-to-date', connected: true };
+    } catch {
+      setIsCloudConnected(false);
+      setSyncStatus('local');
+      return { direction: 'offline', connected: false };
+    }
+  }, [applyExternalState]);
+
+  // --- SINCRONIZACIÓN EN TIEMPO REAL MULTI-PESTAÑA (BROADCAST CHANNEL + STORAGE EVENT) ---
   useEffect(() => {
     let bc = null;
     try {
@@ -436,11 +534,11 @@ export const WeddingProvider = ({ children }) => {
             event.data?.payload &&
             event.data?.senderId !== tabIdRef.current
           ) {
-            skipNextBroadcastRef.current = true;
-            setData((prev) => normalizeWeddingData({
-              ...prev,
-              ...event.data.payload,
-            }));
+            const incomingTs = Number(event.data.payload._savedAt) || 0;
+            const currentTs = Number(dataRef.current?._savedAt) || 0;
+            if (incomingTs >= currentTs) {
+              applyExternalState(event.data.payload, false);
+            }
           }
         };
       }
@@ -448,107 +546,117 @@ export const WeddingProvider = ({ children }) => {
       console.warn('BroadcastChannel no soportado:', e);
     }
 
+    // Respaldo para Safari / iOS y pestañas donde BroadcastChannel no dispare
+    const handleStorageEvent = (e) => {
+      if (e.key !== LOCAL_STORAGE_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (!parsed || !parsed.couple) return;
+        const incomingTs = Number(parsed._savedAt) || 0;
+        const currentTs = Number(dataRef.current?._savedAt) || 0;
+        if (incomingTs > currentTs) {
+          applyExternalState(parsed, false);
+        }
+      } catch {
+        // ignore invalid storage payload
+      }
+    };
+
+    window.addEventListener('storage', handleStorageEvent);
+
     return () => {
+      window.removeEventListener('storage', handleStorageEvent);
       broadcastChannelRef.current = null;
       if (bc) bc.close();
     };
-  }, []);
+  }, [applyExternalState]);
 
-  // 1. Cargar desde IndexedDB (almacenamiento ilimitado para fotos, videos y configuración)
+  // 1. Cargar desde IndexedDB / LocalStorage y luego reconciliar con la nube
   useEffect(() => {
     let isMounted = true;
     loadWeddingData(initialWeddingData)
       .then((persisted) => {
         if (isMounted && !hasUserMutatedRef.current && persisted && persisted.couple) {
-          skipNextBroadcastRef.current = true;
-          setData((prev) => normalizeWeddingData({
-            ...prev,
-            ...persisted,
-            couple: {
-              ...prev.couple,
-              ...persisted.couple,
-            },
-            photos: Array.isArray(persisted.photos) ? persisted.photos : prev.photos,
-            guests: Array.isArray(persisted.guests) ? persisted.guests : prev.guests,
-            tables: Array.isArray(persisted.tables) ? persisted.tables : prev.tables,
-            tasks: Array.isArray(persisted.tasks) ? persisted.tasks : prev.tasks,
-            timeline: Array.isArray(persisted.timeline) ? persisted.timeline : prev.timeline,
-            guestbook: Array.isArray(persisted.guestbook) ? persisted.guestbook : prev.guestbook,
-            budgetItems: Array.isArray(persisted.budgetItems) ? persisted.budgetItems : prev.budgetItems,
-            vendors: Array.isArray(persisted.vendors) ? persisted.vendors : prev.vendors,
-            songs: Array.isArray(persisted.songs) ? persisted.songs : prev.songs,
-            catering: persisted.catering || prev.catering,
-            honeymoon: persisted.honeymoon || prev.honeymoon,
-          }));
+          const persistedTs = Number(persisted._savedAt) || 0;
+          const currentTs = Number(dataRef.current?._savedAt) || 0;
+          if (persistedTs >= currentTs) {
+            applyExternalState({
+              ...persisted,
+              couple: {
+                ...dataRef.current.couple,
+                ...persisted.couple,
+              },
+              photos: Array.isArray(persisted.photos) ? persisted.photos : dataRef.current.photos,
+              guests: Array.isArray(persisted.guests) ? persisted.guests : dataRef.current.guests,
+              tables: Array.isArray(persisted.tables) ? persisted.tables : dataRef.current.tables,
+              tasks: Array.isArray(persisted.tasks) ? persisted.tasks : dataRef.current.tasks,
+              timeline: Array.isArray(persisted.timeline) ? persisted.timeline : dataRef.current.timeline,
+              guestbook: Array.isArray(persisted.guestbook) ? persisted.guestbook : dataRef.current.guestbook,
+              budgetItems: Array.isArray(persisted.budgetItems) ? persisted.budgetItems : dataRef.current.budgetItems,
+              vendors: Array.isArray(persisted.vendors) ? persisted.vendors : dataRef.current.vendors,
+              songs: Array.isArray(persisted.songs) ? persisted.songs : dataRef.current.songs,
+              catering: persisted.catering || dataRef.current.catering,
+              honeymoon: persisted.honeymoon || dataRef.current.honeymoon,
+              physicalGifts: Array.isArray(persisted.physicalGifts) ? persisted.physicalGifts : dataRef.current.physicalGifts,
+              salonLayout: persisted.salonLayout || dataRef.current.salonLayout,
+            }, false);
+          }
         }
       })
       .finally(() => {
-        if (isMounted) setIsHydrating(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // 2. Sincronizar con Neon Backend al montar SIN sobreescribir fotos/cambios locales
-  useEffect(() => {
-    let isMounted = true;
-    api.getPublicWeddingInfo()
-      .then((info) => {
-        if (!isMounted || !info) return;
-        setIsCloudConnected(true);
-        if (info.settings) {
-          let extendedFromCloud = {};
-          if (info.settings.welcomeText && info.settings.welcomeText.trim().startsWith('{')) {
-            try {
-              extendedFromCloud = JSON.parse(info.settings.welcomeText);
-            } catch {
-              // welcomeText no es JSON
-            }
-          }
-
-          setData((prev) => normalizeWeddingData({
-            ...prev,
-            couple: {
-              ...prev.couple,
-              groom: prev.couple.groom || info.settings.groomName,
-              bride: prev.couple.bride || info.settings.brideName,
-              date: prev.couple.date || info.settings.weddingDate,
-              venue: prev.couple.venue || info.settings.venueName,
-              address: prev.couple.address || info.settings.venueAddress,
-              totalBudget: prev.couple.totalBudget ?? Number(info.settings.totalBudget),
-              currency: prev.couple.currency || info.settings.currency,
-              avatarUrl: prev.couple.avatarUrl || info.settings.avatarUrl || '',
-              heroImageUrl: prev.couple.heroImageUrl || info.settings.heroImageUrl || '',
-              civil: prev.couple.civil || extendedFromCloud.civil,
-              party: prev.couple.party || extendedFromCloud.party,
-              dressCode: prev.couple.dressCode || extendedFromCloud.dressCode,
-              gifts: prev.couple.gifts || extendedFromCloud.gifts,
-              music: prev.couple.music || extendedFromCloud.music,
-              storyHeadline: prev.couple.storyHeadline || info.settings.storyHeadline || extendedFromCloud.storyHeadline,
-              storyNarrative: prev.couple.storyNarrative || info.settings.storyNarrative || extendedFromCloud.storyNarrative,
-              invitationMessage: prev.couple.invitationMessage || extendedFromCloud.invitationMessage,
-              rsvpDeadline: prev.couple.rsvpDeadline || extendedFromCloud.rsvpDeadline,
-              coverButtonText: prev.couple.coverButtonText || extendedFromCloud.coverButtonText,
-              thankYouKicker: prev.couple.thankYouKicker || extendedFromCloud.thankYouKicker,
-              thankYouScript: prev.couple.thankYouScript || extendedFromCloud.thankYouScript,
-            },
-            timeline: (prev.timeline && prev.timeline.length > 0) ? prev.timeline : (info.timeline || []),
-            storyMilestones: (prev.storyMilestones && prev.storyMilestones.length > 0) ? prev.storyMilestones : (info.story || []),
-          }));
+        if (isMounted) {
+          setIsHydrating(false);
+          // Reconciliar con el servidor Neon PostgreSQL inmediatamente después de hidratar
+          pullOrReconcileCloud();
         }
-      })
-      .catch((err) => {
-        console.info('Backend Neon local no disponible aún, usando almacenamiento local:', err.message);
       });
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [applyExternalState, pullOrReconcileCloud]);
 
-  // 3. Guardar automáticamente con debounce (250ms) para evitar bloqueos al escribir en vivo
+  // 2. Re-sincronizar automáticamente al volver a la pestaña, recuperar internet o cada 20s si hay nube
+  useEffect(() => {
+    const handleFocusOrOnline = () => {
+      api.resetOfflineCircuit();
+      pullOrReconcileCloud({ bypassCircuit: true });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        // Flush síncrono inmediato antes de suspender la pestaña en celular o PC
+        saveWeddingDataSync(dataRef.current);
+      } else if (document.visibilityState === 'visible') {
+        pullOrReconcileCloud();
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      saveWeddingDataSync(dataRef.current);
+    };
+
+    window.addEventListener('focus', handleFocusOrOnline);
+    window.addEventListener('online', handleFocusOrOnline);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const pollInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        pullOrReconcileCloud();
+      }
+    }, 20_000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocusOrOnline);
+      window.removeEventListener('online', handleFocusOrOnline);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      clearInterval(pollInterval);
+    };
+  }, [pullOrReconcileCloud]);
+
+  // 3. Guardar automáticamente en LocalStorage + IndexedDB + BroadcastChannel + Nube con debounce inteligente
   useEffect(() => {
     if (isHydrating) return undefined;
 
@@ -560,78 +668,94 @@ export const WeddingProvider = ({ children }) => {
       saveWeddingData(data);
       if (skipNextBroadcastRef.current) {
         skipNextBroadcastRef.current = false;
-        return;
-      }
-      try {
-        if (broadcastChannelRef.current) {
-          broadcastChannelRef.current.postMessage({
-            type: 'SYNC_DATA_CHANGE',
-            senderId: tabIdRef.current,
-            payload: data
-          });
+      } else {
+        try {
+          if (broadcastChannelRef.current) {
+            broadcastChannelRef.current.postMessage({
+              type: 'SYNC_DATA_CHANGE',
+              senderId: tabIdRef.current,
+              payload: data
+            });
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
       }
-    }, 250);
+    }, 200);
+
+    // Sincronización automática a la nube para el Panel de Novios (debounce 850ms para agrupar arrastres)
+    if (skipNextCloudPushRef.current) {
+      skipNextCloudPushRef.current = false;
+    } else if (isAdminSessionActive() && hasUserMutatedRef.current) {
+      if (cloudPushTimerRef.current) {
+        clearTimeout(cloudPushTimerRef.current);
+      }
+      cloudPushTimerRef.current = setTimeout(async () => {
+        try {
+          setSyncStatus('syncing');
+          const snapshot = dataRef.current;
+          const res = await api.pushSyncState(snapshot, Number(snapshot._savedAt) || Date.now());
+          setIsCloudConnected(true);
+          if (res?.conflict && res.state) {
+            applyExternalState({ ...res.state, _savedAt: res._savedAt }, true);
+          }
+          setSyncStatus('synced');
+          setLastSyncedAt(new Date());
+        } catch {
+          setSyncStatus((prev) => (prev === 'syncing' ? 'local' : prev));
+        }
+      }, 850);
+    }
 
     return () => {
       if (saveDebounceTimerRef.current) {
         clearTimeout(saveDebounceTimerRef.current);
       }
     };
-  }, [data, isHydrating]);
+  }, [data, isHydrating, applyExternalState]);
 
   // Función explícita para forzar sincronización total instantánea en la nube y local
   const syncAllData = async () => {
     try {
-      const currentSnapshot = dataRef.current;
-      await saveWeddingData(currentSnapshot);
-      const couple = currentSnapshot.couple || {};
-      const extendedPayload = {
-        civil: couple.civil,
-        party: couple.party,
-        dressCode: couple.dressCode,
-        gifts: couple.gifts,
-        music: couple.music,
-        invitationMessage: couple.invitationMessage,
-        rsvpDeadline: couple.rsvpDeadline,
-        coverButtonText: couple.coverButtonText,
-        thankYouKicker: couple.thankYouKicker,
-        thankYouScript: couple.thankYouScript,
-        moderatePhotosBeforePublish: couple.moderatePhotosBeforePublish,
-        moderateWishesBeforePublish: couple.moderateWishesBeforePublish,
+      setSyncStatus('syncing');
+      api.resetOfflineCircuit();
+      const currentSnapshot = {
+        ...dataRef.current,
+        _savedAt: Number(dataRef.current?._savedAt) || Date.now(),
       };
+      await saveWeddingData(currentSnapshot);
 
-      await api.updateSettings({
-        groomName: couple.groom,
-        brideName: couple.bride,
-        heroImageUrl: couple.heroImageUrl,
-        avatarUrl: couple.avatarUrl,
-        weddingDate: couple.date,
-        venueName: couple.venue,
-        venueAddress: couple.address,
-        totalBudget: couple.totalBudget !== undefined ? Number(couple.totalBudget) : undefined,
-        currency: couple.currency || 'ARS',
-        storyHeadline: couple.storyHeadline,
-        storyNarrative: couple.storyNarrative,
-        welcomeText: JSON.stringify(extendedPayload),
-      }).catch((e) => console.warn('Sync cloud backend:', e.message));
+      let cloudSynced = false;
+      try {
+        if (isAdminSessionActive()) {
+          const pushRes = await api.pushSyncState(currentSnapshot, currentSnapshot._savedAt, true, { bypassCircuit: true });
+          cloudSynced = Boolean(pushRes?.ok);
+          setIsCloudConnected(true);
+        } else {
+          const pullRes = await pullOrReconcileCloud({ bypassCircuit: true });
+          cloudSynced = Boolean(pullRes?.connected);
+        }
+      } catch {
+        setIsCloudConnected(false);
+      }
 
       if (typeof BroadcastChannel !== 'undefined') {
         const bc = new BroadcastChannel('boda_realtime_sync_channel');
         bc.postMessage({
           type: 'SYNC_DATA_CHANGE',
           senderId: tabIdRef.current,
-          payload: currentSnapshot
+          payload: dataRef.current
         });
         bc.close();
       }
 
-      return { success: true, timestamp: new Date() };
+      setSyncStatus(cloudSynced ? 'synced' : 'local');
+      if (cloudSynced) setLastSyncedAt(new Date());
+      return { success: true, cloudSynced, timestamp: new Date() };
     } catch (err) {
       console.error('Error en syncAllData:', err);
-      return { success: false, error: err.message };
+      setSyncStatus('local');
+      return { success: false, cloudSynced: false, error: err.message };
     }
   };
 
@@ -662,10 +786,14 @@ export const WeddingProvider = ({ children }) => {
       createdAt: new Date().toISOString(),
     };
     setData(prev => ({ ...prev, guests: [newGuest, ...prev.guests] }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('rsvp', newGuest).catch(() => {});
+    }
     return newGuest;
   };
 
   const updateGuest = (id, updates) => {
+    let updatedSnapshot = null;
     setData(prev => ({
       ...prev,
       guests: prev.guests.map(g => {
@@ -679,9 +807,13 @@ export const WeddingProvider = ({ children }) => {
           nextUpdates.familyMembers = members;
           nextUpdates.companionNames = members.join(', ');
         }
-        return { ...g, ...nextUpdates };
+        updatedSnapshot = { ...g, ...nextUpdates };
+        return updatedSnapshot;
       })
     }));
+    if (!isAdminSessionActive() && updatedSnapshot) {
+      api.sendPublicAction('rsvp', updatedSnapshot).catch(() => {});
+    }
   };
 
   const deleteGuest = (id) => {
@@ -1312,22 +1444,23 @@ export const WeddingProvider = ({ children }) => {
 
   // --- ÁLBUM COLABORATIVO EN VIVO & MODERACIÓN ---
   const addPhoto = (photoData) => {
-    let createdPhoto = null;
-    setData(prev => {
-      const requireMod = Boolean(prev.couple?.moderatePhotosBeforePublish);
-      createdPhoto = {
-        id: `ph_${Date.now()}`,
-        url: photoData.url,
-        mediaType: photoData.mediaType || 'image',
-        uploader: photoData.uploader || 'Invitado Especial',
-        caption: photoData.caption || `Celebrando con ${prev.couple?.bride || 'Yanet'} y ${prev.couple?.groom || 'Julián'} ✨`,
-        likes: 1,
-        status: photoData.status || (requireMod ? 'pending' : 'approved'),
-        time: 'Hace un instante',
-        createdAt: new Date().toISOString()
-      };
-      return { ...prev, photos: [createdPhoto, ...(prev.photos || [])] };
-    });
+    const prevCouple = dataRef.current?.couple || {};
+    const requireMod = Boolean(prevCouple.moderatePhotosBeforePublish);
+    const createdPhoto = {
+      id: `ph_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      url: photoData.url,
+      mediaType: photoData.mediaType || 'image',
+      uploader: photoData.uploader || 'Invitado Especial',
+      caption: photoData.caption || `Celebrando con ${prevCouple.bride || 'Yanet'} y ${prevCouple.groom || 'Julián'} ✨`,
+      likes: 1,
+      status: photoData.status || (requireMod ? 'pending' : 'approved'),
+      time: 'Hace un instante',
+      createdAt: new Date().toISOString()
+    };
+    setData(prev => ({ ...prev, photos: [createdPhoto, ...(prev.photos || [])] }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('add_photo', createdPhoto).catch(() => {});
+    }
     return createdPhoto;
   };
 
@@ -1360,6 +1493,9 @@ export const WeddingProvider = ({ children }) => {
       ...prev,
       photos: (prev.photos || []).map(ph => ph.id === photoId ? { ...ph, likes: (ph.likes || 0) + 1 } : ph)
     }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('like_photo', { photoId }).catch(() => {});
+    }
   };
 
   // --- MURO DE BUENOS DESEOS (GUESTBOOK CON MODERACIÓN) ---
@@ -1377,9 +1513,11 @@ export const WeddingProvider = ({ children }) => {
       createdAt: new Date().toISOString(),
     };
     const nextState = { ...prev, guestbook: [createdWish, ...(prev.guestbook || [])] };
-    dataRef.current = nextState;
     setData(nextState);
-    saveWeddingData(nextState);
+    saveWeddingData(dataRef.current);
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('add_wish', createdWish).catch(() => {});
+    }
     return createdWish;
   };
 
@@ -1423,9 +1561,11 @@ export const WeddingProvider = ({ children }) => {
       ...prev,
       guestbook: (prev.guestbook || []).map(w => String(w.id) === String(id) ? { ...w, hearts: (w.hearts || 0) + 1 } : w)
     };
-    dataRef.current = nextState;
     setData(nextState);
-    saveWeddingData(nextState);
+    saveWeddingData(dataRef.current);
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('heart_wish', { wishId: id }).catch(() => {});
+    }
   };
 
   // --- CANCIONES ---
@@ -1438,6 +1578,9 @@ export const WeddingProvider = ({ children }) => {
       votes: 1
     };
     setData(prev => ({ ...prev, songs: [...prev.songs, newSong] }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('add_song', newSong).catch(() => {});
+    }
   };
 
   const deleteSong = (id) => {
@@ -1452,6 +1595,9 @@ export const WeddingProvider = ({ children }) => {
       ...prev,
       songs: prev.songs.map(s => s.id === id ? { ...s, votes: s.votes + 1 } : s)
     }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('vote_song', { songId: id }).catch(() => {});
+    }
   };
 
   // --- LUNA DE MIEL (BARILOCHE + EXPERIENCIAS SIMBÓLICAS) ---
@@ -1569,6 +1715,9 @@ export const WeddingProvider = ({ children }) => {
         giftsReceived: [newGift, ...(prev.honeymoon?.giftsReceived || [])]
       }
     }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('honeymoon_gift', { experienceId, giftRecord: newGift }).catch(() => {});
+    }
     return newGift;
   };
 
@@ -1630,6 +1779,8 @@ export const WeddingProvider = ({ children }) => {
   };
 
   const reservePhysicalGift = (giftId, guestName, message = '') => {
+    const cleanGuest = (guestName || '').trim() || 'Invitado con cariño';
+    const cleanMsg = (message || '').trim();
     setData((prev) => ({
       ...prev,
       physicalGifts: (prev.physicalGifts || []).map((item) =>
@@ -1637,13 +1788,20 @@ export const WeddingProvider = ({ children }) => {
           ? {
               ...item,
               status: 'reserved',
-              reservedBy: (guestName || '').trim() || 'Invitado con cariño',
-              reservedMessage: (message || '').trim(),
+              reservedBy: cleanGuest,
+              reservedMessage: cleanMsg,
               reservedAt: new Date().toISOString(),
             }
           : item
       ),
     }));
+    if (!isAdminSessionActive()) {
+      api.sendPublicAction('reserve_physical_gift', {
+        giftId,
+        guestName: cleanGuest,
+        message: cleanMsg,
+      }).catch(() => {});
+    }
   };
 
   const releasePhysicalGift = (giftId) => {
@@ -1773,6 +1931,8 @@ export const WeddingProvider = ({ children }) => {
       requestNotificationPermission,
       sendTestNotification,
       isCloudConnected,
+      syncStatus,
+      lastSyncedAt,
       resetToZero,
       currentUser,
       switchUser,

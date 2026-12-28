@@ -28,9 +28,10 @@ export const FinanceVendors = () => {
   const [paymentConcept, setPaymentConcept] = useState('Segundo pago seña');
   const [paymentDate, setPaymentDate] = useState('2026-10-15');
 
-  const totalBudget = data.couple?.totalBudget || 25000;
-  const totalAgreed = data.budgetItems.reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
-  const totalPaid = data.budgetItems.reduce((acc, curr) => acc + (curr.paid || 0), 0);
+  const totalBudget = data.couple?.totalBudget ?? 25000000;
+  const currency = data.couple?.currency || 'ARS';
+  const totalAgreed = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
+  const totalPaid = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.paid || 0), 0);
   const totalRemaining = totalAgreed - totalPaid;
 
   const handleRecordPayment = (e) => {
@@ -74,22 +75,22 @@ export const FinanceVendors = () => {
       <div className="finance-stats-grid">
         <div className="card-luxury stat-box">
           <span className="stat-label">Presupuesto Asignado</span>
-          <strong className="stat-val font-serif">${totalBudget.toLocaleString('es-AR')} ARS</strong>
+          <strong className="stat-val font-serif">${totalBudget.toLocaleString('es-AR')} {currency}</strong>
           <span className="stat-sub-text">Fijado para la boda</span>
         </div>
         <div className="card-luxury stat-box">
           <span className="stat-label">Total Acordado con Proveedores</span>
-          <strong className="stat-val font-serif">${totalAgreed.toLocaleString('es-AR')} ARS</strong>
+          <strong className="stat-val font-serif">${totalAgreed.toLocaleString('es-AR')} {currency}</strong>
           <span className="stat-sub-text">{totalBudget > 0 ? Math.round((totalAgreed/totalBudget)*100) : 0}% del total</span>
         </div>
         <div className="card-luxury stat-box">
           <span className="stat-label">Total Efectivamente Pagado</span>
-          <strong className="stat-val font-serif text-burgundy">${totalPaid.toLocaleString('es-AR')} ARS</strong>
+          <strong className="stat-val font-serif text-burgundy">${totalPaid.toLocaleString('es-AR')} {currency}</strong>
           <span className="stat-sub-text">Señas y anticipos transferidos</span>
         </div>
         <div className="card-luxury stat-box">
           <span className="stat-label">Saldo Pendiente de Pago</span>
-          <strong className="stat-val font-serif text-gold">${totalRemaining.toLocaleString('es-AR')} ARS</strong>
+          <strong className="stat-val font-serif text-gold">${totalRemaining.toLocaleString('es-AR')} {currency}</strong>
           <span className="stat-sub-text">Por liquidar antes del evento</span>
         </div>
       </div>

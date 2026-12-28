@@ -95,7 +95,7 @@ export const HoneymoonPlanner = () => {
   const [destForm, setDestForm] = useState({
     destination: data.honeymoon?.destination || 'San Carlos de Bariloche, Patagonia Argentina',
     dates: data.honeymoon?.dates || '12 al 21 de Octubre de 2027',
-    budget: data.honeymoon?.budget || 5000,
+    budget: data.honeymoon?.budget ?? 6500000,
     description: data.honeymoon?.description || ''
   });
 
@@ -230,7 +230,7 @@ export const HoneymoonPlanner = () => {
               setDestForm({
                 destination: honeymoon.destination || 'San Carlos de Bariloche, Patagonia Argentina',
                 dates: honeymoon.dates || '12 al 21 de Octubre de 2027',
-                budget: honeymoon.budget || 5000,
+                budget: honeymoon.budget ?? 6500000,
                 description: honeymoon.description || ''
               });
               setShowEditDestinationModal(true);

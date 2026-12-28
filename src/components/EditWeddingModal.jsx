@@ -412,7 +412,7 @@ export const EditWeddingModal = ({ isOpen, onClose, initialTab = 'general' }) =>
                   <label>Fecha y Hora Exacta (Gran Fiesta)</label>
                   <input
                     type="datetime-local"
-                    value={form.party.date ? form.party.date.slice(0, 16) : '2027-10-09T18:00'}
+                    value={form.party.date ? form.party.date.slice(0, 16) : '2027-10-09T21:00'}
                     onChange={(e) => setForm({ ...form, party: { ...form.party, date: e.target.value } })}
                   />
                 </div>
