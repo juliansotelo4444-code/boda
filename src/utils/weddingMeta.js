@@ -11,9 +11,20 @@ export const MONTHS_SHORT_ES = [
 ];
 
 export const UNDECIDED_GUEST_STATUS = 'Por Decidir';
+export const DECLINED_GUEST_STATUS = 'Rechazado';
 
 export const isUndecidedGuest = (guest = {}) =>
   Boolean(guest && (guest.status === UNDECIDED_GUEST_STATUS || guest.isUndecided === true));
+
+export const isDeclinedGuest = (guest = {}) =>
+  Boolean(guest && guest.status === DECLINED_GUEST_STATUS);
+
+/**
+ * Un invitado activo es quien forma parte de la lista oficial y no declinó la invitación
+ * (Confirmado o Pendiente). Solo los invitados activos ocupan mesa y cuentan para catering/asistencia esperada.
+ */
+export const isActiveGuest = (guest = {}) =>
+  Boolean(guest && !isUndecidedGuest(guest) && !isDeclinedGuest(guest));
 
 /**
  * Calcula de forma unificada total de personas, adultos y niños de un invitado o grupo familiar.

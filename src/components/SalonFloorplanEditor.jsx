@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
+import { getGuestHeadcount } from '../utils/weddingMeta';
 
 const PAINT_COLORS = [
   { hex: '#5B1322', name: 'Borgoña' },
@@ -1091,6 +1092,9 @@ export const SalonFloorplanEditor = ({
                       <span className="capacity-label-bold">CAPACIDAD MÁXIMA</span>
                       <span className="capacity-seated-hint">
                         Sentados: <strong>{tableOccupancyMap[selectedTable.id]?.totalSeated || 0} pax</strong>
+                        {(tableOccupancyMap[selectedTable.id]?.totalChildren || 0) > 0 && (
+                          <span> • 🧒 {tableOccupancyMap[selectedTable.id].totalChildren}</span>
+                        )}
                       </span>
                     </div>
 
@@ -1134,15 +1138,17 @@ export const SalonFloorplanEditor = ({
                   <p className="no-seated-notice">No hay comensales ubicados aún.</p>
                 ) : (
                   seatedGuestsSelected.map((guest) => {
+                    const hc = getGuestHeadcount(guest);
                     const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
                     return (
                       <div key={guest.id} className="seated-guest-row">
                         <div className="guest-row-info">
-                          <strong>{guest.name}</strong>
+                          <strong>{guest.isChild && hc.total === 1 ? '🧒 ' : ''}{guest.name}</strong>
                           {members.length > 0 && (
                             <div className="seated-members-line">{members.join(' · ')}</div>
                           )}
-                          {guest.companions > 0 && <span className="comp-tag">+{guest.companions} </span>}
+                          {hc.total > 1 && <span className="comp-tag">{hc.total} pax </span>}
+                          {hc.children > 0 && <span className="comp-tag">🧒 {hc.children} </span>}
                           <span className="guest-menu-tag">🍴 {guest.menu}</span>
                         </div>
                         <div style={{ display: 'flex', gap: '0.28rem', alignItems: 'center' }}>
@@ -1195,11 +1201,14 @@ export const SalonFloorplanEditor = ({
                   <option value="" disabled>Seleccionar invitado...</option>
                   {guestsList
                     .filter((g) => g.tableId !== selectedTable.id)
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name} ({1 + (Number(g.companions) || 0)} pax) • {g.tableId ? `Mover de ${tablesList.find((t) => t.id === g.tableId)?.name || 'otra'}` : 'Sin mesa'}
-                      </option>
-                    ))}
+                    .map((g) => {
+                      const pax = getGuestHeadcount(g).total;
+                      return (
+                        <option key={g.id} value={g.id}>
+                          {g.name} ({pax} pax) • {g.tableId ? `Mover de ${tablesList.find((t) => t.id === g.tableId)?.name || 'otra'}` : 'Sin mesa'}
+                        </option>
+                      );
+                    })}
                 </select>
 
                 {unassignedGuests.length > 0 && (

@@ -29,7 +29,15 @@ import { useToast } from '../context/ToastContext';
 import { exportGuestsToCsv } from '../utils/exportCsv';
 import { QrPassModal } from './QrPassModal';
 import { SalonFloorplanEditor } from './SalonFloorplanEditor';
-import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest, UNDECIDED_GUEST_STATUS } from '../utils/weddingMeta';
+import {
+  getWeddingMeta,
+  getGuestHeadcount,
+  isUndecidedGuest,
+  isDeclinedGuest,
+  isActiveGuest,
+  UNDECIDED_GUEST_STATUS,
+  DECLINED_GUEST_STATUS
+} from '../utils/weddingMeta';
 
 export const GuestManagement = () => {
   const {
@@ -394,26 +402,36 @@ export const GuestManagement = () => {
     window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const totalInvitedPeople = guestsList.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
-  const totalInvitedChildren = guestsList.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
+  const activeGuests = useMemo(
+    () => guestsList.filter((g) => isActiveGuest(g)),
+    [guestsList]
+  );
+  const declinedGuests = useMemo(
+    () => guestsList.filter((g) => isDeclinedGuest(g)),
+    [guestsList]
+  );
+  const totalDeclinedPeople = declinedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+
+  const totalInvitedPeople = activeGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const totalInvitedChildren = activeGuests.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
   const totalInvitedAdults = Math.max(0, totalInvitedPeople - totalInvitedChildren);
 
-  const confirmedGuests = guestsList.filter((g) => g.status === 'Confirmado');
+  const confirmedGuests = activeGuests.filter((g) => g.status === 'Confirmado');
   const totalConfirmedPeople = confirmedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
   const totalConfirmedChildren = confirmedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
   const totalConfirmedAdults = Math.max(0, totalConfirmedPeople - totalConfirmedChildren);
   
-  const totalCivilPeople = guestsList
+  const totalCivilPeople = activeGuests
     .filter((g) => g.status === 'Confirmado' && g.attendingCivil !== false)
     .reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
 
-  const totalPartyPeople = guestsList
+  const totalPartyPeople = activeGuests
     .filter((g) => g.status === 'Confirmado' && g.attendingParty !== false)
     .reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
 
   const totalCapacitySalon = tablesList.reduce((acc, t) => acc + (Number(t.capacity) || 0), 0);
   
-  // Cálculo de ocupación por mesa (incluyendo total de niños por mesa)
+  // Cálculo de ocupación por mesa (solo invitados activos: Confirmados y Pendientes)
   const tableOccupancyMap = useMemo(() => {
     const map = {};
     tablesList.forEach(t => {
@@ -424,7 +442,7 @@ export const GuestManagement = () => {
       };
     });
 
-    guestsList.forEach(g => {
+    activeGuests.forEach(g => {
       if (g.tableId && map[g.tableId]) {
         const hc = getGuestHeadcount(g);
         map[g.tableId].totalSeated += hc.total;
@@ -434,15 +452,15 @@ export const GuestManagement = () => {
     });
 
     return map;
-  }, [tablesList, guestsList]);
+  }, [tablesList, activeGuests]);
 
-  // Invitados sin mesa asignada (consideramos prioritarios los Confirmados y Pendientes)
+  // Invitados activos sin mesa asignada (excluye Rechazados y Por Decidir)
   const unassignedGuests = useMemo(() => {
-    return guestsList.filter(g => !g.tableId || !tablesList.some(t => t.id === g.tableId));
-  }, [guestsList, tablesList]);
+    return activeGuests.filter(g => !g.tableId || !tablesList.some(t => t.id === g.tableId));
+  }, [activeGuests, tablesList]);
 
-  const totalUnassignedPeople = unassignedGuests.reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
-  const totalSeatedPeople = totalInvitedPeople - totalUnassignedPeople;
+  const totalUnassignedPeople = unassignedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const totalSeatedPeople = Object.values(tableOccupancyMap).reduce((sum, occ) => sum + occ.totalSeated, 0);
 
   // Filtrado de la tabla Lista RSVP
   const filteredGuests = useMemo(() => {
@@ -500,11 +518,14 @@ export const GuestManagement = () => {
       return;
     }
 
-    const guest = guestsList.find(g => g.id === guestId);
+    const guest = activeGuests.find(g => g.id === guestId);
     const table = tablesList.find(t => t.id === targetTableId);
-    if (!guest || !table) return;
+    if (!guest || !table) {
+      toast.info('Solo se pueden ubicar en mesa invitados activos (Confirmados o Pendientes)');
+      return;
+    }
 
-    const guestPax = 1 + (Number(guest.companions) || 0);
+    const guestPax = getGuestHeadcount(guest).total;
     const occ = tableOccupancyMap[targetTableId]?.totalSeated || 0;
     const currentTablePax = guest.tableId === targetTableId ? guestPax : 0;
     const newTotal = (occ - currentTablePax) + guestPax;
@@ -804,7 +825,7 @@ export const GuestManagement = () => {
               {totalInvitedAdults} ad. • {totalInvitedChildren} {totalInvitedChildren === 1 ? 'niño' : 'niños'}
             </strong>
             <small className="metric-sub">
-              {totalInvitedPeople} en lista ({guestsList.length} invitaciones)
+              {totalInvitedPeople} activos ({activeGuests.length} inv.){totalDeclinedPeople > 0 ? ` • ${totalDeclinedPeople} no asisten` : ''}
             </small>
           </div>
         </div>
@@ -1381,14 +1402,15 @@ export const GuestManagement = () => {
                         defaultValue=""
                       >
                         <option value="" disabled>+ Sentar a un invitado aquí...</option>
-                        {guestsList
+                        {activeGuests
                           .filter((g) => g.tableId !== table.id)
                           .map((g) => {
                             const isElsewhere = Boolean(g.tableId);
                             const currentTableName = isElsewhere ? tablesList.find(t => t.id === g.tableId)?.name : 'Sin mesa';
+                            const pax = getGuestHeadcount(g).total;
                             return (
                               <option key={g.id} value={g.id}>
-                                {g.name} ({1 + (Number(g.companions) || 0)} pax) • {isElsewhere ? `en ${currentTableName}` : 'Sin mesa'}
+                                {g.name} ({pax} pax) • {isElsewhere ? `en ${currentTableName}` : 'Sin mesa'}
                               </option>
                             );
                           })}
@@ -1424,7 +1446,7 @@ export const GuestManagement = () => {
       {activeSubTab === 'floor' && (
         <SalonFloorplanEditor
           tablesList={tablesList}
-          guestsList={guestsList}
+          guestsList={activeGuests}
           unassignedGuests={unassignedGuests}
           tableOccupancyMap={tableOccupancyMap}
           totalSeatedPeople={totalSeatedPeople}
@@ -1617,22 +1639,28 @@ export const GuestManagement = () => {
                           </span>
                         </td>
                         <td>
-                          <select
-                            className="table-mini-select"
-                            value={guest.tableId || ''}
-                            onChange={(e) => handleAssignGuest(guest.id, e.target.value || null)}
-                          >
-                            <option value="">(Sin Asignar)</option>
-                            {tablesList.map((t) => {
-                              const occ = tableOccupancyMap[t.id]?.totalSeated || 0;
-                              const free = t.capacity - occ;
-                              return (
-                                <option key={t.id} value={t.id}>
-                                  {t.name} ({free > 0 ? `${free} libres` : 'Llena'})
-                                </option>
-                              );
-                            })}
-                          </select>
+                          {isDeclinedGuest(guest) ? (
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                              No asiste
+                            </span>
+                          ) : (
+                            <select
+                              className="table-mini-select"
+                              value={guest.tableId || ''}
+                              onChange={(e) => handleAssignGuest(guest.id, e.target.value || null)}
+                            >
+                              <option value="">(Sin Asignar)</option>
+                              {tablesList.map((t) => {
+                                const occ = tableOccupancyMap[t.id]?.totalSeated || 0;
+                                const free = t.capacity - occ;
+                                return (
+                                  <option key={t.id} value={t.id}>
+                                    {t.name} ({free > 0 ? `${free} libres` : 'Llena'})
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          )}
                         </td>
                         <td>
                           <div className="action-buttons">
@@ -2293,7 +2321,16 @@ export const GuestManagement = () => {
                     min="0"
                     max="10"
                     value={newGuestForm.companions}
-                    onChange={(e) => setNewGuestForm({ ...newGuestForm, companions: parseInt(e.target.value, 10) || 0 })}
+                    onChange={(e) => {
+                      const nextComp = Math.max(0, parseInt(e.target.value, 10) || 0);
+                      const maxPax = 1 + nextComp;
+                      setNewGuestForm((prev) => ({
+                        ...prev,
+                        companions: nextComp,
+                        maxAllowedSeats: Math.max(Number(prev.maxAllowedSeats) || 1, maxPax),
+                        childrenCount: Math.min(Number(prev.childrenCount) || 0, maxPax),
+                      }));
+                    }}
                   />
                 </div>
                 <div className="form-group">
@@ -2302,10 +2339,11 @@ export const GuestManagement = () => {
                     value={newGuestForm.status}
                     onChange={(e) => {
                       const nextStatus = e.target.value;
+                      const cannotSeat = nextStatus === UNDECIDED_GUEST_STATUS || nextStatus === DECLINED_GUEST_STATUS;
                       setNewGuestForm({
                         ...newGuestForm,
                         status: nextStatus,
-                        tableId: nextStatus === UNDECIDED_GUEST_STATUS ? '' : newGuestForm.tableId
+                        tableId: cannotSeat ? '' : newGuestForm.tableId
                       });
                     }}
                   >
@@ -2382,7 +2420,7 @@ export const GuestManagement = () => {
                   </select>
                 </div>
 
-                {newGuestForm.status !== UNDECIDED_GUEST_STATUS && (
+                {newGuestForm.status !== UNDECIDED_GUEST_STATUS && newGuestForm.status !== DECLINED_GUEST_STATUS && (
                   <div className="form-group">
                     <label>Mesa de Recepción</label>
                     <select
@@ -2642,7 +2680,16 @@ export const GuestManagement = () => {
                     min="0"
                     max="10"
                     value={editingGuest.companions ?? 0}
-                    onChange={(e) => setEditingGuest({ ...editingGuest, companions: parseInt(e.target.value, 10) || 0 })}
+                    onChange={(e) => {
+                      const nextComp = Math.max(0, parseInt(e.target.value, 10) || 0);
+                      const maxPax = 1 + nextComp;
+                      setEditingGuest((prev) => ({
+                        ...prev,
+                        companions: nextComp,
+                        maxAllowedSeats: Math.max(Number(prev.maxAllowedSeats) || 1, maxPax),
+                        childrenCount: Math.min(Number(prev.childrenCount) || 0, maxPax),
+                      }));
+                    }}
                   />
                 </div>
                 <div className="form-group">
@@ -2651,10 +2698,11 @@ export const GuestManagement = () => {
                     value={editingGuest.status}
                     onChange={(e) => {
                       const nextStatus = e.target.value;
+                      const cannotSeat = nextStatus === UNDECIDED_GUEST_STATUS || nextStatus === DECLINED_GUEST_STATUS;
                       setEditingGuest({
                         ...editingGuest,
                         status: nextStatus,
-                        tableId: nextStatus === UNDECIDED_GUEST_STATUS ? null : editingGuest.tableId
+                        tableId: cannotSeat ? null : editingGuest.tableId
                       });
                     }}
                   >
@@ -2730,7 +2778,7 @@ export const GuestManagement = () => {
                   </select>
                 </div>
 
-                {editingGuest.status !== UNDECIDED_GUEST_STATUS && (
+                {editingGuest.status !== UNDECIDED_GUEST_STATUS && editingGuest.status !== DECLINED_GUEST_STATUS && (
                   <div className="form-group">
                     <label>Mesa Asignada</label>
                     <select

@@ -2,7 +2,14 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { initialWeddingData } from '../data/initialData';
 import { api } from '../services/api';
 import { loadWeddingData, saveWeddingData, saveWeddingDataSync, LOCAL_STORAGE_KEY } from '../services/storage';
-import { toLocalIsoString, isUndecidedGuest, UNDECIDED_GUEST_STATUS } from '../utils/weddingMeta';
+import {
+  toLocalIsoString,
+  isUndecidedGuest,
+  isDeclinedGuest,
+  isActiveGuest,
+  getGuestHeadcount,
+  UNDECIDED_GUEST_STATUS
+} from '../utils/weddingMeta';
 
 const WeddingContext = createContext(null);
 
@@ -221,11 +228,12 @@ const normalizeWeddingData = (raw) => {
       : Math.max(0, familyMembers.length - 1);
     const childFields = normalizeChildFields(g, companionsCount, familyMembers);
     const undecided = isUndecidedGuest(g);
+    const declined = isDeclinedGuest(g);
     return {
       ...g,
       status: undecided ? UNDECIDED_GUEST_STATUS : (g.status || 'Pendiente'),
       isUndecided: undecided,
-      tableId: undecided ? null : (g.tableId || null),
+      tableId: (undecided || declined) ? null : (g.tableId || null),
       priority: g.priority || 'Media',
       relationGroup: g.relationGroup || 'General',
       familyMembers,
@@ -820,12 +828,13 @@ export const WeddingProvider = ({ children }) => {
       : Math.max(0, familyMembers.length - 1);
     const childFields = normalizeChildFields(guest, companionsCount, familyMembers);
     const undecided = isUndecidedGuest(guest);
+    const declined = isDeclinedGuest(guest);
     const newGuest = {
       ...guest,
       id: `g_${Date.now()}`,
       status: undecided ? UNDECIDED_GUEST_STATUS : (guest.status || 'Pendiente'),
       isUndecided: undecided,
-      tableId: undecided ? null : (guest.tableId || null),
+      tableId: (undecided || declined) ? null : (guest.tableId || null),
       priority: guest.priority || 'Media',
       relationGroup: guest.relationGroup || 'General',
       familyMembers,
@@ -857,9 +866,10 @@ export const WeddingProvider = ({ children }) => {
             ? updates.status
             : (updates.isUndecided ? UNDECIDED_GUEST_STATUS : (g.status === UNDECIDED_GUEST_STATUS ? 'Pendiente' : g.status));
           const undecided = nextStatus === UNDECIDED_GUEST_STATUS;
+          const declined = nextStatus === 'Rechazado';
           nextUpdates.status = nextStatus;
           nextUpdates.isUndecided = undecided;
-          if (undecided) {
+          if (undecided || declined) {
             nextUpdates.tableId = null;
           }
         }
@@ -907,7 +917,13 @@ export const WeddingProvider = ({ children }) => {
   };
 
   const assignGuestToTable = (guestId, tableId) => {
-    updateGuest(guestId, { tableId });
+    if (tableId) {
+      const target = (dataRef.current?.guests || []).find((g) => g.id === guestId);
+      if (target && !isActiveGuest(target)) {
+        return;
+      }
+    }
+    updateGuest(guestId, { tableId: tableId || null });
   };
 
   // --- GESTOR CENTRALIZADO DE LA PAREJA, EVENTOS, LOGÍSTICA, DRESS CODE, MÚSICA Y REGALOS ---
@@ -997,38 +1013,6 @@ export const WeddingProvider = ({ children }) => {
       saveWeddingData(updated);
       return updated;
     });
-
-    const extendedPayload = {
-      civil: nextCoupleSnapshot.civil,
-      party: nextCoupleSnapshot.party,
-      dressCode: nextCoupleSnapshot.dressCode,
-      gifts: nextCoupleSnapshot.gifts,
-      music: nextCoupleSnapshot.music,
-      invitationMessage: nextCoupleSnapshot.invitationMessage,
-      rsvpDeadline: nextCoupleSnapshot.rsvpDeadline,
-      coverButtonText: nextCoupleSnapshot.coverButtonText,
-      thankYouKicker: nextCoupleSnapshot.thankYouKicker,
-      thankYouScript: nextCoupleSnapshot.thankYouScript,
-      moderatePhotosBeforePublish: nextCoupleSnapshot.moderatePhotosBeforePublish,
-      moderateWishesBeforePublish: nextCoupleSnapshot.moderateWishesBeforePublish,
-    };
-
-    api.updateSettings({
-      groomName: nextCoupleSnapshot.groom,
-      brideName: nextCoupleSnapshot.bride,
-      heroImageUrl: nextCoupleSnapshot.heroImageUrl,
-      avatarUrl: nextCoupleSnapshot.avatarUrl,
-      weddingDate: nextCoupleSnapshot.date,
-      venueName: nextCoupleSnapshot.venue,
-      venueAddress: nextCoupleSnapshot.address,
-      totalBudget: nextCoupleSnapshot.totalBudget !== undefined ? Number(nextCoupleSnapshot.totalBudget) : undefined,
-      currency: nextCoupleSnapshot.currency,
-      storyHeadline: nextCoupleSnapshot.storyHeadline,
-      storyNarrative: nextCoupleSnapshot.storyNarrative,
-      welcomeText: JSON.stringify(extendedPayload),
-    }).catch((err) => {
-      console.warn('Sincronización en la nube en segundo plano:', err.message);
-    });
   };
 
   // --- GESTOR DE MESAS ---
@@ -1044,10 +1028,13 @@ export const WeddingProvider = ({ children }) => {
     if (!table) return { success: false, error: 'Mesa no encontrada' };
 
     if (updates.capacity !== undefined) {
-      const seatedOccupants = data.guests.filter(g => g.tableId === tableId);
-      const totalOccupants = seatedOccupants.reduce((sum, g) => sum + 1 + (Number(g.companions) || 0), 0);
+      const seatedOccupants = (data.guests || []).filter(g => g.tableId === tableId && isActiveGuest(g));
+      const totalOccupants = seatedOccupants.reduce((sum, g) => sum + getGuestHeadcount(g).total, 0);
       if (Number(updates.capacity) < totalOccupants) {
-        const names = seatedOccupants.map(g => `${g.name}${g.companions ? ` (+${g.companions})` : ''}`).join(', ');
+        const names = seatedOccupants.map(g => {
+          const pax = getGuestHeadcount(g).total;
+          return `${g.name}${pax > 1 ? ` (${pax} pax)` : ''}`;
+        }).join(', ');
         return {
           success: false,
           error: `Capacidad insuficiente: Hay ${totalOccupants} personas asignadas a esta mesa (${names}). Reubica invitados antes de reducir la capacidad máxima a ${updates.capacity}.`

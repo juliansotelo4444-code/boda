@@ -242,13 +242,18 @@ router.post('/public-action', async (req: Request, res: Response): Promise<void>
     switch (action) {
       case 'rsvp': {
         const guests = Array.isArray(state.guests) ? [...state.guests] : [];
-        const matchIdx = payload.id
-          ? guests.findIndex((g: any) => g.id === payload.id)
+        const normalizedRsvp = {
+          ...payload,
+          isUndecided: false,
+          ...(payload.status === 'Rechazado' ? { tableId: null } : {}),
+        };
+        const matchIdx = normalizedRsvp.id
+          ? guests.findIndex((g: any) => g.id === normalizedRsvp.id)
           : -1;
         if (matchIdx >= 0) {
-          guests[matchIdx] = { ...guests[matchIdx], ...payload };
+          guests[matchIdx] = { ...guests[matchIdx], ...normalizedRsvp };
         } else {
-          guests.unshift(payload);
+          guests.unshift(normalizedRsvp);
         }
         state.guests = guests;
         break;

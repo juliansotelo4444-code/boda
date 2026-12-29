@@ -507,9 +507,13 @@ export const PublicWeddingWeb = ({
     );
     const attendCivilFinal = civilEnabled ? Boolean(rsvpData.attendingCivil) : false;
     const attendPartyFinal = partyEnabled ? Boolean(rsvpData.attendingParty) : false;
+    const isAttendingAny = (civilEnabled || partyEnabled) ? (attendCivilFinal || attendPartyFinal) : true;
+    const finalStatus = isAttendingAny ? 'Confirmado' : 'Rechazado';
     const payload = {
       ...rsvpData,
-      status: 'Confirmado',
+      status: finalStatus,
+      isUndecided: false,
+      ...(finalStatus === 'Rechazado' ? { tableId: null } : {}),
       familyMembers: finalMembers,
       companionNames: finalMembers.join(', '),
       childMembers: finalChildMembers,
@@ -535,7 +539,11 @@ export const PublicWeddingWeb = ({
     setRsvpMemberInput('');
     setRegisteredGuest(savedGuest);
     setRsvpSubmitted(true);
-    toast.success(`¡Gracias ${rsvpData.name}! Tu asistencia fue confirmada.`);
+    toast.success(
+      finalStatus === 'Rechazado'
+        ? `Gracias por avisarnos, ${rsvpData.name}. ¡Los vamos a extrañar!`
+        : `¡Gracias ${rsvpData.name}! Tu asistencia fue confirmada.`
+    );
   };
 
   // Canciones
@@ -1427,7 +1435,15 @@ export const PublicWeddingWeb = ({
                         min="0"
                         max="10"
                         value={rsvpData.companions}
-                        onChange={(e) => setRsvpData({ ...rsvpData, companions: Number(e.target.value) })}
+                        onChange={(e) => {
+                          const nextComp = Math.max(0, Number(e.target.value) || 0);
+                          const maxPax = 1 + nextComp;
+                          setRsvpData((prev) => ({
+                            ...prev,
+                            companions: nextComp,
+                            childrenCount: Math.min(Number(prev.childrenCount) || 0, maxPax),
+                          }));
+                        }}
                       />
                     </div>
                     <div className="inv-form-group">

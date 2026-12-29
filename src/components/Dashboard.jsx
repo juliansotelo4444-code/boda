@@ -19,7 +19,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
 import { EditWeddingModal } from './EditWeddingModal';
-import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest, isDeclinedGuest, isActiveGuest } from '../utils/weddingMeta';
 
 const calcCountdown = (targetStr) => {
   const target = new Date(targetStr);
@@ -72,14 +72,16 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const totalBudget = data.couple?.totalBudget ?? 25000000;
   const totalAgreed = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
   const totalPaid = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.paid || 0), 0);
-  const totalPending = totalAgreed - totalPaid;
+  const totalPending = Math.max(0, totalAgreed - totalPaid);
   const totalFree = Math.max(0, totalBudget - totalAgreed);
   const paidPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalPaid / totalBudget) * 100)) : 0;
   const committedPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalAgreed / totalBudget) * 100)) : 0;
 
-  // Cálculos de Invitados Civil y Fiesta (excluyendo "Por Decidir" de totales oficiales)
+  // Cálculos de Invitados Civil y Fiesta (solo activos para asistencia esperada; excluye Por Decidir y Rechazados)
   const allGuests = data.guests || [];
-  const guests = allGuests.filter((g) => !isUndecidedGuest(g));
+  const guests = allGuests.filter((g) => isActiveGuest(g));
+  const declinedGuests = allGuests.filter((g) => isDeclinedGuest(g));
+  const declinedPeople = declinedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
   const undecidedGuests = allGuests.filter((g) => isUndecidedGuest(g));
   const undecidedPeople = undecidedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
   const totalGuests = guests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
@@ -342,6 +344,9 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               )}
               <span className="chip pending">👤 {totalAdults} Adultos • 🧒 {totalChildren} {totalChildren === 1 ? 'Niño' : 'Niños'} ({confirmedChildren} conf.)</span>
               <span className="chip pending">⏳ {pendingGuests} Pendientes</span>
+              {declinedPeople > 0 && (
+                <span className="chip pending">❌ {declinedPeople} No asisten</span>
+              )}
               {undecidedPeople > 0 && (
                 <span className="chip pending">🤔 {undecidedPeople} Por decidir ({undecidedGuests.length})</span>
               )}

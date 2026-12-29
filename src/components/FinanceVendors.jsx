@@ -26,13 +26,13 @@ export const FinanceVendors = () => {
   // Formulario nuevo pago
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentConcept, setPaymentConcept] = useState('Segundo pago seña');
-  const [paymentDate, setPaymentDate] = useState('2026-10-15');
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const totalBudget = data.couple?.totalBudget ?? 25000000;
   const currency = data.couple?.currency || 'ARS';
-  const totalAgreed = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.agreed || curr.estimated || 0), 0);
-  const totalPaid = (data.budgetItems || []).reduce((acc, curr) => acc + (curr.paid || 0), 0);
-  const totalRemaining = totalAgreed - totalPaid;
+  const totalAgreed = (data.budgetItems || []).reduce((acc, curr) => acc + (Number(curr.agreed ?? curr.estimated) || 0), 0);
+  const totalPaid = (data.budgetItems || []).reduce((acc, curr) => acc + (Number(curr.paid) || 0), 0);
+  const totalRemaining = Math.max(0, totalAgreed - totalPaid);
 
   const handleRecordPayment = (e) => {
     e.preventDefault();
@@ -127,8 +127,10 @@ export const FinanceVendors = () => {
           ) : (
             <div className="budget-items-list">
               {data.budgetItems.map(item => {
-                const pending = (item.agreed || item.estimated) - item.paid;
-                const percentPaid = Math.round((item.paid / (item.agreed || item.estimated)) * 100);
+                const agreedAmount = Number(item.agreed ?? item.estimated) || 0;
+                const paidAmount = Number(item.paid) || 0;
+                const pending = Math.max(0, agreedAmount - paidAmount);
+                const percentPaid = agreedAmount > 0 ? Math.min(100, Math.round((paidAmount / agreedAmount) * 100)) : 0;
 
                 return (
                   <div key={item.id} className="budget-item-card">
@@ -142,15 +144,15 @@ export const FinanceVendors = () => {
                       <div className="item-amounts">
                         <div className="amount-group">
                           <span className="lbl">Total Acordado:</span>
-                          <strong>${item.agreed.toLocaleString('es-AR')} ARS</strong>
+                          <strong>${agreedAmount.toLocaleString('es-AR')} {currency}</strong>
                         </div>
                         <div className="amount-group">
                           <span className="lbl">Pagado:</span>
-                          <strong className="text-burgundy">${item.paid.toLocaleString('es-AR')} ARS ({percentPaid}%)</strong>
+                          <strong className="text-burgundy">${paidAmount.toLocaleString('es-AR')} {currency} ({percentPaid}%)</strong>
                         </div>
                         <div className="amount-group">
                           <span className="lbl">Resta Pagar:</span>
-                          <strong className="text-gold">${pending.toLocaleString('es-AR')} ARS</strong>
+                          <strong className="text-gold">${pending.toLocaleString('es-AR')} {currency}</strong>
                         </div>
                         
                         <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -197,7 +199,7 @@ export const FinanceVendors = () => {
                           {item.payments.map(p => (
                             <div key={p.id} className="payment-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                               <span>📅 {p.date}</span>
-                              <strong>${p.amount.toLocaleString('es-AR')} ARS</strong>
+                              <strong>${(Number(p.amount) || 0).toLocaleString('es-AR')} {currency}</strong>
                               <small>({p.concept})</small>
                               <span className="receipt-link">📄 {p.receipt}</span>
                               <button

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Utensils, Wine, Plus, Trash2, Edit2, Check, Sparkles, AlertCircle, Heart, Coffee, ShieldCheck } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
-import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount, isActiveGuest } from '../utils/weddingMeta';
 
 export const CateringManager = () => {
   const { data, updateCatering, addMenuItem, updateMenuItem, deleteMenuItem } = useWedding();
@@ -26,8 +26,8 @@ export const CateringManager = () => {
     openBar: []
   };
 
-  // Conteo de requerimientos dietéticos de los invitados oficiales (excluyendo "Por Decidir")
-  const dietaryStats = (data.guests || []).filter((g) => !isUndecidedGuest(g)).reduce((acc, g) => {
+  // Conteo de requerimientos dietéticos de los invitados activos (excluye "Por Decidir" y "Rechazado")
+  const dietaryStats = (data.guests || []).filter((g) => isActiveGuest(g)).reduce((acc, g) => {
     const isConfirmed = g.status === 'Confirmado' || g.rsvpStatus === 'CONFIRMED';
     const hc = getGuestHeadcount(g);
     const totalCount = hc.total;
@@ -134,7 +134,7 @@ export const CateringManager = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
           <ShieldCheck size={20} color="var(--burgundy-700)" />
           <h4 className="font-serif" style={{ color: 'var(--burgundy-800)', margin: 0, fontSize: '1.2rem' }}>
-            Balance de Preferencias y Menús Especiales ({dietaryStats.total} personas contempladas)
+            Balance de Preferencias y Menús Especiales ({dietaryStats.total} personas contempladas • {dietaryStats.confirmedTotal} confirmadas)
           </h4>
         </div>
 
