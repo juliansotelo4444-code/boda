@@ -18,14 +18,15 @@ import {
   X,
   Compass,
   Link2,
-  Share2
+  Share2,
+  Baby
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { exportGuestsToCsv } from '../utils/exportCsv';
 import { QrPassModal } from './QrPassModal';
 import { SalonFloorplanEditor } from './SalonFloorplanEditor';
-import { getWeddingMeta } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
 
 export const GuestManagement = () => {
   const {
@@ -51,6 +52,7 @@ export const GuestManagement = () => {
   const [eventFilter, setEventFilter] = useState('todos'); // 'todos' | 'civil' | 'party'
   const [menuFilter, setMenuFilter] = useState('todos');
   const [tableFilter, setTableFilter] = useState('todos'); // 'todos' | 'unassigned' | 'assigned'
+  const [childFilter, setChildFilter] = useState('todos'); // 'todos' | 'with_children' | 'adults_only'
 
   // Estados de modales
   const [isAddGuestModalOpen, setIsAddGuestModalOpen] = useState(false);
@@ -106,6 +108,9 @@ export const GuestManagement = () => {
     maxAllowedSeats: 2,
     companions: 0,
     familyMembers: [],
+    childMembers: [],
+    isChild: false,
+    childrenCount: 0,
     attendingCivil: true,
     attendingParty: true,
     status: 'Pendiente',
@@ -122,14 +127,55 @@ export const GuestManagement = () => {
       .map((s) => s.trim())
       .filter(Boolean);
 
+  const isMemberChild = (childList, memberName) =>
+    Array.isArray(childList) &&
+    childList.some((c) => String(c).toLowerCase() === String(memberName).toLowerCase());
+
   const openEditGuestModal = (guest) => {
     const members = Array.isArray(guest.familyMembers)
       ? guest.familyMembers.filter(Boolean)
       : parseMemberNames(guest.companionNames);
+    const hc = getGuestHeadcount(guest);
     setEditMemberInput('');
     setEditingGuest({
       ...guest,
       familyMembers: members,
+      childMembers: Array.isArray(guest.childMembers) ? guest.childMembers.filter(Boolean) : [],
+      isChild: Boolean(guest.isChild),
+      childrenCount: hc.children,
+    });
+  };
+
+  const handleToggleNewMemberChild = (memberName) => {
+    setNewGuestForm((prev) => {
+      const current = prev.childMembers || [];
+      const exists = isMemberChild(current, memberName);
+      const nextChildMembers = exists
+        ? current.filter((c) => c.toLowerCase() !== memberName.toLowerCase())
+        : [...current, memberName];
+      return {
+        ...prev,
+        childMembers: nextChildMembers,
+        childrenCount: nextChildMembers.length,
+        isChild: nextChildMembers.length > 0 && (prev.familyMembers || []).length <= 1 ? true : prev.isChild,
+      };
+    });
+  };
+
+  const handleToggleEditMemberChild = (memberName) => {
+    setEditingGuest((prev) => {
+      if (!prev) return prev;
+      const current = prev.childMembers || [];
+      const exists = isMemberChild(current, memberName);
+      const nextChildMembers = exists
+        ? current.filter((c) => c.toLowerCase() !== memberName.toLowerCase())
+        : [...current, memberName];
+      return {
+        ...prev,
+        childMembers: nextChildMembers,
+        childrenCount: nextChildMembers.length,
+        isChild: nextChildMembers.length > 0 && (prev.familyMembers || []).length <= 1 ? true : prev.isChild,
+      };
     });
   };
 
@@ -152,12 +198,19 @@ export const GuestManagement = () => {
 
   const handleRemoveNewMember = (indexToRemove) => {
     setNewGuestForm((prev) => {
+      const removedName = (prev.familyMembers || [])[indexToRemove];
       const nextMembers = (prev.familyMembers || []).filter((_, idx) => idx !== indexToRemove);
+      const nextChildMembers = removedName
+        ? (prev.childMembers || []).filter((c) => c.toLowerCase() !== removedName.toLowerCase())
+        : (prev.childMembers || []);
       const nextCompanions = nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : 0;
       const nextSeats = nextMembers.length > 0 ? nextMembers.length : Math.max(1, Number(prev.maxAllowedSeats) || 1);
+      const nextTotalPax = 1 + nextCompanions;
       return {
         ...prev,
         familyMembers: nextMembers,
+        childMembers: nextChildMembers,
+        childrenCount: Math.min(nextTotalPax, Math.max(nextChildMembers.length, Math.min(Number(prev.childrenCount) || 0, nextTotalPax))),
         companions: nextCompanions,
         maxAllowedSeats: nextSeats,
       };
@@ -185,12 +238,19 @@ export const GuestManagement = () => {
   const handleRemoveEditMember = (indexToRemove) => {
     setEditingGuest((prev) => {
       if (!prev) return prev;
+      const removedName = (prev.familyMembers || [])[indexToRemove];
       const nextMembers = (prev.familyMembers || []).filter((_, idx) => idx !== indexToRemove);
+      const nextChildMembers = removedName
+        ? (prev.childMembers || []).filter((c) => c.toLowerCase() !== removedName.toLowerCase())
+        : (prev.childMembers || []);
       const nextCompanions = nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : 0;
       const nextSeats = nextMembers.length > 0 ? nextMembers.length : Math.max(1, Number(prev.maxAllowedSeats) || 1);
+      const nextTotalPax = 1 + nextCompanions;
       return {
         ...prev,
         familyMembers: nextMembers,
+        childMembers: nextChildMembers,
+        childrenCount: Math.min(nextTotalPax, Math.max(nextChildMembers.length, Math.min(Number(prev.childrenCount) || 0, nextTotalPax))),
         companions: nextCompanions,
         maxAllowedSeats: nextSeats,
       };
@@ -232,34 +292,41 @@ export const GuestManagement = () => {
     window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const totalInvitedPeople = guestsList.reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const totalInvitedPeople = guestsList.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const totalInvitedChildren = guestsList.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
+  const totalInvitedAdults = Math.max(0, totalInvitedPeople - totalInvitedChildren);
+
   const confirmedGuests = guestsList.filter((g) => g.status === 'Confirmado');
-  const totalConfirmedPeople = confirmedGuests.reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const totalConfirmedPeople = confirmedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const totalConfirmedChildren = confirmedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
+  const totalConfirmedAdults = Math.max(0, totalConfirmedPeople - totalConfirmedChildren);
   
   const totalCivilPeople = guestsList
     .filter((g) => g.status === 'Confirmado' && g.attendingCivil !== false)
-    .reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+    .reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
 
   const totalPartyPeople = guestsList
     .filter((g) => g.status === 'Confirmado' && g.attendingParty !== false)
-    .reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+    .reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
 
   const totalCapacitySalon = tablesList.reduce((acc, t) => acc + (Number(t.capacity) || 0), 0);
   
-  // Cálculo de ocupación por mesa
+  // Cálculo de ocupación por mesa (incluyendo total de niños por mesa)
   const tableOccupancyMap = useMemo(() => {
     const map = {};
     tablesList.forEach(t => {
       map[t.id] = {
         totalSeated: 0,
+        totalChildren: 0,
         guests: []
       };
     });
 
     guestsList.forEach(g => {
       if (g.tableId && map[g.tableId]) {
-        const count = 1 + (Number(g.companions) || 0);
-        map[g.tableId].totalSeated += count;
+        const hc = getGuestHeadcount(g);
+        map[g.tableId].totalSeated += hc.total;
+        map[g.tableId].totalChildren += hc.children;
         map[g.tableId].guests.push(g);
       }
     });
@@ -300,9 +367,15 @@ export const GuestManagement = () => {
         (tableFilter === 'unassigned' && !hasTable) ||
         (tableFilter === 'assigned' && hasTable);
 
-      return matchesSearch && matchesStatus && matchesEvent && matchesMenu && matchesTable;
+      const childCount = getGuestHeadcount(g).children;
+      const matchesChild =
+        childFilter === 'todos' ||
+        (childFilter === 'with_children' && childCount > 0) ||
+        (childFilter === 'adults_only' && childCount === 0);
+
+      return matchesSearch && matchesStatus && matchesEvent && matchesMenu && matchesTable && matchesChild;
     });
-  }, [guestsList, searchTerm, statusFilter, eventFilter, menuFilter, tableFilter, tablesList]);
+  }, [guestsList, searchTerm, statusFilter, eventFilter, menuFilter, tableFilter, childFilter, tablesList]);
 
   // Manejador de cambio de capacidad rápida
   const handleTableCapacityChange = (tableId, newCapacity) => {
@@ -435,10 +508,24 @@ export const GuestManagement = () => {
       finalMembers.length
     );
 
+    const finalTotalPax = 1 + finalCompanions;
+    const finalChildMembers = Array.isArray(newGuestForm.childMembers) ? newGuestForm.childMembers : [];
+    const finalChildrenCount = Math.min(
+      finalTotalPax,
+      Math.max(
+        Number(newGuestForm.childrenCount) || 0,
+        finalChildMembers.length,
+        newGuestForm.isChild ? 1 : 0
+      )
+    );
+
     addGuest({
       ...newGuestForm,
       familyMembers: finalMembers,
       companionNames: finalMembers.join(', '),
+      childMembers: finalChildMembers,
+      isChild: Boolean(newGuestForm.isChild),
+      childrenCount: finalChildrenCount,
       companions: finalCompanions,
       maxAllowedSeats: finalMaxSeats,
     });
@@ -450,6 +537,9 @@ export const GuestManagement = () => {
       maxAllowedSeats: 2,
       companions: 0,
       familyMembers: [],
+      childMembers: [],
+      isChild: false,
+      childrenCount: 0,
       attendingCivil: true,
       attendingParty: true,
       status: 'Pendiente',
@@ -568,7 +658,24 @@ export const GuestManagement = () => {
           <div>
             <span className="metric-label">TOTAL CONFIRMADOS</span>
             <strong className="metric-val">{totalConfirmedPeople} pax</strong>
-            <small className="metric-sub">{guestsList.length} invitaciones emitidas</small>
+            <small className="metric-sub">
+              {totalConfirmedAdults} adultos • {totalConfirmedChildren} {totalConfirmedChildren === 1 ? 'niño' : 'niños'}
+            </small>
+          </div>
+        </div>
+
+        <div className="metric-card card-luxury">
+          <div className="metric-icon-box" style={{ background: '#FFF7E8' }}>
+            <Baby size={18} color="#9A5B13" />
+          </div>
+          <div>
+            <span className="metric-label">ADULTOS &amp; NIÑOS (TOTAL)</span>
+            <strong className="metric-val">
+              {totalInvitedAdults} ad. • {totalInvitedChildren} {totalInvitedChildren === 1 ? 'niño' : 'niños'}
+            </strong>
+            <small className="metric-sub">
+              {totalInvitedPeople} en lista ({guestsList.length} invitaciones)
+            </small>
           </div>
         </div>
 
@@ -645,15 +752,23 @@ export const GuestManagement = () => {
             {unassignedGuests.length > 0 && (
               <div className="unassigned-guests-grid">
                 {unassignedGuests.map((guest) => {
-                  const guestPax = 1 + (Number(guest.companions) || 0);
+                  const hc = getGuestHeadcount(guest);
+                  const guestPax = hc.total;
                   const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
                   return (
                     <div key={guest.id} className="unassigned-guest-pill">
                       <div className="unassigned-guest-top">
                         <div className="unassigned-guest-info">
-                          <strong className="guest-pill-name" title={guest.name}>{guest.name}</strong>
+                          <strong className="guest-pill-name" title={guest.name}>
+                            {guest.isChild && guestPax === 1 ? '🧒 ' : ''}{guest.name}
+                          </strong>
                           <div className="guest-pill-meta">
                             <span className="guest-pax-count">👥 {guestPax} {guestPax === 1 ? 'persona' : 'personas'}</span>
+                            {hc.children > 0 && (
+                              <span className="child-pill-badge">
+                                🧒 {guest.isChild && guestPax === 1 ? 'Niño' : `${hc.children} ${hc.children === 1 ? 'niño' : 'niños'}`}
+                              </span>
+                            )}
                             {guest.menu && guest.menu !== 'Tradicional' && (
                               <span className="guest-diet-mini">🍴 {guest.menu}</span>
                             )}
@@ -687,11 +802,17 @@ export const GuestManagement = () => {
 
                       {members.length > 0 && (
                         <div className="family-members-chips-inline">
-                          {members.map((memberName, mIdx) => (
-                            <span key={`${guest.id}-m-${mIdx}`} className="family-member-chip">
-                              {memberName}
-                            </span>
-                          ))}
+                          {members.map((memberName, mIdx) => {
+                            const memberIsChild = isMemberChild(guest.childMembers, memberName);
+                            return (
+                              <span
+                                key={`${guest.id}-m-${mIdx}`}
+                                className={`family-member-chip ${memberIsChild ? 'is-child-chip' : ''}`}
+                              >
+                                {memberIsChild ? '🧒 ' : ''}{memberName}
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
 
@@ -1000,6 +1121,11 @@ export const GuestManagement = () => {
                       <div className="capacity-labels">
                         <span className="capacity-count">
                           <strong>{seatedCount}</strong> / {capacity} asientos
+                          {(occupancy.totalChildren || 0) > 0 && (
+                            <span className="child-pill-badge" style={{ marginLeft: '0.45rem' }}>
+                              🧒 {occupancy.totalChildren} {occupancy.totalChildren === 1 ? 'niño' : 'niños'}
+                            </span>
+                          )}
                         </span>
                         <span className={`capacity-status ${isOver ? 'over' : availableSeats === 0 ? 'full' : 'free'}`}>
                           {isOver ? `⚠️ +${seatedCount - capacity} excedido` : availableSeats === 0 ? 'Mesa Completa' : `${availableSeats} disponibles`}
@@ -1022,18 +1148,26 @@ export const GuestManagement = () => {
                         <div className="seated-list-scroll">
                           {occupancy.guests.map((guest) => {
                             const comp = Number(guest.companions) || 0;
+                            const hc = getGuestHeadcount(guest);
                             const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
                             return (
                               <div key={guest.id} className="seated-guest-item">
                                 <div className="seated-guest-details">
-                                  <strong className="seated-guest-name" title={guest.name}>{guest.name}</strong>
+                                  <strong className="seated-guest-name" title={guest.name}>
+                                    {guest.isChild && hc.total === 1 ? '🧒 ' : ''}{guest.name}
+                                  </strong>
                                   {members.length > 0 && (
                                     <span className="seated-members-line" title={members.join(', ')}>
-                                      {members.join(' · ')}
+                                      {members.map((m) => (isMemberChild(guest.childMembers, m) ? `🧒 ${m}` : m)).join(' · ')}
                                     </span>
                                   )}
                                   <div className="seated-guest-tags">
                                     {comp > 0 && <span className="comp-badge">+{comp} comp.</span>}
+                                    {hc.children > 0 && (
+                                      <span className="child-pill-badge">
+                                        🧒 {guest.isChild && hc.total === 1 ? 'Niño' : `${hc.children} ${hc.children === 1 ? 'niño' : 'niños'}`}
+                                      </span>
+                                    )}
                                     {guest.menu && guest.menu !== 'Tradicional' && (
                                       <span className="diet-badge">🍴 {guest.menu}</span>
                                     )}
@@ -1245,6 +1379,17 @@ export const GuestManagement = () => {
                 <option value="unassigned">⚠️ Solo Sin Mesa Asignada</option>
                 <option value="assigned">✓ Solo Con Mesa Asignada</option>
               </select>
+
+              <select
+                className="table-mini-select"
+                value={childFilter}
+                onChange={(e) => setChildFilter(e.target.value)}
+                aria-label="Filtrar por niños"
+              >
+                <option value="todos">Adultos y niños</option>
+                <option value="with_children">🧒 Solo con niños</option>
+                <option value="adults_only">Solo adultos</option>
+              </select>
             </div>
           </div>
 
@@ -1275,19 +1420,28 @@ export const GuestManagement = () => {
                   </tr>
                 ) : (
                   filteredGuests.map((guest) => {
-                    const maxSeats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
+                    const hc = getGuestHeadcount(guest);
+                    const maxSeats = guest.maxAllowedSeats ?? hc.total;
                     return (
                       <tr key={guest.id}>
                         <td>
                           <div className="guest-name-cell">
-                            <strong>{guest.name}</strong>
+                            <strong>
+                              {guest.isChild && hc.total === 1 ? '🧒 ' : ''}{guest.name}
+                            </strong>
                             {Array.isArray(guest.familyMembers) && guest.familyMembers.length > 0 && (
                               <div className="family-members-chips-inline" style={{ marginTop: '0.3rem', marginBottom: '0.2rem' }}>
-                                {guest.familyMembers.map((memberName, mIdx) => (
-                                  <span key={`${guest.id}-tbl-m-${mIdx}`} className="family-member-chip">
-                                    {memberName}
-                                  </span>
-                                ))}
+                                {guest.familyMembers.map((memberName, mIdx) => {
+                                  const memberIsChild = isMemberChild(guest.childMembers, memberName);
+                                  return (
+                                    <span
+                                      key={`${guest.id}-tbl-m-${mIdx}`}
+                                      className={`family-member-chip ${memberIsChild ? 'is-child-chip' : ''}`}
+                                    >
+                                      {memberIsChild ? '🧒 ' : ''}{memberName}
+                                    </span>
+                                  );
+                                })}
                               </div>
                             )}
                             <span className="guest-pass-code">{guest.passCode || 'JY-PASS'}</span>
@@ -1309,8 +1463,15 @@ export const GuestManagement = () => {
                           </div>
                         </td>
                         <td>
-                          <strong>{1 + (Number(guest.companions) || 0)}</strong>
-                          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}> / {maxSeats} cupos</span>
+                          <div>
+                            <strong>{hc.total}</strong>
+                            <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}> / {maxSeats} cupos</span>
+                          </div>
+                          {hc.children > 0 && (
+                            <span className="child-pill-badge" style={{ marginTop: '0.25rem' }}>
+                              🧒 {guest.isChild && hc.total === 1 ? 'Niño' : `${hc.children} ${hc.children === 1 ? 'niño' : 'niños'}`}
+                            </span>
+                          )}
                         </td>
                         <td>
                           <span className={`status-badge-pill ${(guest.status || 'Pendiente').toLowerCase()}`}>
@@ -1620,23 +1781,86 @@ export const GuestManagement = () => {
 
                 {(newGuestForm.familyMembers || []).length > 0 && (
                   <div className="family-members-list">
-                    {newGuestForm.familyMembers.map((memberName, idx) => (
-                      <span key={`new-m-${idx}`} className="family-member-tag-editable">
-                        <span className="member-index-num">{idx + 1}.</span>
-                        <span>{memberName}</span>
-                        <button
-                          type="button"
-                          className="member-remove-btn"
-                          onClick={() => handleRemoveNewMember(idx)}
-                          title={`Quitar a ${memberName}`}
-                          aria-label={`Quitar a ${memberName}`}
+                    {newGuestForm.familyMembers.map((memberName, idx) => {
+                      const memberIsChild = isMemberChild(newGuestForm.childMembers, memberName);
+                      return (
+                        <span
+                          key={`new-m-${idx}`}
+                          className={`family-member-tag-editable ${memberIsChild ? 'is-child-chip' : ''}`}
                         >
-                          <X size={12} />
-                        </button>
-                      </span>
-                    ))}
+                          <span className="member-index-num">{idx + 1}.</span>
+                          <span>{memberName}</span>
+                          <button
+                            type="button"
+                            className={`member-child-toggle ${memberIsChild ? 'active' : ''}`}
+                            onClick={() => handleToggleNewMemberChild(memberName)}
+                            title={memberIsChild ? `${memberName} marcado como niño (clic para cambiar a adulto)` : `Marcar a ${memberName} como niño`}
+                          >
+                            🧒
+                          </button>
+                          <button
+                            type="button"
+                            className="member-remove-btn"
+                            onClick={() => handleRemoveNewMember(idx)}
+                            title={`Quitar a ${memberName}`}
+                            aria-label={`Quitar a ${memberName}`}
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
+              </div>
+
+              {/* MARCADOR DE NIÑOS (INVITADO INDIVIDUAL O GRUPO FAMILIAR) */}
+              <div className="child-config-box">
+                <div className="child-config-row">
+                  <label className="checkbox-custom-label" style={{ margin: 0 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(newGuestForm.isChild)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setNewGuestForm((prev) => ({
+                          ...prev,
+                          isChild: checked,
+                          childrenCount: checked
+                            ? Math.max(1, Number(prev.childrenCount) || 0)
+                            : Math.max(0, (prev.childMembers || []).length),
+                        }));
+                      }}
+                    />
+                    <span>🧒 Este invitado es niño</span>
+                  </label>
+
+                  <div className="child-count-control">
+                    <label htmlFor="new-children-count">Niños en el grupo:</label>
+                    <input
+                      id="new-children-count"
+                      type="number"
+                      min="0"
+                      max={1 + (Number(newGuestForm.companions) || 0)}
+                      value={newGuestForm.childrenCount ?? 0}
+                      onChange={(e) => {
+                        const maxPax = 1 + (Number(newGuestForm.companions) || 0);
+                        const val = Math.max(0, Math.min(maxPax, parseInt(e.target.value, 10) || 0));
+                        setNewGuestForm((prev) => ({
+                          ...prev,
+                          childrenCount: val,
+                          isChild: val === 0 ? false : prev.isChild,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+                <span className="child-config-summary">
+                  {(() => {
+                    const hc = getGuestHeadcount(newGuestForm);
+                    return `Total grupo: ${hc.total} pax (${hc.adults} ${hc.adults === 1 ? 'adulto' : 'adultos'} • ${hc.children} ${hc.children === 1 ? 'niño' : 'niños'})`;
+                  })()}
+                </span>
               </div>
 
               <div className="form-row">
@@ -1784,11 +2008,25 @@ export const GuestManagement = () => {
                   finalMembers.length
                 );
 
+                const finalTotalPax = 1 + finalCompanions;
+                const finalChildMembers = Array.isArray(editingGuest.childMembers) ? editingGuest.childMembers : [];
+                const finalChildrenCount = Math.min(
+                  finalTotalPax,
+                  Math.max(
+                    parseInt(editingGuest.childrenCount, 10) || 0,
+                    finalChildMembers.length,
+                    editingGuest.isChild ? 1 : 0
+                  )
+                );
+
                 updateGuest(editingGuest.id, {
                   name: editingGuest.name,
                   phone: editingGuest.phone,
                   familyMembers: finalMembers,
                   companionNames: finalMembers.join(', '),
+                  childMembers: finalChildMembers,
+                  isChild: Boolean(editingGuest.isChild),
+                  childrenCount: finalChildrenCount,
                   maxAllowedSeats: finalMaxSeats,
                   companions: finalCompanions,
                   attendingCivil: editingGuest.attendingCivil !== false,
@@ -1849,23 +2087,86 @@ export const GuestManagement = () => {
 
                 {(editingGuest.familyMembers || []).length > 0 && (
                   <div className="family-members-list">
-                    {editingGuest.familyMembers.map((memberName, idx) => (
-                      <span key={`edit-m-${idx}`} className="family-member-tag-editable">
-                        <span className="member-index-num">{idx + 1}.</span>
-                        <span>{memberName}</span>
-                        <button
-                          type="button"
-                          className="member-remove-btn"
-                          onClick={() => handleRemoveEditMember(idx)}
-                          title={`Quitar a ${memberName}`}
-                          aria-label={`Quitar a ${memberName}`}
+                    {editingGuest.familyMembers.map((memberName, idx) => {
+                      const memberIsChild = isMemberChild(editingGuest.childMembers, memberName);
+                      return (
+                        <span
+                          key={`edit-m-${idx}`}
+                          className={`family-member-tag-editable ${memberIsChild ? 'is-child-chip' : ''}`}
                         >
-                          <X size={12} />
-                        </button>
-                      </span>
-                    ))}
+                          <span className="member-index-num">{idx + 1}.</span>
+                          <span>{memberName}</span>
+                          <button
+                            type="button"
+                            className={`member-child-toggle ${memberIsChild ? 'active' : ''}`}
+                            onClick={() => handleToggleEditMemberChild(memberName)}
+                            title={memberIsChild ? `${memberName} marcado como niño (clic para cambiar a adulto)` : `Marcar a ${memberName} como niño`}
+                          >
+                            🧒
+                          </button>
+                          <button
+                            type="button"
+                            className="member-remove-btn"
+                            onClick={() => handleRemoveEditMember(idx)}
+                            title={`Quitar a ${memberName}`}
+                            aria-label={`Quitar a ${memberName}`}
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
+              </div>
+
+              {/* MARCADOR DE NIÑOS (INVITADO INDIVIDUAL O GRUPO FAMILIAR) */}
+              <div className="child-config-box">
+                <div className="child-config-row">
+                  <label className="checkbox-custom-label" style={{ margin: 0 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingGuest.isChild)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setEditingGuest((prev) => ({
+                          ...prev,
+                          isChild: checked,
+                          childrenCount: checked
+                            ? Math.max(1, Number(prev.childrenCount) || 0)
+                            : Math.max(0, (prev.childMembers || []).length),
+                        }));
+                      }}
+                    />
+                    <span>🧒 Este invitado es niño</span>
+                  </label>
+
+                  <div className="child-count-control">
+                    <label htmlFor="edit-children-count">Niños en el grupo:</label>
+                    <input
+                      id="edit-children-count"
+                      type="number"
+                      min="0"
+                      max={1 + (Number(editingGuest.companions) || 0)}
+                      value={editingGuest.childrenCount ?? 0}
+                      onChange={(e) => {
+                        const maxPax = 1 + (Number(editingGuest.companions) || 0);
+                        const val = Math.max(0, Math.min(maxPax, parseInt(e.target.value, 10) || 0));
+                        setEditingGuest((prev) => ({
+                          ...prev,
+                          childrenCount: val,
+                          isChild: val === 0 ? false : prev.isChild,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+                <span className="child-config-summary">
+                  {(() => {
+                    const hc = getGuestHeadcount(editingGuest);
+                    return `Total grupo: ${hc.total} pax (${hc.adults} ${hc.adults === 1 ? 'adulto' : 'adultos'} • ${hc.children} ${hc.children === 1 ? 'niño' : 'niños'})`;
+                  })()}
+                </span>
               </div>
 
               <div className="form-row">
@@ -2047,9 +2348,97 @@ export const GuestManagement = () => {
         /* METRICS BANNER */
         .metrics-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-          gap: 1rem;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+          gap: 0.9rem;
           margin-bottom: 2rem;
+        }
+
+        .child-pill-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.22rem;
+          font-size: 0.68rem;
+          font-weight: 700;
+          color: #9A5B13;
+          background: #FFF7E8;
+          border: 1px solid rgba(154, 91, 19, 0.25);
+          padding: 0.1rem 0.46rem;
+          border-radius: 999px;
+          white-space: nowrap;
+        }
+
+        .family-member-chip.is-child-chip,
+        .family-member-tag-editable.is-child-chip {
+          background: #FFF7E8;
+          border-color: rgba(154, 91, 19, 0.35);
+          color: #7C440D;
+        }
+
+        .member-child-toggle {
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.72rem;
+          background: var(--surface-card-subtle);
+          border: 1px solid var(--border-gold-subtle);
+          opacity: 0.55;
+          padding: 0;
+        }
+
+        .member-child-toggle:hover,
+        .member-child-toggle.active {
+          opacity: 1;
+          background: #FFF7E8;
+          border-color: #D97706;
+        }
+
+        .child-config-box {
+          background: #FFFBF3;
+          border: 1px solid rgba(184, 107, 88, 0.28);
+          border-radius: var(--radius-md);
+          padding: 0.75rem 0.95rem;
+          margin-bottom: 1rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.45rem;
+        }
+
+        .child-config-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          flex-wrap: wrap;
+        }
+
+        .child-count-control {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+        }
+
+        .child-count-control label {
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          margin: 0;
+          white-space: nowrap;
+        }
+
+        .guests-module-container .child-count-control input[type="number"] {
+          width: 68px;
+          padding: 0.35rem 0.5rem;
+          text-align: center;
+          font-weight: 700;
+        }
+
+        .child-config-summary {
+          font-size: 0.74rem;
+          font-weight: 600;
+          color: var(--burgundy-800);
         }
 
         .metric-card {

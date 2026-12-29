@@ -19,7 +19,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
 import { EditWeddingModal } from './EditWeddingModal';
-import { getWeddingMeta } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
 
 const calcCountdown = (targetStr) => {
   const target = new Date(targetStr);
@@ -77,13 +77,16 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const paidPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalPaid / totalBudget) * 100)) : 0;
   const committedPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalAgreed / totalBudget) * 100)) : 0;
 
-  // Cálculos de Invitados Civil y Fiesta
+  // Cálculos de Invitados Civil y Fiesta (incluyendo Adultos & Niños)
   const guests = data.guests || [];
-  const totalGuests = guests.reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
-  const confirmedGuests = guests.filter((g) => g.status === 'Confirmado').reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
-  const confirmedCivil = guests.filter((g) => g.status === 'Confirmado' && g.attendingCivil !== false).reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
-  const confirmedParty = guests.filter((g) => g.status === 'Confirmado' && g.attendingParty !== false).reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
-  const pendingGuests = guests.filter((g) => g.status === 'Pendiente').reduce((acc, g) => acc + 1 + (Number(g.companions) || 0), 0);
+  const totalGuests = guests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const totalChildren = guests.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
+  const totalAdults = Math.max(0, totalGuests - totalChildren);
+  const confirmedGuests = guests.filter((g) => g.status === 'Confirmado').reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const confirmedChildren = guests.filter((g) => g.status === 'Confirmado').reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
+  const confirmedCivil = guests.filter((g) => g.status === 'Confirmado' && g.attendingCivil !== false).reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const confirmedParty = guests.filter((g) => g.status === 'Confirmado' && g.attendingParty !== false).reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const pendingGuests = guests.filter((g) => g.status === 'Pendiente').reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
   const confirmedPercent = totalGuests > 0 ? Math.round((confirmedGuests / totalGuests) * 100) : 0;
 
   const urgentTasks = (data.tasks || []).filter((t) => !t.completed).slice(0, 4);
@@ -334,6 +337,7 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               {meta.partyEnabled && (
                 <span className="chip confirmed">Fiesta {meta.party.parts.shortDate}: {confirmedParty} pax</span>
               )}
+              <span className="chip pending">👤 {totalAdults} Adultos • 🧒 {totalChildren} {totalChildren === 1 ? 'Niño' : 'Niños'} ({confirmedChildren} conf.)</span>
               <span className="chip pending">⏳ {pendingGuests} Pendientes</span>
               <span className="chip tables-stat">🪑 {(data.tables || []).length} Mesas</span>
             </div>

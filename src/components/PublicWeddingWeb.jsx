@@ -420,6 +420,9 @@ export const PublicWeddingWeb = ({
     attendingCivil: matchedGuestRecord?.attendingCivil ?? true,
     attendingParty: matchedGuestRecord?.attendingParty ?? true,
     companions: guestSeats && guestSeats > 1 ? guestSeats - 1 : 0,
+    childrenCount: Number(matchedGuestRecord?.childrenCount) || 0,
+    isChild: Boolean(matchedGuestRecord?.isChild),
+    childMembers: Array.isArray(matchedGuestRecord?.childMembers) ? matchedGuestRecord.childMembers : [],
     familyMembers: Array.isArray(matchedGuestRecord?.familyMembers) ? matchedGuestRecord.familyMembers : [],
     companionNames: Array.isArray(matchedGuestRecord?.familyMembers)
       ? matchedGuestRecord.familyMembers.join(', ')
@@ -449,12 +452,35 @@ export const PublicWeddingWeb = ({
 
   const handleRemoveRsvpMember = (indexToRemove) => {
     setRsvpData((prev) => {
+      const removedName = (prev.familyMembers || [])[indexToRemove];
       const nextMembers = (prev.familyMembers || []).filter((_, idx) => idx !== indexToRemove);
+      const nextChildMembers = removedName
+        ? (prev.childMembers || []).filter((c) => c.toLowerCase() !== removedName.toLowerCase())
+        : (prev.childMembers || []);
+      const nextCompanions = nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : Number(prev.companions) || 0;
+      const maxPax = 1 + nextCompanions;
       return {
         ...prev,
         familyMembers: nextMembers,
+        childMembers: nextChildMembers,
+        childrenCount: Math.min(maxPax, Math.max(nextChildMembers.length, Math.min(Number(prev.childrenCount) || 0, maxPax))),
         companionNames: nextMembers.join(', '),
-        companions: nextMembers.length > 0 ? Math.max(0, nextMembers.length - 1) : Number(prev.companions) || 0,
+        companions: nextCompanions,
+      };
+    });
+  };
+
+  const handleToggleRsvpMemberChild = (memberName) => {
+    setRsvpData((prev) => {
+      const current = prev.childMembers || [];
+      const exists = current.some((c) => c.toLowerCase() === memberName.toLowerCase());
+      const nextChildMembers = exists
+        ? current.filter((c) => c.toLowerCase() !== memberName.toLowerCase())
+        : [...current, memberName];
+      return {
+        ...prev,
+        childMembers: nextChildMembers,
+        childrenCount: nextChildMembers.length,
       };
     });
   };
@@ -473,6 +499,12 @@ export const PublicWeddingWeb = ({
     const finalCompanions = finalMembers.length > 0
       ? Math.max(Number(rsvpData.companions) || 0, finalMembers.length - 1)
       : (Number(rsvpData.companions) || 0);
+    const finalTotalPax = 1 + finalCompanions;
+    const finalChildMembers = Array.isArray(rsvpData.childMembers) ? rsvpData.childMembers : [];
+    const finalChildrenCount = Math.min(
+      finalTotalPax,
+      Math.max(Number(rsvpData.childrenCount) || 0, finalChildMembers.length, rsvpData.isChild ? 1 : 0)
+    );
     const attendCivilFinal = civilEnabled ? Boolean(rsvpData.attendingCivil) : false;
     const attendPartyFinal = partyEnabled ? Boolean(rsvpData.attendingParty) : false;
     const payload = {
@@ -480,6 +512,9 @@ export const PublicWeddingWeb = ({
       status: 'Confirmado',
       familyMembers: finalMembers,
       companionNames: finalMembers.join(', '),
+      childMembers: finalChildMembers,
+      childrenCount: finalChildrenCount,
+      isChild: Boolean(rsvpData.isChild),
       companions: finalCompanions,
       maxAllowedSeats: Math.max(guestSeats || 1, 1 + finalCompanions, finalMembers.length),
       notes: rsvpData.allergies || rsvpData.notes || '',
@@ -1170,11 +1205,20 @@ export const PublicWeddingWeb = ({
                       const existingMembers = Array.isArray(matchedGuestRecord.familyMembers)
                         ? matchedGuestRecord.familyMembers.filter(Boolean)
                         : [];
+                      const existingChildMembers = Array.isArray(matchedGuestRecord.childMembers)
+                        ? matchedGuestRecord.childMembers.filter(Boolean)
+                        : [];
                       setRsvpData((prev) => ({
                         ...prev,
                         name: prev.name || matchedGuestRecord.name || guestDisplayName || '',
                         phone: prev.phone || matchedGuestRecord.phone || '',
                         familyMembers: prev.familyMembers?.length > 0 ? prev.familyMembers : existingMembers,
+                        childMembers: prev.childMembers?.length > 0 ? prev.childMembers : existingChildMembers,
+                        childrenCount:
+                          prev.childrenCount > 0
+                            ? prev.childrenCount
+                            : Math.max(Number(matchedGuestRecord.childrenCount) || 0, existingChildMembers.length),
+                        isChild: prev.isChild || Boolean(matchedGuestRecord.isChild),
                         companionNames:
                           prev.familyMembers?.length > 0
                             ? prev.familyMembers.join(', ')
@@ -1375,15 +1419,33 @@ export const PublicWeddingWeb = ({
                     </div>
                   )}
 
-                  <div className="inv-form-group">
-                    <label>Cantidad de acompañantes adicionales</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="10"
-                      value={rsvpData.companions}
-                      onChange={(e) => setRsvpData({ ...rsvpData, companions: Number(e.target.value) })}
-                    />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div className="inv-form-group">
+                      <label>Acompañantes adicionales</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="10"
+                        value={rsvpData.companions}
+                        onChange={(e) => setRsvpData({ ...rsvpData, companions: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div className="inv-form-group">
+                      <label>🧒 ¿Asisten niños? (Cantidad)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max={1 + (Number(rsvpData.companions) || 0)}
+                        value={rsvpData.childrenCount || 0}
+                        onChange={(e) => {
+                          const maxPax = 1 + (Number(rsvpData.companions) || 0);
+                          setRsvpData({
+                            ...rsvpData,
+                            childrenCount: Math.max(0, Math.min(maxPax, Number(e.target.value) || 0)),
+                          });
+                        }}
+                      />
+                    </div>
                   </div>
 
                   <div className="inv-form-group">
@@ -1422,40 +1484,59 @@ export const PublicWeddingWeb = ({
                     </div>
                     {(rsvpData.familyMembers || []).length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
-                        {rsvpData.familyMembers.map((memberName, idx) => (
-                          <span
-                            key={`rsvp-m-${idx}`}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              padding: '3px 8px 3px 10px',
-                              borderRadius: '999px',
-                              background: '#FAF5EE',
-                              border: '1px solid rgba(184, 107, 88, 0.35)',
-                              color: '#5B1322',
-                              fontSize: '0.78rem',
-                              fontWeight: 600
-                            }}
-                          >
-                            <span>{memberName}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveRsvpMember(idx)}
-                              aria-label={`Quitar a ${memberName}`}
+                        {rsvpData.familyMembers.map((memberName, idx) => {
+                          const isChildMem = (rsvpData.childMembers || []).some(
+                            (c) => c.toLowerCase() === memberName.toLowerCase()
+                          );
+                          return (
+                            <span
+                              key={`rsvp-m-${idx}`}
                               style={{
-                                background: 'transparent',
-                                color: '#8E263D',
-                                padding: '0 2px',
-                                fontSize: '0.8rem',
-                                lineHeight: 1,
-                                cursor: 'pointer'
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '3px 8px 3px 10px',
+                                borderRadius: '999px',
+                                background: isChildMem ? '#FFF7E8' : '#FAF5EE',
+                                border: `1px solid ${isChildMem ? 'rgba(154, 91, 19, 0.4)' : 'rgba(184, 107, 88, 0.35)'}`,
+                                color: isChildMem ? '#7C440D' : '#5B1322',
+                                fontSize: '0.78rem',
+                                fontWeight: 600
                               }}
                             >
-                              ×
-                            </button>
-                          </span>
-                        ))}
+                              <span>{memberName}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleRsvpMemberChild(memberName)}
+                                title={isChildMem ? 'Marcado como niño' : 'Marcar como niño'}
+                                style={{
+                                  background: 'transparent',
+                                  padding: '0 2px',
+                                  fontSize: '0.76rem',
+                                  opacity: isChildMem ? 1 : 0.45,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                🧒
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveRsvpMember(idx)}
+                                aria-label={`Quitar a ${memberName}`}
+                                style={{
+                                  background: 'transparent',
+                                  color: '#8E263D',
+                                  padding: '0 2px',
+                                  fontSize: '0.8rem',
+                                  lineHeight: 1,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

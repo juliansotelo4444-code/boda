@@ -1,3 +1,5 @@
+import { getGuestHeadcount } from './weddingMeta';
+
 // Utilidad para exportar lista de invitados RSVP a archivo CSV compatible con Excel (UTF-8 con BOM)
 
 const escapeCsvCell = (value) => {
@@ -23,6 +25,8 @@ export const exportGuestsToCsv = (guests = [], tables = [], filename = 'invitado
     'Asiste Civil',
     'Asiste Fiesta',
     'Lugares Asignados',
+    'Adultos',
+    'Niños',
     'Acompañantes Confirmados',
     'Preferencia Menú / Dieta',
     'Notas / Alergias',
@@ -32,7 +36,8 @@ export const exportGuestsToCsv = (guests = [], tables = [], filename = 'invitado
 
   const rows = guests.map((g) => {
     const table = tables.find((t) => t.id === g.tableId);
-    const maxSeats = g.maxAllowedSeats ?? (1 + (Number(g.companions) || 0));
+    const hc = getGuestHeadcount(g);
+    const maxSeats = g.maxAllowedSeats ?? hc.total;
     const attendingCivil = g.attendingCivil === false ? 'No' : 'Sí';
     const attendingParty = g.attendingParty === false ? 'No' : 'Sí';
     const membersList = Array.isArray(g.familyMembers) && g.familyMembers.length > 0
@@ -46,6 +51,8 @@ export const exportGuestsToCsv = (guests = [], tables = [], filename = 'invitado
       attendingCivil,
       attendingParty,
       maxSeats,
+      hc.adults,
+      hc.children,
       Number(g.companions) || 0,
       g.menu || 'Tradicional',
       g.notes || '',

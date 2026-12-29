@@ -10,6 +10,30 @@ export const MONTHS_SHORT_ES = [
   'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'
 ];
 
+/**
+ * Calcula de forma unificada total de personas, adultos y niños de un invitado o grupo familiar.
+ */
+export const getGuestHeadcount = (guest = {}) => {
+  const total = 1 + (Number(guest.companions ?? guest.plusOnesConfirmed) || 0);
+  const childMembersCount = Array.isArray(guest.childMembers)
+    ? guest.childMembers.filter(Boolean).length
+    : 0;
+  const rawChildren = Number(guest.childrenCount);
+  let children = Number.isFinite(rawChildren) && rawChildren > 0 ? rawChildren : 0;
+  if (childMembersCount > children) {
+    children = childMembersCount;
+  }
+  if (guest.isChild && children < 1) {
+    children = 1;
+  }
+  if (children === 0 && (guest.menu || '').toLowerCase().includes('infantil')) {
+    children = total;
+  }
+  children = Math.max(0, Math.min(total, Math.round(children)));
+  const adults = Math.max(0, total - children);
+  return { total, adults, children };
+};
+
 export const WEEKDAYS_ES = [
   'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
 ];

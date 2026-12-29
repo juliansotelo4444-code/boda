@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { X, Printer, Copy, Check, QrCode, Users, MapPin, Calendar } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
-import { getWeddingMeta } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
 
 /**
  * Genera una matriz visual determinística de respaldo si no hay conexión a internet
@@ -71,8 +71,10 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
   const bride = meta.bride;
   const groom = meta.groom;
   const passCode = guest.passCode || `YJ-${String(guest.name || 'INV').slice(0, 3).toUpperCase()}7`;
-  const seats = guest.maxAllowedSeats ?? (1 + (Number(guest.companions) || 0));
+  const hc = getGuestHeadcount(guest);
+  const seats = guest.maxAllowedSeats ?? hc.total;
   const assignedTable = (data.tables || []).find((t) => t.id === guest.tableId);
+  const childMembersSet = new Set((guest.childMembers || []).map((c) => String(c).toLowerCase()));
   const familyMembers = Array.isArray(guest.familyMembers)
     ? guest.familyMembers.filter(Boolean)
     : typeof guest.companionNames === 'string' && guest.companionNames.trim()
@@ -173,22 +175,25 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
                 Integrantes incluidos ({familyMembers.length})
               </span>
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.3rem' }}>
-                {familyMembers.map((memberName, idx) => (
-                  <span
-                    key={`qr-m-${idx}`}
-                    style={{
-                      fontSize: '0.74rem',
-                      fontWeight: 600,
-                      color: 'var(--burgundy-800)',
-                      background: '#FFFFFF',
-                      border: '1px solid rgba(184, 107, 88, 0.25)',
-                      padding: '0.12rem 0.5rem',
-                      borderRadius: '999px',
-                    }}
-                  >
-                    {memberName}
-                  </span>
-                ))}
+                {familyMembers.map((memberName, idx) => {
+                  const isChildMem = childMembersSet.has(String(memberName).toLowerCase());
+                  return (
+                    <span
+                      key={`qr-m-${idx}`}
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 600,
+                        color: isChildMem ? '#7C440D' : 'var(--burgundy-800)',
+                        background: isChildMem ? '#FFF7E8' : '#FFFFFF',
+                        border: `1px solid ${isChildMem ? 'rgba(154, 91, 19, 0.35)' : 'rgba(184, 107, 88, 0.25)'}`,
+                        padding: '0.12rem 0.5rem',
+                        borderRadius: '999px',
+                      }}
+                    >
+                      {isChildMem ? '🧒 ' : ''}{memberName}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -208,6 +213,11 @@ export const QrPassModal = ({ isOpen = true, onClose, guest }) => {
             <span className="badge badge-success">
               <Users size={12} /> {seats} {seats === 1 ? 'Lugar' : 'Lugares'}
             </span>
+            {hc.children > 0 && (
+              <span className="badge badge-warning">
+                🧒 {hc.children} {hc.children === 1 ? 'Niño' : 'Niños'}
+              </span>
+            )}
           </div>
 
           {/* Código QR */}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Utensils, Wine, Plus, Trash2, Edit2, Check, Sparkles, AlertCircle, Heart, Coffee, ShieldCheck } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
-import { getWeddingMeta } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
 
 export const CateringManager = () => {
   const { data, updateCatering, addMenuItem, updateMenuItem, deleteMenuItem } = useWedding();
@@ -26,24 +26,31 @@ export const CateringManager = () => {
     openBar: []
   };
 
-  // Conteo de requerimientos dietéticos de los invitados
+  // Conteo de requerimientos dietéticos de los invitados (separando adultos y niños del grupo)
   const dietaryStats = (data.guests || []).reduce((acc, g) => {
     const isConfirmed = g.status === 'Confirmado' || g.rsvpStatus === 'CONFIRMED';
-    const totalCount = 1 + (g.companions || g.plusOnesConfirmed || 0);
+    const hc = getGuestHeadcount(g);
+    const totalCount = hc.total;
+    const kidsCount = hc.children;
+    const adultsCount = hc.adults;
 
     const menu = (g.menu || '').toLowerCase();
     const restrictions = Array.isArray(g.dietaryRestrictions) ? g.dietaryRestrictions.join(' ').toLowerCase() : '';
 
-    if (restrictions.includes('celiac') || restrictions.includes('tacc') || menu.includes('celíaco') || menu.includes('tacc')) {
-      acc.celiac += totalCount;
-    } else if (restrictions.includes('vegan') || menu.includes('vegano')) {
-      acc.vegan += totalCount;
-    } else if (restrictions.includes('vegetarian') || menu.includes('vegetariano')) {
-      acc.vegetarian += totalCount;
-    } else if (menu.includes('infantil') || menu.includes('niño')) {
-      acc.kids += totalCount;
-    } else {
-      acc.traditional += totalCount;
+    if (kidsCount > 0) {
+      acc.kids += kidsCount;
+    }
+
+    if (adultsCount > 0) {
+      if (restrictions.includes('celiac') || restrictions.includes('tacc') || menu.includes('celíaco') || menu.includes('tacc')) {
+        acc.celiac += adultsCount;
+      } else if (restrictions.includes('vegan') || menu.includes('vegano')) {
+        acc.vegan += adultsCount;
+      } else if (restrictions.includes('vegetarian') || menu.includes('vegetariano')) {
+        acc.vegetarian += adultsCount;
+      } else {
+        acc.traditional += adultsCount;
+      }
     }
 
     if (isConfirmed) acc.confirmedTotal += totalCount;

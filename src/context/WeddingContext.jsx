@@ -56,6 +56,27 @@ const normalizeFamilyMembers = (rawMembers, companionNames = '') => {
   return [];
 };
 
+const normalizeChildFields = (guest, companionsCount, familyMembers = []) => {
+  const totalPax = 1 + (Number(companionsCount) || 0);
+  const memberSet = new Set(familyMembers.map((m) => m.toLowerCase()));
+  const childMembers = Array.isArray(guest.childMembers)
+    ? guest.childMembers
+        .map((s) => String(s || '').trim())
+        .filter((s) => Boolean(s) && (memberSet.size === 0 || memberSet.has(s.toLowerCase())))
+    : [];
+  const isChild = Boolean(guest.isChild);
+  const rawCount = Number(guest.childrenCount);
+  let childrenCount = Number.isFinite(rawCount) && rawCount >= 0 ? Math.round(rawCount) : 0;
+  if (childMembers.length > childrenCount) {
+    childrenCount = childMembers.length;
+  }
+  if (isChild && childrenCount < 1) {
+    childrenCount = 1;
+  }
+  childrenCount = Math.max(0, Math.min(totalPax, childrenCount));
+  return { isChild, childrenCount, childMembers };
+};
+
 const extractTimeFromDate = (dateStr, fallback = '') => {
   if (!dateStr || typeof dateStr !== 'string') return fallback;
   const match = dateStr.match(/T(\d{2}):(\d{2})/);
@@ -198,11 +219,13 @@ const normalizeWeddingData = (raw) => {
     const companionsCount = g.companions !== undefined
       ? (Number(g.companions) || 0)
       : Math.max(0, familyMembers.length - 1);
+    const childFields = normalizeChildFields(g, companionsCount, familyMembers);
     return {
       ...g,
       familyMembers,
       companionNames: familyMembers.join(', '),
       companions: companionsCount,
+      ...childFields,
       passCode: g.passCode || generatePassCode(),
       maxAllowedSeats: g.maxAllowedSeats ?? Math.max(1 + companionsCount, familyMembers.length),
       attendingCivil: g.attendingCivil ?? g.attendsCivil ?? true,
@@ -789,6 +812,7 @@ export const WeddingProvider = ({ children }) => {
     const companionsCount = guest.companions !== undefined
       ? (Number(guest.companions) || 0)
       : Math.max(0, familyMembers.length - 1);
+    const childFields = normalizeChildFields(guest, companionsCount, familyMembers);
     const newGuest = {
       ...guest,
       id: `g_${Date.now()}`,
@@ -796,6 +820,7 @@ export const WeddingProvider = ({ children }) => {
       familyMembers,
       companionNames: familyMembers.join(', '),
       companions: companionsCount,
+      ...childFields,
       maxAllowedSeats: Number(guest.maxAllowedSeats ?? Math.max(1 + companionsCount, familyMembers.length)),
       attendingCivil: guest.attendingCivil ?? guest.attendsCivil ?? true,
       attendingParty: guest.attendingParty ?? guest.attendsParty ?? true,
@@ -816,13 +841,32 @@ export const WeddingProvider = ({ children }) => {
       guests: prev.guests.map(g => {
         if (g.id !== id) return g;
         const nextUpdates = { ...updates };
+        const mergedMembers = updates.familyMembers !== undefined || updates.companionNames !== undefined
+          ? normalizeFamilyMembers(
+              updates.familyMembers !== undefined ? updates.familyMembers : g.familyMembers,
+              updates.companionNames !== undefined ? updates.companionNames : g.companionNames
+            )
+          : (g.familyMembers || []);
         if (updates.familyMembers !== undefined || updates.companionNames !== undefined) {
-          const members = normalizeFamilyMembers(
-            updates.familyMembers !== undefined ? updates.familyMembers : g.familyMembers,
-            updates.companionNames !== undefined ? updates.companionNames : g.companionNames
+          nextUpdates.familyMembers = mergedMembers;
+          nextUpdates.companionNames = mergedMembers.join(', ');
+        }
+        const mergedCompanions = updates.companions !== undefined ? (Number(updates.companions) || 0) : (Number(g.companions) || 0);
+        if (
+          updates.isChild !== undefined ||
+          updates.childrenCount !== undefined ||
+          updates.childMembers !== undefined ||
+          updates.companions !== undefined ||
+          updates.familyMembers !== undefined
+        ) {
+          const childFields = normalizeChildFields(
+            { ...g, ...nextUpdates },
+            mergedCompanions,
+            mergedMembers
           );
-          nextUpdates.familyMembers = members;
-          nextUpdates.companionNames = members.join(', ');
+          nextUpdates.isChild = childFields.isChild;
+          nextUpdates.childrenCount = childFields.childrenCount;
+          nextUpdates.childMembers = childFields.childMembers;
         }
         updatedSnapshot = { ...g, ...nextUpdates };
         return updatedSnapshot;
