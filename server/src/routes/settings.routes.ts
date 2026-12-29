@@ -50,13 +50,17 @@ router.put('/', authMiddleware, async (req: Request, res: Response): Promise<voi
       where: { id: 'singleton' },
       update: {
         ...data,
-        weddingDate: data.weddingDate ? new Date(data.weddingDate) : undefined,
+        weddingDate: data.weddingDate
+          ? new Date(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(data.weddingDate) ? data.weddingDate : `${data.weddingDate}-03:00`)
+          : undefined,
       },
       create: {
         id: 'singleton',
         groomName: data.groomName || 'Julián',
         brideName: data.brideName || 'Yanet',
-        weddingDate: data.weddingDate ? new Date(data.weddingDate) : new Date('2027-10-09T21:00:00.000Z'),
+        weddingDate: data.weddingDate
+          ? new Date(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(data.weddingDate) ? data.weddingDate : `${data.weddingDate}-03:00`)
+          : new Date('2027-10-09T21:00:00-03:00'),
         venueName: data.venueName || 'Ituzaingó · Buenos Aires',
         venueAddress: data.venueAddress || 'Ituzaingó, Buenos Aires',
         totalBudget: data.totalBudget ?? 25000000,

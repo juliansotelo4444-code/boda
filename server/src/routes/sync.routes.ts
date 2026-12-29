@@ -58,9 +58,38 @@ const isAdminAuthorized = (req: Request, currentState?: Record<string, any> | nu
   return validPins.has(pinHeader);
 };
 
+const parseArgentinaDate = (raw?: string | null, fallback = '2027-10-09T21:00:00-03:00') => {
+  if (!raw || typeof raw !== 'string') return new Date(fallback);
+  const trimmed = raw.trim();
+  const hasTz = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(trimmed);
+  const d = new Date(hasTz ? trimmed : `${trimmed}-03:00`);
+  return Number.isNaN(d.getTime()) ? new Date(fallback) : d;
+};
+
+const ensureOct89Dates = (state: Record<string, any>) => {
+  if (!state || typeof state !== 'object' || state._datesSyncedOct89) return state;
+  const couple = { ...(state.couple || {}) };
+  const rawCivil = String(couple.civil?.date || '2027-10-08T11:30:00');
+  const rawParty = String(couple.party?.date || couple.date || '2027-10-09T21:00:00');
+  const civilTime = rawCivil.match(/T(\d{2}:\d{2}(?::\d{2})?)/)?.[1] || '11:30:00';
+  const partyTime = rawParty.match(/T(\d{2}:\d{2}(?::\d{2})?)/)?.[1] || '21:00:00';
+  const fixedCivil = `2027-10-08T${civilTime.length === 5 ? `${civilTime}:00` : civilTime}`;
+  const fixedParty = `2027-10-09T${partyTime.length === 5 ? `${partyTime}:00` : partyTime}`;
+  return {
+    ...state,
+    _datesSyncedOct89: true,
+    couple: {
+      ...couple,
+      date: fixedParty,
+      civil: { ...(couple.civil || {}), date: fixedCivil },
+      party: { ...(couple.party || {}), date: fixedParty },
+    },
+  };
+};
+
 const saveEnvelopeToDb = async (state: Record<string, any>, savedAt: number) => {
   const stampedState: Record<string, any> = {
-    ...state,
+    ...ensureOct89Dates(state),
     _savedAt: savedAt,
   };
   const envelope: SyncEnvelope = {
@@ -72,8 +101,7 @@ const saveEnvelopeToDb = async (state: Record<string, any>, savedAt: number) => 
   const couple = stampedState.couple || {};
   const party = couple.party || {};
   const honeymoon = stampedState.honeymoon || {};
-  const partyDateObj = party.date || couple.date ? new Date(party.date || couple.date) : new Date('2027-10-09T21:00:00.000Z');
-  const validDate = Number.isNaN(partyDateObj.getTime()) ? new Date('2027-10-09T21:00:00.000Z') : partyDateObj;
+  const validDate = parseArgentinaDate(party.date || couple.date, '2027-10-09T21:00:00-03:00');
 
   await prisma.weddingSettings.upsert({
     where: { id: 'singleton' },
@@ -128,11 +156,10 @@ router.get('/', async (_req: Request, res: Response): Promise<void> => {
 
     const envelope = parseSyncEnvelope(settings?.welcomeText);
     if (envelope) {
-      // Nunca exponer contraseñas en texto claro innecesariamente al endpoint público si no está autenticado
       res.json({
         synced: true,
         _savedAt: envelope._savedAt,
-        state: envelope.state,
+        state: ensureOct89Dates(envelope.state),
       });
       return;
     }

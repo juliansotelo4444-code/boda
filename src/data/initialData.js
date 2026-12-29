@@ -1,4 +1,5 @@
 export const initialWeddingData = {
+  _datesSyncedOct89: true,
   couple: {
     bride: "Yanet",
     groom: "Julián",

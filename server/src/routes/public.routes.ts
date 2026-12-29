@@ -26,7 +26,7 @@ router.get('/wedding-info', async (_req: Request, res: Response): Promise<void> 
       settings: settings || {
         groomName: 'Julián',
         brideName: 'Yanet',
-        weddingDate: '2027-10-09T21:00:00.000Z',
+        weddingDate: '2027-10-09T21:00:00',
         venueName: 'Ituzaingó · Buenos Aires',
         venueAddress: 'Ituzaingó, Buenos Aires',
         primaryColor: '#5B1322',

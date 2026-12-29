@@ -16,9 +16,24 @@ export const WEEKDAYS_ES = [
 
 export const WEEKDAYS_SHORT_ES = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
 
-export const parseLocalDateParts = (dateStr, fallbackIso = '2027-10-09T21:00:00') => {
+export const toLocalIsoString = (dateStr, fallbackIso = '2027-10-09T21:00:00') => {
   const raw = typeof dateStr === 'string' && dateStr.trim() ? dateStr.trim() : fallbackIso;
-  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
+  const hasTimezone = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
+  if (!hasTimezone) {
+    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if (match) {
+      const [, y, mo, day, h = '00', mi = '00', s = '00'] = match;
+      return `${y}-${mo}-${day}T${h}:${mi}:${s}`;
+    }
+  }
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return fallbackIso;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+};
+
+export const parseLocalDateParts = (dateStr, fallbackIso = '2027-10-09T21:00:00') => {
+  const normalized = toLocalIsoString(dateStr, fallbackIso);
+  const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
   let d;
   let hh = '00';
   let mm = '00';
@@ -28,12 +43,9 @@ export const parseLocalDateParts = (dateStr, fallbackIso = '2027-10-09T21:00:00'
     mm = mi || '00';
     d = new Date(Number(y), Number(mo) - 1, Number(day), Number(hh), Number(mm));
   } else {
-    d = new Date(raw);
-    if (Number.isNaN(d.getTime())) {
-      d = new Date(2027, 9, 9, 21, 0);
-    }
-    hh = pad2(d.getHours());
-    mm = pad2(d.getMinutes());
+    d = new Date(2027, 9, 9, 21, 0);
+    hh = '21';
+    mm = '00';
   }
   const monthIdx = d.getMonth();
   const dayNum = d.getDate();

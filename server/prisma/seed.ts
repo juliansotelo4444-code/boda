@@ -7,7 +7,7 @@ async function main() {
   console.log('🌱 Iniciando carga de datos iniciales (Seed) para Yanet & Julián...');
 
   // 1. Usuarios Administradores (Yanet & Julián)
-  const yanetPasswordHash = await bcrypt.hash('Yanet2027!', 10);
+  const yanetPasswordHash = await bcrypt.hash('2027', 10);
   await prisma.adminUser.upsert({
     where: { email: 'yanet@boda.com' },
     update: { passwordHash: yanetPasswordHash, name: 'Yanet', role: 'ADMIN' },
@@ -19,7 +19,7 @@ async function main() {
     },
   });
 
-  const julianPasswordHash = await bcrypt.hash('Julian2027!', 10);
+  const julianPasswordHash = await bcrypt.hash('2027', 10);
   await prisma.adminUser.upsert({
     where: { email: 'julian@boda.com' },
     update: { passwordHash: julianPasswordHash, name: 'Julián Sotelo', role: 'ADMIN' },
@@ -49,7 +49,7 @@ async function main() {
     update: {
       groomName: 'Julián',
       brideName: 'Yanet',
-      weddingDate: new Date('2027-10-09T21:00:00.000Z'),
+      weddingDate: new Date('2027-10-09T21:00:00-03:00'),
       venueName: 'Ituzaingó · Buenos Aires',
       venueAddress: 'Ituzaingó, Buenos Aires',
       primaryColor: '#5B1322', // Deep Bordó
@@ -61,7 +61,7 @@ async function main() {
       id: 'singleton',
       groomName: 'Julián',
       brideName: 'Yanet',
-      weddingDate: new Date('2027-10-09T21:00:00.000Z'),
+      weddingDate: new Date('2027-10-09T21:00:00-03:00'),
       venueName: 'Ituzaingó · Buenos Aires',
       venueAddress: 'Ituzaingó, Buenos Aires',
       primaryColor: '#5B1322',

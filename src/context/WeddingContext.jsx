@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { initialWeddingData } from '../data/initialData';
 import { api } from '../services/api';
 import { loadWeddingData, saveWeddingData, saveWeddingDataSync, LOCAL_STORAGE_KEY } from '../services/storage';
+import { toLocalIsoString } from '../utils/weddingMeta';
 
 const WeddingContext = createContext(null);
 
@@ -102,7 +103,23 @@ const normalizeWeddingData = (raw) => {
   const isLegacyCivilVenue =
     rawCouple.civil?.venue === 'Registro Civil Central';
 
-  const resolvedPartyDate = rawCouple.party?.date || rawCouple.date || baseCouple.party.date;
+  const rawPartyDate = toLocalIsoString(
+    rawCouple.party?.date || rawCouple.date || baseCouple.party.date,
+    baseCouple.party.date
+  );
+  const rawCivilDate = toLocalIsoString(
+    rawCouple.civil?.date || baseCouple.civil.date,
+    baseCouple.civil.date
+  );
+
+  // Migración única para fijar Civil = 8 de Octubre 2027 y Fiesta = 9 de Octubre 2027
+  // (corrige el corrimiento UTC 21:00 ART -> 10 Oct 00:00Z que mostraba "8 & 10 Oct")
+  const needsOct89Fix = !raw._datesSyncedOct89;
+  const partyTimePart = rawPartyDate.match(/T(\d{2}:\d{2}(?::\d{2})?)/)?.[1] || '21:00:00';
+  const civilTimePart = rawCivilDate.match(/T(\d{2}:\d{2}(?::\d{2})?)/)?.[1] || '11:30:00';
+  const resolvedPartyDate = needsOct89Fix ? `2027-10-09T${partyTimePart.length === 5 ? `${partyTimePart}:00` : partyTimePart}` : rawPartyDate;
+  const resolvedCivilDate = needsOct89Fix ? `2027-10-08T${civilTimePart.length === 5 ? `${civilTimePart}:00` : civilTimePart}` : rawCivilDate;
+
   const resolvedPartyMaps =
     rawCouple.party?.mapsUrl ?? rawCouple.party?.mapUrl ?? baseCouple.party.mapsUrl ?? baseCouple.party.mapUrl;
 
@@ -123,7 +140,6 @@ const normalizeWeddingData = (raw) => {
     mapUrl: resolvedPartyMaps,
   };
 
-  const resolvedCivilDate = rawCouple.civil?.date || baseCouple.civil.date;
   const resolvedCivilMaps =
     rawCouple.civil?.mapsUrl ?? rawCouple.civil?.mapUrl ?? baseCouple.civil.mapsUrl ?? baseCouple.civil.mapUrl;
 
@@ -235,6 +251,7 @@ const normalizeWeddingData = (raw) => {
   return {
     ...initialWeddingData,
     ...raw,
+    _datesSyncedOct89: true,
     couple: {
       ...baseCouple,
       ...rawCouple,
@@ -835,11 +852,13 @@ export const WeddingProvider = ({ children }) => {
       ? { ...(prevCouple.civil || {}), ...updates.civil }
       : (prevCouple.civil || {});
     const civilMaps = mergedCivilRaw.mapsUrl ?? mergedCivilRaw.mapUrl ?? '';
+    const nextCivilDate = toLocalIsoString(mergedCivilRaw.date, '2027-10-08T11:30:00');
     const nextCivil = {
       ...mergedCivilRaw,
+      date: nextCivilDate,
       mapsUrl: civilMaps,
       mapUrl: civilMaps,
-      time: extractTimeFromDate(mergedCivilRaw.date, mergedCivilRaw.time || '11:30 hs'),
+      time: extractTimeFromDate(nextCivilDate, mergedCivilRaw.time || '11:30 hs'),
     };
 
     const mergedPartyRaw = updates.party
@@ -851,11 +870,13 @@ export const WeddingProvider = ({ children }) => {
           ...(updates.address !== undefined ? { address: updates.address } : {}),
         };
     const partyMaps = mergedPartyRaw.mapsUrl ?? mergedPartyRaw.mapUrl ?? '';
+    const nextPartyDate = toLocalIsoString(mergedPartyRaw.date, '2027-10-09T21:00:00');
     const nextParty = {
       ...mergedPartyRaw,
+      date: nextPartyDate,
       mapsUrl: partyMaps,
       mapUrl: partyMaps,
-      time: extractTimeFromDate(mergedPartyRaw.date, mergedPartyRaw.time || '21:00 hs'),
+      time: extractTimeFromDate(nextPartyDate, mergedPartyRaw.time || '21:00 hs'),
     };
 
     const nextGifts = updates.gifts
