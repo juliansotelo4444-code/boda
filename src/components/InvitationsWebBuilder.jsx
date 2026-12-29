@@ -23,6 +23,7 @@ import { useToast } from '../context/ToastContext';
 import { compressAvatar } from '../utils/imageCompressor';
 import { QrPassModal } from './QrPassModal';
 import { PublicWeddingWeb } from './PublicWeddingWeb';
+import { isUndecidedGuest } from '../utils/weddingMeta';
 
 export const InvitationsWebBuilder = ({ setViewMode }) => {
   const {
@@ -68,7 +69,7 @@ export const InvitationsWebBuilder = ({ setViewMode }) => {
 
   const hasCustomAvatar = Boolean(couple.avatarUrl && couple.avatarUrl !== 'NONE');
 
-  const guestsList = data.guests || [];
+  const guestsList = (data.guests || []).filter((g) => !isUndecidedGuest(g));
   const shareGuestLabel = customGuestName.trim() || 'Invitado Especial';
   const shareUrl = (() => {
     const params = new URLSearchParams();

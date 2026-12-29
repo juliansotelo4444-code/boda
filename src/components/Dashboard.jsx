@@ -19,7 +19,7 @@ import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { ProfilePhotoModal } from './ProfilePhotoModal';
 import { EditWeddingModal } from './EditWeddingModal';
-import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest } from '../utils/weddingMeta';
 
 const calcCountdown = (targetStr) => {
   const target = new Date(targetStr);
@@ -77,8 +77,11 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
   const paidPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalPaid / totalBudget) * 100)) : 0;
   const committedPercentage = totalBudget > 0 ? Math.min(100, Math.round((totalAgreed / totalBudget) * 100)) : 0;
 
-  // Cálculos de Invitados Civil y Fiesta (incluyendo Adultos & Niños)
-  const guests = data.guests || [];
+  // Cálculos de Invitados Civil y Fiesta (excluyendo "Por Decidir" de totales oficiales)
+  const allGuests = data.guests || [];
+  const guests = allGuests.filter((g) => !isUndecidedGuest(g));
+  const undecidedGuests = allGuests.filter((g) => isUndecidedGuest(g));
+  const undecidedPeople = undecidedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
   const totalGuests = guests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
   const totalChildren = guests.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
   const totalAdults = Math.max(0, totalGuests - totalChildren);
@@ -339,6 +342,9 @@ export const Dashboard = ({ setActiveTab, setViewMode }) => {
               )}
               <span className="chip pending">👤 {totalAdults} Adultos • 🧒 {totalChildren} {totalChildren === 1 ? 'Niño' : 'Niños'} ({confirmedChildren} conf.)</span>
               <span className="chip pending">⏳ {pendingGuests} Pendientes</span>
+              {undecidedPeople > 0 && (
+                <span className="chip pending">🤔 {undecidedPeople} Por decidir ({undecidedGuests.length})</span>
+              )}
               <span className="chip tables-stat">🪑 {(data.tables || []).length} Mesas</span>
             </div>
           </div>

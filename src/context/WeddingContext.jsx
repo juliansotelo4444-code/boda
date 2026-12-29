@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { initialWeddingData } from '../data/initialData';
 import { api } from '../services/api';
 import { loadWeddingData, saveWeddingData, saveWeddingDataSync, LOCAL_STORAGE_KEY } from '../services/storage';
-import { toLocalIsoString } from '../utils/weddingMeta';
+import { toLocalIsoString, isUndecidedGuest, UNDECIDED_GUEST_STATUS } from '../utils/weddingMeta';
 
 const WeddingContext = createContext(null);
 
@@ -220,8 +220,14 @@ const normalizeWeddingData = (raw) => {
       ? (Number(g.companions) || 0)
       : Math.max(0, familyMembers.length - 1);
     const childFields = normalizeChildFields(g, companionsCount, familyMembers);
+    const undecided = isUndecidedGuest(g);
     return {
       ...g,
+      status: undecided ? UNDECIDED_GUEST_STATUS : (g.status || 'Pendiente'),
+      isUndecided: undecided,
+      tableId: undecided ? null : (g.tableId || null),
+      priority: g.priority || 'Media',
+      relationGroup: g.relationGroup || 'General',
       familyMembers,
       companionNames: familyMembers.join(', '),
       companions: companionsCount,
@@ -813,10 +819,15 @@ export const WeddingProvider = ({ children }) => {
       ? (Number(guest.companions) || 0)
       : Math.max(0, familyMembers.length - 1);
     const childFields = normalizeChildFields(guest, companionsCount, familyMembers);
+    const undecided = isUndecidedGuest(guest);
     const newGuest = {
       ...guest,
       id: `g_${Date.now()}`,
-      status: guest.status || 'Pendiente',
+      status: undecided ? UNDECIDED_GUEST_STATUS : (guest.status || 'Pendiente'),
+      isUndecided: undecided,
+      tableId: undecided ? null : (guest.tableId || null),
+      priority: guest.priority || 'Media',
+      relationGroup: guest.relationGroup || 'General',
       familyMembers,
       companionNames: familyMembers.join(', '),
       companions: companionsCount,
@@ -841,6 +852,17 @@ export const WeddingProvider = ({ children }) => {
       guests: prev.guests.map(g => {
         if (g.id !== id) return g;
         const nextUpdates = { ...updates };
+        if (updates.status !== undefined || updates.isUndecided !== undefined) {
+          const nextStatus = updates.status !== undefined
+            ? updates.status
+            : (updates.isUndecided ? UNDECIDED_GUEST_STATUS : (g.status === UNDECIDED_GUEST_STATUS ? 'Pendiente' : g.status));
+          const undecided = nextStatus === UNDECIDED_GUEST_STATUS;
+          nextUpdates.status = nextStatus;
+          nextUpdates.isUndecided = undecided;
+          if (undecided) {
+            nextUpdates.tableId = null;
+          }
+        }
         const mergedMembers = updates.familyMembers !== undefined || updates.companionNames !== undefined
           ? normalizeFamilyMembers(
               updates.familyMembers !== undefined ? updates.familyMembers : g.familyMembers,

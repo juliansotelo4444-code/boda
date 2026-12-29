@@ -19,14 +19,17 @@ import {
   Compass,
   Link2,
   Share2,
-  Baby
+  Baby,
+  HelpCircle,
+  UserPlus,
+  UserCheck
 } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
 import { useToast } from '../context/ToastContext';
 import { exportGuestsToCsv } from '../utils/exportCsv';
 import { QrPassModal } from './QrPassModal';
 import { SalonFloorplanEditor } from './SalonFloorplanEditor';
-import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest, UNDECIDED_GUEST_STATUS } from '../utils/weddingMeta';
 
 export const GuestManagement = () => {
   const {
@@ -43,7 +46,7 @@ export const GuestManagement = () => {
   } = useWedding();
   const toast = useToast();
 
-  // Subpestañas: 'cards' (Organizador de Mesas) | 'floor' (Plano del Salón) | 'list' (Lista RSVP)
+  // Subpestañas: 'cards' (Organizador de Mesas) | 'floor' (Plano del Salón) | 'list' (Lista RSVP) | 'undecided' (Por Decidir)
   const [activeSubTab, setActiveSubTab] = useState('cards');
 
   // Filtros de búsqueda en lista
@@ -53,6 +56,12 @@ export const GuestManagement = () => {
   const [menuFilter, setMenuFilter] = useState('todos');
   const [tableFilter, setTableFilter] = useState('todos'); // 'todos' | 'unassigned' | 'assigned'
   const [childFilter, setChildFilter] = useState('todos'); // 'todos' | 'with_children' | 'adults_only'
+
+  // Filtros de la pestaña "Por Decidir" (Lista B)
+  const [undecidedSearch, setUndecidedSearch] = useState('');
+  const [undecidedPriorityFilter, setUndecidedPriorityFilter] = useState('todas');
+  const [undecidedRelationFilter, setUndecidedRelationFilter] = useState('todos');
+  const [undecidedChildFilter, setUndecidedChildFilter] = useState('todos');
 
   // Estados de modales
   const [isAddGuestModalOpen, setIsAddGuestModalOpen] = useState(false);
@@ -114,10 +123,35 @@ export const GuestManagement = () => {
     attendingCivil: true,
     attendingParty: true,
     status: 'Pendiente',
+    priority: 'Media',
+    relationGroup: 'General',
     menu: 'Tradicional',
     notes: '',
     tableId: ''
   });
+
+  const openAddGuestModal = (defaultStatus = 'Pendiente') => {
+    setNewMemberInput('');
+    setNewGuestForm({
+      name: '',
+      phone: '',
+      maxAllowedSeats: 2,
+      companions: 0,
+      familyMembers: [],
+      childMembers: [],
+      isChild: false,
+      childrenCount: 0,
+      attendingCivil: true,
+      attendingParty: true,
+      status: defaultStatus,
+      priority: 'Media',
+      relationGroup: 'General',
+      menu: 'Tradicional',
+      notes: '',
+      tableId: ''
+    });
+    setIsAddGuestModalOpen(true);
+  };
   const [newMemberInput, setNewMemberInput] = useState('');
   const [editMemberInput, setEditMemberInput] = useState('');
 
@@ -143,6 +177,8 @@ export const GuestManagement = () => {
       childMembers: Array.isArray(guest.childMembers) ? guest.childMembers.filter(Boolean) : [],
       isChild: Boolean(guest.isChild),
       childrenCount: hc.children,
+      priority: guest.priority || 'Media',
+      relationGroup: guest.relationGroup || 'General',
     });
   };
 
@@ -257,9 +293,75 @@ export const GuestManagement = () => {
     });
   };
 
-  // Cálculos y estadísticas generales
-  const guestsList = data.guests || [];
+  // Cálculos y estadísticas generales (separando invitados definitivos de "Por Decidir")
+  const allGuests = data.guests || [];
+  const guestsList = useMemo(
+    () => allGuests.filter((g) => !isUndecidedGuest(g)),
+    [allGuests]
+  );
+  const undecidedGuests = useMemo(
+    () => allGuests.filter((g) => isUndecidedGuest(g)),
+    [allGuests]
+  );
   const tablesList = data.tables || [];
+
+  const totalUndecidedPeople = undecidedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).total, 0);
+  const totalUndecidedChildren = undecidedGuests.reduce((acc, g) => acc + getGuestHeadcount(g).children, 0);
+  const totalUndecidedAdults = Math.max(0, totalUndecidedPeople - totalUndecidedChildren);
+  const undecidedHighCount = undecidedGuests.filter((g) => (g.priority || 'Media') === 'Alta').length;
+  const undecidedMedCount = undecidedGuests.filter((g) => (g.priority || 'Media') === 'Media').length;
+  const undecidedLowCount = undecidedGuests.filter((g) => (g.priority || 'Media') === 'Baja').length;
+
+  const filteredUndecidedGuests = useMemo(() => {
+    const priorityOrder = { Alta: 0, Media: 1, Baja: 2 };
+    return undecidedGuests
+      .filter((g) => {
+        const q = undecidedSearch.trim().toLowerCase();
+        const matchesSearch =
+          !q ||
+          (g.name || '').toLowerCase().includes(q) ||
+          (Array.isArray(g.familyMembers) && g.familyMembers.some((m) => m.toLowerCase().includes(q))) ||
+          (g.notes || '').toLowerCase().includes(q) ||
+          (g.relationGroup || '').toLowerCase().includes(q);
+        const matchesPriority =
+          undecidedPriorityFilter === 'todas' || (g.priority || 'Media') === undecidedPriorityFilter;
+        const matchesRelation =
+          undecidedRelationFilter === 'todos' || (g.relationGroup || 'General') === undecidedRelationFilter;
+        const childCount = getGuestHeadcount(g).children;
+        const matchesChild =
+          undecidedChildFilter === 'todos' ||
+          (undecidedChildFilter === 'with_children' && childCount > 0) ||
+          (undecidedChildFilter === 'adults_only' && childCount === 0);
+        return matchesSearch && matchesPriority && matchesRelation && matchesChild;
+      })
+      .sort((a, b) => (priorityOrder[a.priority || 'Media'] ?? 1) - (priorityOrder[b.priority || 'Media'] ?? 1));
+  }, [undecidedGuests, undecidedSearch, undecidedPriorityFilter, undecidedRelationFilter, undecidedChildFilter]);
+
+  const handlePromoteUndecidedGuest = (guest) => {
+    updateGuest(guest.id, {
+      status: 'Pendiente',
+      isUndecided: false,
+    });
+    toast.success(`"${guest.name}" pasó a la lista definitiva de invitados`);
+  };
+
+  const handleMoveGuestToUndecided = (guest) => {
+    updateGuest(guest.id, {
+      status: UNDECIDED_GUEST_STATUS,
+      isUndecided: true,
+      tableId: null,
+    });
+    toast.info(`"${guest.name}" se movió a Por Decidir (Lista B)`);
+  };
+
+  const handleExportUndecidedCsv = () => {
+    if (filteredUndecidedGuests.length === 0) {
+      toast.info('No hay invitados en Por Decidir para exportar');
+      return;
+    }
+    exportGuestsToCsv(filteredUndecidedGuests, tablesList, 'invitados-por-decidir-boda.csv');
+    toast.success(`Exportados ${filteredUndecidedGuests.length} candidatos a CSV / Excel`);
+  };
   const meta = getWeddingMeta(data);
   const brideName = meta.bride;
   const groomName = meta.groom;
@@ -519,8 +621,13 @@ export const GuestManagement = () => {
       )
     );
 
+    const isUndecided = newGuestForm.status === UNDECIDED_GUEST_STATUS;
     addGuest({
       ...newGuestForm,
+      isUndecided,
+      tableId: isUndecided ? '' : newGuestForm.tableId,
+      priority: newGuestForm.priority || 'Media',
+      relationGroup: newGuestForm.relationGroup || 'General',
       familyMembers: finalMembers,
       companionNames: finalMembers.join(', '),
       childMembers: finalChildMembers,
@@ -529,7 +636,11 @@ export const GuestManagement = () => {
       companions: finalCompanions,
       maxAllowedSeats: finalMaxSeats,
     });
-    toast.success(`Invitado "${newGuestForm.name}" agregado con Pase QR`);
+    toast.success(
+      isUndecided
+        ? `"${newGuestForm.name}" guardado en Por Decidir (Lista B)`
+        : `Invitado "${newGuestForm.name}" agregado con Pase QR`
+    );
     setNewMemberInput('');
     setNewGuestForm({
       name: '',
@@ -543,6 +654,8 @@ export const GuestManagement = () => {
       attendingCivil: true,
       attendingParty: true,
       status: 'Pendiente',
+      priority: 'Media',
+      relationGroup: 'General',
       menu: 'Tradicional',
       notes: '',
       tableId: ''
@@ -607,7 +720,7 @@ export const GuestManagement = () => {
           </p>
         </div>
 
-        {/* SELECTOR DE VISTAS (3 PESTAÑAS) */}
+        {/* SELECTOR DE VISTAS (4 PESTAÑAS) */}
         <div className="subtabs-pill">
           <button
             type="button"
@@ -633,6 +746,14 @@ export const GuestManagement = () => {
           >
             <Users size={15} /> Lista RSVP ({guestsList.length})
           </button>
+          <button
+            type="button"
+            className={`subtab-btn subtab-undecided ${activeSubTab === 'undecided' ? 'active' : ''}`}
+            onClick={() => setActiveSubTab('undecided')}
+            title="Espacio separado para invitados que todavía estás evaluando invitar"
+          >
+            <HelpCircle size={15} /> Por Decidir ({undecidedGuests.length})
+          </button>
         </div>
 
         {/* ACCIONES GLOBALES */}
@@ -640,10 +761,19 @@ export const GuestManagement = () => {
           <button type="button" className="btn-secondary btn-sm" onClick={openCreateTableModal}>
             <Plus size={14} /> Nueva Mesa
           </button>
-          <button type="button" className="btn-primary btn-sm" onClick={() => setIsAddGuestModalOpen(true)}>
-            <Plus size={14} /> Agregar Invitado
+          <button
+            type="button"
+            className="btn-primary btn-sm"
+            onClick={() => openAddGuestModal(activeSubTab === 'undecided' ? UNDECIDED_GUEST_STATUS : 'Pendiente')}
+          >
+            <Plus size={14} /> {activeSubTab === 'undecided' ? 'Sumar a Por Decidir' : 'Agregar Invitado'}
           </button>
-          <button type="button" className="btn-outline-subtle btn-sm" onClick={handleExportCsv} title="Descargar planilla para catering">
+          <button
+            type="button"
+            className="btn-outline-subtle btn-sm"
+            onClick={activeSubTab === 'undecided' ? handleExportUndecidedCsv : handleExportCsv}
+            title="Descargar planilla para catering"
+          >
             <Download size={14} /> Excel / CSV
           </button>
         </div>
@@ -1413,7 +1543,7 @@ export const GuestManagement = () => {
                       <Users size={38} color="var(--gold-500)" style={{ margin: '0 auto 0.8rem auto', display: 'block' }} />
                       <strong className="empty-title">No se encontraron invitados con estos filtros</strong>
                       <p className="empty-sub">Prueba modificando los filtros o agrega un nuevo invitado.</p>
-                      <button type="button" className="btn-primary btn-sm" onClick={() => setIsAddGuestModalOpen(true)}>
+                      <button type="button" className="btn-primary btn-sm" onClick={() => openAddGuestModal('Pendiente')}>
                         <Plus size={14} /> Agregar Invitado
                       </button>
                     </td>
@@ -1534,6 +1664,15 @@ export const GuestManagement = () => {
                             <button
                               type="button"
                               className="btn-icon-subtle"
+                              title="Mover a Por Decidir (Lista B)"
+                              style={{ color: '#9A5B13', borderColor: 'rgba(154, 91, 19, 0.25)' }}
+                              onClick={() => handleMoveGuestToUndecided(guest)}
+                            >
+                              <HelpCircle size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-icon-subtle"
                               title="Editar invitado e integrantes"
                               onClick={() => openEditGuestModal(guest)}
                             >
@@ -1561,6 +1700,263 @@ export const GuestManagement = () => {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* VISTA 4: INVITADOS POR DECIDIR (LISTA B / CANDIDATOS)          */}
+      {/* ============================================================== */}
+      {activeSubTab === 'undecided' && (
+        <div className="undecided-view animate-fade-in">
+          {/* CABECERA INFORMATIVA Y SIMULADOR DE IMPACTO */}
+          <div className="undecided-hero-card card-luxury">
+            <div className="undecided-hero-top">
+              <div>
+                <span className="module-kicker" style={{ color: '#9A5B13', marginBottom: '0.2rem' }}>
+                  LISTA B • EVALUACIÓN DE INVITADOS
+                </span>
+                <h3 className="font-serif undecided-hero-title">Invitados Por Decidir</h3>
+                <p className="unassigned-subtitle" style={{ maxWidth: '680px' }}>
+                  Guardá acá a las personas o familias que todavía estás pensando si invitar. No se suman a los totales oficiales, ni al catering ni a las mesas hasta que toques <strong>Invitar</strong>.
+                </p>
+              </div>
+              <div className="undecided-hero-actions">
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  onClick={() => openAddGuestModal(UNDECIDED_GUEST_STATUS)}
+                >
+                  <UserPlus size={15} /> Sumar a Por Decidir
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline-subtle btn-sm"
+                  onClick={handleExportUndecidedCsv}
+                >
+                  <Download size={14} /> Exportar Lista B
+                </button>
+              </div>
+            </div>
+
+            <div className="undecided-stats-row">
+              <div className="undecided-stat-box">
+                <span className="undecided-stat-label">EN EVALUACIÓN</span>
+                <strong className="undecided-stat-val">
+                  {totalUndecidedPeople} {totalUndecidedPeople === 1 ? 'persona' : 'personas'}
+                </strong>
+                <small className="undecided-stat-sub">
+                  {undecidedGuests.length} {undecidedGuests.length === 1 ? 'grupo' : 'grupos'} • {totalUndecidedAdults} ad. • {totalUndecidedChildren} {totalUndecidedChildren === 1 ? 'niño' : 'niños'}
+                </small>
+              </div>
+
+              <div className="undecided-stat-box">
+                <span className="undecided-stat-label">SI LOS INVITARAN A TODOS</span>
+                <strong className="undecided-stat-val">
+                  {totalInvitedPeople + totalUndecidedPeople} pax totales
+                </strong>
+                <small className="undecided-stat-sub">
+                  {totalCapacitySalon > 0
+                    ? (totalInvitedPeople + totalUndecidedPeople <= totalCapacitySalon
+                        ? `Entran en el salón (${totalCapacitySalon - (totalInvitedPeople + totalUndecidedPeople)} lugares libres)`
+                        : `Superaría la capacidad actual del salón por ${(totalInvitedPeople + totalUndecidedPeople) - totalCapacitySalon} lugares`)
+                    : `${totalInvitedPeople} oficiales + ${totalUndecidedPeople} por decidir`}
+                </small>
+              </div>
+
+              <div className="undecided-stat-box">
+                <span className="undecided-stat-label">POR PRIORIDAD</span>
+                <div className="undecided-priority-summary">
+                  <span className="priority-pill alta">Alta: {undecidedHighCount}</span>
+                  <span className="priority-pill media">Media: {undecidedMedCount}</span>
+                  <span className="priority-pill baja">Baja: {undecidedLowCount}</span>
+                </div>
+                <small className="undecided-stat-sub">Ordenados de mayor a menor prioridad</small>
+              </div>
+            </div>
+          </div>
+
+          {/* FILTROS DE POR DECIDIR */}
+          <div className="filters-bar card-luxury">
+            <div className="search-input-wrap">
+              <Search size={17} className="search-icon" />
+              <input
+                type="text"
+                placeholder="Buscar por nombre, integrante, vínculo o motivo..."
+                value={undecidedSearch}
+                onChange={(e) => setUndecidedSearch(e.target.value)}
+                className="input-search"
+              />
+            </div>
+
+            <div className="status-filter-pills" style={{ flexWrap: 'wrap' }}>
+              {['todas', 'Alta', 'Media', 'Baja'].map((pr) => (
+                <button
+                  key={pr}
+                  type="button"
+                  className={`pill-filter ${undecidedPriorityFilter === pr ? 'active' : ''}`}
+                  onClick={() => setUndecidedPriorityFilter(pr)}
+                >
+                  {pr === 'todas' ? 'Todas las prioridades' : `Prioridad ${pr}`}
+                </button>
+              ))}
+            </div>
+
+            <div className="secondary-filters-row">
+              <select
+                className="table-mini-select"
+                value={undecidedRelationFilter}
+                onChange={(e) => setUndecidedRelationFilter(e.target.value)}
+                aria-label="Filtrar por vínculo"
+              >
+                <option value="todos">Todos los vínculos</option>
+                <option value="General">General</option>
+                <option value="Familia Yanet">Familia Yanet</option>
+                <option value="Familia Julián">Familia Julián</option>
+                <option value="Amigos">Amigos</option>
+                <option value="Trabajo">Trabajo / Facultad</option>
+                <option value="Otros">Otros</option>
+              </select>
+
+              <select
+                className="table-mini-select"
+                value={undecidedChildFilter}
+                onChange={(e) => setUndecidedChildFilter(e.target.value)}
+                aria-label="Filtrar por niños en Por Decidir"
+              >
+                <option value="todos">Adultos y niños</option>
+                <option value="with_children">🧒 Solo con niños</option>
+                <option value="adults_only">Solo adultos</option>
+              </select>
+            </div>
+          </div>
+
+          {/* GRILLA DE CANDIDATOS POR DECIDIR */}
+          {filteredUndecidedGuests.length === 0 ? (
+            <div className="card-luxury undecided-empty-card">
+              <HelpCircle size={40} color="#B86B58" style={{ margin: '0 auto 0.75rem auto', display: 'block' }} />
+              <strong className="empty-title">
+                {undecidedGuests.length === 0
+                  ? 'Todavía no tenés invitados en "Por Decidir"'
+                  : 'No hay candidatos que coincidan con estos filtros'}
+              </strong>
+              <p className="empty-sub">
+                {undecidedGuests.length === 0
+                  ? 'Sumá personas o familias que estés dudando en invitar para tenerlos ordenados sin mezclarlos con la lista oficial.'
+                  : 'Probá limpiando los filtros o agregá un nuevo candidato.'}
+              </p>
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                onClick={() => openAddGuestModal(UNDECIDED_GUEST_STATUS)}
+              >
+                <UserPlus size={15} /> Agregar a Por Decidir
+              </button>
+            </div>
+          ) : (
+            <div className="undecided-cards-grid">
+              {filteredUndecidedGuests.map((guest) => {
+                const hc = getGuestHeadcount(guest);
+                const members = Array.isArray(guest.familyMembers) ? guest.familyMembers.filter(Boolean) : [];
+                const priority = guest.priority || 'Media';
+                const relation = guest.relationGroup || 'General';
+                return (
+                  <div key={guest.id} className="undecided-guest-card card-luxury">
+                    <div className="undecided-card-head">
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="undecided-card-badges">
+                          <span className={`priority-pill ${priority.toLowerCase()}`}>
+                            Prioridad {priority}
+                          </span>
+                          {relation && relation !== 'General' && (
+                            <span className="relation-pill">{relation}</span>
+                          )}
+                        </div>
+                        <h4 className="undecided-card-name">
+                          {guest.isChild && hc.total === 1 ? '🧒 ' : ''}{guest.name}
+                        </h4>
+                        <div className="guest-pill-meta" style={{ marginTop: '0.25rem' }}>
+                          <span className="guest-pax-count">
+                            👥 {hc.total} {hc.total === 1 ? 'persona' : 'personas'}
+                          </span>
+                          {hc.children > 0 && (
+                            <span className="child-pill-badge">
+                              🧒 {guest.isChild && hc.total === 1 ? 'Niño' : `${hc.children} ${hc.children === 1 ? 'niño' : 'niños'}`}
+                            </span>
+                          )}
+                          {guest.attendingCivil !== false && (
+                            <span className="badge badge-burgundy" style={{ fontSize: '0.66rem', padding: '0.12rem 0.45rem' }}>
+                              Civil
+                            </span>
+                          )}
+                          {guest.attendingParty !== false && (
+                            <span className="badge badge-gold" style={{ fontSize: '0.66rem', padding: '0.12rem 0.45rem' }}>
+                              Fiesta
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {members.length > 0 && (
+                      <div className="family-members-chips-inline">
+                        {members.map((memberName, mIdx) => {
+                          const memberIsChild = isMemberChild(guest.childMembers, memberName);
+                          return (
+                            <span
+                              key={`${guest.id}-und-m-${mIdx}`}
+                              className={`family-member-chip ${memberIsChild ? 'is-child-chip' : ''}`}
+                            >
+                              {memberIsChild ? '🧒 ' : ''}{memberName}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {guest.notes && (
+                      <p className="undecided-card-note">
+                        💬 {guest.notes}
+                      </p>
+                    )}
+
+                    <div className="undecided-card-footer">
+                      <button
+                        type="button"
+                        className="btn-primary btn-sm undecided-promote-btn"
+                        onClick={() => handlePromoteUndecidedGuest(guest)}
+                        title="Pasar a la lista definitiva de invitados"
+                      >
+                        <UserCheck size={14} /> Invitar (Pasar a Lista)
+                      </button>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button
+                          type="button"
+                          className="btn-icon-subtle"
+                          title="Editar candidato"
+                          onClick={() => openEditGuestModal(guest)}
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-icon-subtle danger"
+                          title="Descartar / eliminar"
+                          onClick={() => {
+                            if (window.confirm(`¿Descartar a "${guest.name}" de Por Decidir?`)) {
+                              deleteGuest(guest.id);
+                              toast.info('Candidato descartado');
+                            }
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1727,7 +2123,11 @@ export const GuestManagement = () => {
         <div className="modal-backdrop-luxury animate-fade-in" onClick={() => setIsAddGuestModalOpen(false)}>
           <div className="modal-card-luxury" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header-luxury">
-              <h3 className="font-serif">Añadir Nuevo Invitado</h3>
+              <h3 className="font-serif">
+                {newGuestForm.status === UNDECIDED_GUEST_STATUS
+                  ? 'Sumar a Por Decidir (Lista B)'
+                  : 'Añadir Nuevo Invitado'}
+              </h3>
               <button type="button" className="btn-close-modal" onClick={() => setIsAddGuestModalOpen(false)}>
                 <X size={18} />
               </button>
@@ -1897,17 +2297,55 @@ export const GuestManagement = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Estado RSVP</label>
+                  <label>Estado / Lista</label>
                   <select
                     value={newGuestForm.status}
-                    onChange={(e) => setNewGuestForm({ ...newGuestForm, status: e.target.value })}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      setNewGuestForm({
+                        ...newGuestForm,
+                        status: nextStatus,
+                        tableId: nextStatus === UNDECIDED_GUEST_STATUS ? '' : newGuestForm.tableId
+                      });
+                    }}
                   >
-                    <option value="Pendiente">Pendiente</option>
-                    <option value="Confirmado">Confirmado</option>
+                    <option value="Pendiente">Pendiente (Lista oficial)</option>
+                    <option value="Confirmado">Confirmado (Lista oficial)</option>
                     <option value="Rechazado">Rechazado</option>
+                    <option value={UNDECIDED_GUEST_STATUS}>⏳ Por Decidir (Lista B)</option>
                   </select>
                 </div>
               </div>
+
+              {newGuestForm.status === UNDECIDED_GUEST_STATUS && (
+                <div className="form-row undecided-meta-box">
+                  <div className="form-group">
+                    <label>Prioridad para invitar</label>
+                    <select
+                      value={newGuestForm.priority || 'Media'}
+                      onChange={(e) => setNewGuestForm({ ...newGuestForm, priority: e.target.value })}
+                    >
+                      <option value="Alta">🔥 Alta (primera opción si hay lugar)</option>
+                      <option value="Media">⭐ Media (a evaluar)</option>
+                      <option value="Baja">💬 Baja (opcional)</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Vínculo / Grupo</label>
+                    <select
+                      value={newGuestForm.relationGroup || 'General'}
+                      onChange={(e) => setNewGuestForm({ ...newGuestForm, relationGroup: e.target.value })}
+                    >
+                      <option value="General">General</option>
+                      <option value="Familia Yanet">Familia Yanet</option>
+                      <option value="Familia Julián">Familia Julián</option>
+                      <option value="Amigos">Amigos</option>
+                      <option value="Trabajo">Trabajo / Facultad</option>
+                      <option value="Otros">Otros</option>
+                    </select>
+                  </div>
+                </div>
+              )}
 
               {/* ASISTENCIA DUAL */}
               <div className="events-check-box">
@@ -1944,18 +2382,20 @@ export const GuestManagement = () => {
                   </select>
                 </div>
 
-                <div className="form-group">
-                  <label>Mesa de Recepción</label>
-                  <select
-                    value={newGuestForm.tableId}
-                    onChange={(e) => setNewGuestForm({ ...newGuestForm, tableId: e.target.value })}
-                  >
-                    <option value="">(Sin asignar por ahora)</option>
-                    {tablesList.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
+                {newGuestForm.status !== UNDECIDED_GUEST_STATUS && (
+                  <div className="form-group">
+                    <label>Mesa de Recepción</label>
+                    <select
+                      value={newGuestForm.tableId}
+                      onChange={(e) => setNewGuestForm({ ...newGuestForm, tableId: e.target.value })}
+                    >
+                      <option value="">(Sin asignar por ahora)</option>
+                      {tablesList.map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -2019,6 +2459,7 @@ export const GuestManagement = () => {
                   )
                 );
 
+                const isUndecided = editingGuest.status === UNDECIDED_GUEST_STATUS;
                 updateGuest(editingGuest.id, {
                   name: editingGuest.name,
                   phone: editingGuest.phone,
@@ -2032,9 +2473,12 @@ export const GuestManagement = () => {
                   attendingCivil: editingGuest.attendingCivil !== false,
                   attendingParty: editingGuest.attendingParty !== false,
                   status: editingGuest.status,
+                  isUndecided,
+                  priority: editingGuest.priority || 'Media',
+                  relationGroup: editingGuest.relationGroup || 'General',
                   menu: editingGuest.menu,
                   notes: editingGuest.notes,
-                  tableId: editingGuest.tableId || null
+                  tableId: isUndecided ? null : (editingGuest.tableId || null)
                 });
                 setEditMemberInput('');
                 toast.success('Datos del invitado actualizados');
@@ -2202,17 +2646,55 @@ export const GuestManagement = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Estado RSVP</label>
+                  <label>Estado / Lista</label>
                   <select
                     value={editingGuest.status}
-                    onChange={(e) => setEditingGuest({ ...editingGuest, status: e.target.value })}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      setEditingGuest({
+                        ...editingGuest,
+                        status: nextStatus,
+                        tableId: nextStatus === UNDECIDED_GUEST_STATUS ? null : editingGuest.tableId
+                      });
+                    }}
                   >
-                    <option value="Pendiente">Pendiente</option>
-                    <option value="Confirmado">Confirmado</option>
+                    <option value="Pendiente">Pendiente (Lista oficial)</option>
+                    <option value="Confirmado">Confirmado (Lista oficial)</option>
                     <option value="Rechazado">Rechazado</option>
+                    <option value={UNDECIDED_GUEST_STATUS}>⏳ Por Decidir (Lista B)</option>
                   </select>
                 </div>
               </div>
+
+              {editingGuest.status === UNDECIDED_GUEST_STATUS && (
+                <div className="form-row undecided-meta-box">
+                  <div className="form-group">
+                    <label>Prioridad para invitar</label>
+                    <select
+                      value={editingGuest.priority || 'Media'}
+                      onChange={(e) => setEditingGuest({ ...editingGuest, priority: e.target.value })}
+                    >
+                      <option value="Alta">🔥 Alta (primera opción si hay lugar)</option>
+                      <option value="Media">⭐ Media (a evaluar)</option>
+                      <option value="Baja">💬 Baja (opcional)</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Vínculo / Grupo</label>
+                    <select
+                      value={editingGuest.relationGroup || 'General'}
+                      onChange={(e) => setEditingGuest({ ...editingGuest, relationGroup: e.target.value })}
+                    >
+                      <option value="General">General</option>
+                      <option value="Familia Yanet">Familia Yanet</option>
+                      <option value="Familia Julián">Familia Julián</option>
+                      <option value="Amigos">Amigos</option>
+                      <option value="Trabajo">Trabajo / Facultad</option>
+                      <option value="Otros">Otros</option>
+                    </select>
+                  </div>
+                </div>
+              )}
 
               <div className="events-check-box">
                 <label className="checkbox-custom-label">
@@ -2248,18 +2730,20 @@ export const GuestManagement = () => {
                   </select>
                 </div>
 
-                <div className="form-group">
-                  <label>Mesa Asignada</label>
-                  <select
-                    value={editingGuest.tableId || ''}
-                    onChange={(e) => setEditingGuest({ ...editingGuest, tableId: e.target.value || null })}
-                  >
-                    <option value="">(Sin asignar)</option>
-                    {tablesList.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
+                {editingGuest.status !== UNDECIDED_GUEST_STATUS && (
+                  <div className="form-group">
+                    <label>Mesa Asignada</label>
+                    <select
+                      value={editingGuest.tableId || ''}
+                      onChange={(e) => setEditingGuest({ ...editingGuest, tableId: e.target.value || null })}
+                    >
+                      <option value="">(Sin asignar)</option>
+                      {tablesList.map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -3982,6 +4466,206 @@ export const GuestManagement = () => {
           font-weight: 600;
           color: var(--burgundy-900);
           cursor: pointer;
+        }
+
+        /* ========================================= */
+        /* VISTA 4: INVITADOS POR DECIDIR (LISTA B)  */
+        /* ========================================= */
+        .subtab-undecided:not(.active) {
+          color: #9A5B13;
+        }
+
+        .undecided-view {
+          display: flex;
+          flex-direction: column;
+          gap: 1.25rem;
+        }
+
+        .undecided-hero-card {
+          padding: 1.4rem 1.6rem;
+          border: 1px solid rgba(184, 107, 88, 0.35);
+          background: linear-gradient(135deg, #FFFDF9 0%, #FDF6EE 100%);
+        }
+
+        .undecided-hero-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-bottom: 1.1rem;
+        }
+
+        .undecided-hero-title {
+          font-size: 1.38rem;
+          color: var(--burgundy-900);
+          margin: 0 0 0.25rem 0;
+        }
+
+        .undecided-hero-actions {
+          display: flex;
+          gap: 0.55rem;
+          flex-wrap: wrap;
+        }
+
+        .undecided-stats-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 0.9rem;
+        }
+
+        .undecided-stat-box {
+          background: #FFFFFF;
+          border: 1px solid rgba(184, 107, 88, 0.22);
+          border-radius: var(--radius-md);
+          padding: 0.9rem 1.05rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.2rem;
+        }
+
+        .undecided-stat-label {
+          font-size: 0.67rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          color: #8A5A44;
+          text-transform: uppercase;
+        }
+
+        .undecided-stat-val {
+          font-size: 1.1rem;
+          color: var(--burgundy-900);
+          font-weight: 700;
+        }
+
+        .undecided-stat-sub {
+          font-size: 0.76rem;
+          color: var(--text-muted);
+          line-height: 1.35;
+        }
+
+        .undecided-priority-summary {
+          display: flex;
+          gap: 0.4rem;
+          flex-wrap: wrap;
+          margin: 0.2rem 0;
+        }
+
+        .priority-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.25rem;
+          padding: 0.16rem 0.55rem;
+          border-radius: 999px;
+          font-size: 0.7rem;
+          font-weight: 700;
+        }
+        .priority-pill.alta {
+          background: #FEE2E2;
+          color: #991B1B;
+          border: 1px solid rgba(153, 27, 27, 0.2);
+        }
+        .priority-pill.media {
+          background: #FEF3C7;
+          color: #92400E;
+          border: 1px solid rgba(146, 64, 14, 0.22);
+        }
+        .priority-pill.baja {
+          background: #F3F4F6;
+          color: #4B5563;
+          border: 1px solid rgba(75, 85, 99, 0.2);
+        }
+
+        .relation-pill {
+          display: inline-flex;
+          align-items: center;
+          padding: 0.16rem 0.55rem;
+          border-radius: 999px;
+          font-size: 0.7rem;
+          font-weight: 600;
+          background: #F8EFE8;
+          color: var(--burgundy-800);
+          border: 1px solid rgba(110, 20, 40, 0.14);
+        }
+
+        .undecided-empty-card {
+          text-align: center;
+          padding: 3.2rem 1.5rem;
+        }
+
+        .undecided-cards-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 1rem;
+        }
+
+        .undecided-guest-card {
+          padding: 1.1rem 1.2rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.7rem;
+          border: 1px solid rgba(184, 107, 88, 0.25);
+          background: #FFFFFF;
+        }
+
+        .undecided-card-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 0.6rem;
+        }
+
+        .undecided-card-badges {
+          display: flex;
+          gap: 0.4rem;
+          flex-wrap: wrap;
+          margin-bottom: 0.35rem;
+        }
+
+        .undecided-card-name {
+          margin: 0;
+          font-size: 1.02rem;
+          font-weight: 700;
+          color: var(--burgundy-900);
+          line-height: 1.25;
+        }
+
+        .undecided-card-note {
+          margin: 0;
+          font-size: 0.8rem;
+          color: var(--text-secondary);
+          background: #FAF7F2;
+          padding: 0.55rem 0.7rem;
+          border-radius: 8px;
+          border-left: 3px solid #B86B58;
+          line-height: 1.4;
+        }
+
+        .undecided-card-footer {
+          margin-top: auto;
+          padding-top: 0.65rem;
+          border-top: 1px dashed rgba(184, 107, 88, 0.28);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .undecided-promote-btn {
+          flex: 1;
+          justify-content: center;
+        }
+
+        .undecided-meta-box {
+          padding: 0.75rem 0.9rem;
+          background: #FDF6EE;
+          border: 1px solid rgba(184, 107, 88, 0.28);
+          border-radius: var(--radius-md);
+          margin-bottom: 1rem;
+        }
+
+        .undecided-meta-box .form-group {
+          margin-bottom: 0;
         }
 
         @media (max-width: 900px) {

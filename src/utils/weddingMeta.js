@@ -10,6 +10,11 @@ export const MONTHS_SHORT_ES = [
   'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'
 ];
 
+export const UNDECIDED_GUEST_STATUS = 'Por Decidir';
+
+export const isUndecidedGuest = (guest = {}) =>
+  Boolean(guest && (guest.status === UNDECIDED_GUEST_STATUS || guest.isUndecided === true));
+
 /**
  * Calcula de forma unificada total de personas, adultos y niños de un invitado o grupo familiar.
  */

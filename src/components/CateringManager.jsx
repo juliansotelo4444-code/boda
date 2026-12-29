@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Utensils, Wine, Plus, Trash2, Edit2, Check, Sparkles, AlertCircle, Heart, Coffee, ShieldCheck } from 'lucide-react';
 import { useWedding } from '../context/WeddingContext';
-import { getWeddingMeta, getGuestHeadcount } from '../utils/weddingMeta';
+import { getWeddingMeta, getGuestHeadcount, isUndecidedGuest } from '../utils/weddingMeta';
 
 export const CateringManager = () => {
   const { data, updateCatering, addMenuItem, updateMenuItem, deleteMenuItem } = useWedding();
@@ -26,8 +26,8 @@ export const CateringManager = () => {
     openBar: []
   };
 
-  // Conteo de requerimientos dietéticos de los invitados (separando adultos y niños del grupo)
-  const dietaryStats = (data.guests || []).reduce((acc, g) => {
+  // Conteo de requerimientos dietéticos de los invitados oficiales (excluyendo "Por Decidir")
+  const dietaryStats = (data.guests || []).filter((g) => !isUndecidedGuest(g)).reduce((acc, g) => {
     const isConfirmed = g.status === 'Confirmado' || g.rsvpStatus === 'CONFIRMED';
     const hc = getGuestHeadcount(g);
     const totalCount = hc.total;
